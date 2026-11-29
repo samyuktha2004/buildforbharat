@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "spike/index.html"
+        ],
+        "createdAt": "2026-11-29T05:55:59.134Z",
+        "reason": "Claude: spike/index.html is a throwaway device-diagnostic page, not product UI"
+      }
+    ]
+  }
+}

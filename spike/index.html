@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VaaniVirasat device check</title>
+<style>
+  body { font: 18px/1.5 system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; }
+  button, select { font-size: 18px; min-height: 48px; margin: 4px 4px 4px 0; padding: 0 14px; }
+  pre { background: #f3f0ea; padding: 12px; white-space: pre-wrap; word-break: break-word; }
+  h2 { font-size: 20px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<h1>Device check</h1>
+<p>Run steps 1 to 3, then tap "Copy report" and paste it back to Claude.</p>
+
+<h2>1. Voices (text to speech)</h2>
+<button id="ta-say">Speak Tamil</button>
+<button id="hi-say">Speak Hindi</button>
+
+<h2>2. Speech recognition + recording together</h2>
+<select id="lang"><option value="ta-IN">Tamil ta-IN</option><option value="hi-IN">Hindi hi-IN</option></select>
+<label><input type="checkbox" id="rec" checked> Record audio at the same time</label><br>
+<button id="start">Start listening</button>
+<button id="stop">Stop</button>
+<p>Say a mixed sentence, for example: "konjam vellam, two raw mangoes" or "thoda jeera, do aloo".</p>
+<pre id="live">(captions appear here)</pre>
+<audio id="play" controls hidden></audio>
+
+<h2>3. Report</h2>
+<button id="copy">Copy report</button>
+<pre id="report"></pre>
+
+<script>
+const log = [];
+const out = document.getElementById('report');
+const add = (s) => { log.push(s); out.textContent = log.join('\n'); };
+add('UA: ' + navigator.userAgent);
+add('Secure context: ' + isSecureContext);
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+add('SpeechRecognition: ' + (SR ? 'yes' : 'NO'));
+add('MediaRecorder: ' + (window.MediaRecorder ? 'yes' : 'NO'));
+add('Web Share files: ' + (navigator.canShare ? navigator.canShare({ files: [new File(['x'], 'a.png', { type: 'image/png' })] }) : 'NO'));
+
+// voices load async on Chrome
+function listVoices() {
+  const v = speechSynthesis.getVoices().filter(v => /^(ta|hi|en-IN)/i.test(v.lang));
+  add('Indic voices: ' + (v.length ? v.map(x => `${x.lang}:${x.name}`).join(', ') : 'NONE'));
+}
+speechSynthesis.onvoiceschanged = listVoices;
+setTimeout(listVoices, 1000);
+
+function say(text, lang) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang;
+  const v = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(lang.slice(0, 2)));
+  if (v) u.voice = v;
+  add(`Speak ${lang}: voice=${v ? v.name : 'none, browser default'}`);
+  speechSynthesis.speak(u);
+}
+document.getElementById('ta-say').onclick = () => say('வணக்கம் பாட்டி! இன்னைக்கு என்ன சமையல்?', 'ta-IN');
+document.getElementById('hi-say').onclick = () => say('नमस्ते दादी! आज कौन सी रेसिपी बनाएंगे?', 'hi-IN');
+
+let rec, media, chunks = [], gotResult = false;
+const live = document.getElementById('live');
+
+document.getElementById('start').onclick = async () => {
+  if (!SR) return add('Cannot start: no SpeechRecognition');
+  gotResult = false; chunks = [];
+  const lang = document.getElementById('lang').value;
+  if (document.getElementById('rec').checked) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      media = new MediaRecorder(stream);
+      media.ondataavailable = e => chunks.push(e.data);
+      media.onstop = () => {
+        const blob = new Blob(chunks, { type: media.mimeType });
+        add(`Recording: ${blob.size} bytes, ${media.mimeType}`);
+        const a = document.getElementById('play');
+        a.src = URL.createObjectURL(blob); a.hidden = false;
+        stream.getTracks().forEach(t => t.stop());
+      };
+      media.start();
+    } catch (e) { add('getUserMedia error: ' + e.name); }
+  }
+  rec = new SR();
+  rec.lang = lang; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = (e) => {
+    gotResult = true;
+    live.textContent = Array.from(e.results).map(r => r[0].transcript).join(' ');
+  };
+  rec.onerror = (e) => add(`Recognition error (${lang}): ${e.error}`);
+  rec.onend = () => add(`Recognition ended (${lang}). Got text: ${gotResult}. Final: "${live.textContent}"`);
+  rec.start();
+};
+
+document.getElementById('stop').onclick = () => {
+  rec && rec.stop();
+  if (media && media.state !== 'inactive') media.stop();
+};
+
+document.getElementById('copy').onclick = () => navigator.clipboard.writeText(log.join('\n'));
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npx oxlint src
+      - run: npm run build
+  fresh-clone:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start with no .env and no keys
+        run: |
+          test ! -f .env
+          docker compose up -d --build
+          for i in $(seq 1 30); do curl -fs http://localhost:8080 | grep -q VaaniVirasat && exit 0; sleep 2; done
+          docker compose logs; exit 1
