@@ -1,8 +1,10 @@
-# VaaniVirasat
+# Pakwaani
 
-**Recipes in Amma's voice.** A young person away from home asks for a dish. Amma gets a link that looks like an incoming call, taps once, and talks in Tamil or Hindi. She can mix in English. The app asks about vague amounts ("konjam vellam?"), then makes a recipe card with her real voice on it. The card goes back on WhatsApp.
+**Family recipes in their own voice.** A young person away from home asks for a dish. The family cook (Amma, Appa, Paati, Thatha) gets a link that looks like an incoming call, taps once, and talks in Tamil or Hindi. They can mix in English. The app asks about vague amounts ("konjam vellam?"), then makes a recipe card with their real voice on it. The card goes back on WhatsApp.
 
 Built for Scaler × Wispr Flow *Build for Bharat* (India Runs on Voice), Round 2. Theme: Everyday access for all.
+
+Round 1 entry name: VaaniVirasat. We renamed it to Pakwaani (*pakwan*, home dish + *vaani*, voice) so the name says recipe.
 
 ## Judge quickstart (no keys needed)
 
@@ -14,17 +16,22 @@ docker compose up --build
 Open http://localhost:8080 in Chrome. Without Docker, run `npm install && npm run dev` and open http://localhost:5173.
 
 - **With a mic:** fill in the three fields, tap **Record on this phone**, tap the green button and speak.
-- **No mic:** on the call screen, tap **No mic? Try a sample call**. It plays a scripted Tamil or Hindi session. The screen labels it as a sample.
+- **Fastest:** tap **Try a 30-second demo call** on the first screen. It plays a scripted Tamil (or Hindi) call with no mic and no form, labelled as a sample.
 - **Ask flow:** **Ask on WhatsApp** sends a link such as `?from=Priya&to=Amma&dish=rasam&lang=ta`. Opening it starts the call screen.
 
 ## What happens in a call
 
 1. The app greets the speaker in their language and listens.
-2. It picks out ingredients and amounts from a word list. The list has Tamil script, Devanagari and romanised forms.
+2. It picks out ingredients and amounts from a word list. The list has Tamil script, Devanagari and romanised forms. An amount beside a word the list does not know still becomes a row, marked "not in our list: check".
 3. Vague amount (konjam, thoda, oru pidi, pinch): it asks one question, "roughly how many spoons?". It never guesses.
-4. "Change that" / "maathu" / "badlo" removes the last line.
-5. "Done" / "mudinjidhu" / "bas ho gaya" saves the card.
+4. "Change that" / "maathu" / "badlo" / "galat" removes the last line.
+5. "Done" / "mudinjidhu" / "bas ho gaya" makes the app ask aloud "Is the recipe finished?". "Aama" or "haan" saves the card; anything else carries on. "Ho gaya" inside a sentence ("pyaaz ho gaya, ab tamatar daalo") stays part of the recipe.
 6. The card keeps the spoken words beside each standard amount, and the full recording.
+7. **Send to Priya** shares the recipe with a link. The link carries the whole card (compressed, after `#card=`), so opening it saves the card in the asker's own recipe box with no server. The voice goes as a separate WhatsApp audio file.
+
+8. **Cook step by step** shows one step at a time. On the phone that recorded the call, each step plays in the elder's own voice; elsewhere the phone reads it aloud. Say "next", "back" or "repeat" (or aduthu, munnadi, thirumba / aage, peeche, phir se), or tap the buttons.
+
+The elder's screens show Tamil or Hindi first, English underneath. Ending is always confirmed: the End button and the phone's Back button both ask "is the recipe finished?" out loud first, so a slip does not cut a recipe short. The screen stays on during the call, for a phone propped on the kitchen counter.
 
 Cards and audio stay on the device in IndexedDB. There is no server and no account.
 

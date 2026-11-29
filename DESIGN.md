@@ -1,0 +1,134 @@
+# Pakwaani: design system
+
+Product rules live in [PRD.md](PRD.md). This file holds the look. Tokens live in `src/index.css` `:root`. A value outside `:root` is a defect.
+
+## Product, in one view
+
+- **Job:** turn an elder's spoken recipe into a card the family keeps.
+- **Two users, two jobs.** The asker types three fields once. The elder only taps and talks.
+- **Five screens:** Home (asker), Ring (elder), Call (elder), Card (both), Cook (asker, one step at a time).
+- **The elder rule:** one dominant action per elder screen. Body 22px or larger. Targets 64px or larger. Native line first, English under it.
+- **The asker rule:** the fewest fields to a sent link. The demo is one tap from the first screen.
+
+## Concept
+
+**A phone call that becomes a letter.**
+
+- **Live things are light on a dark kitchen counter:** the ring, the listening orb, the question bubble, the buttons.
+- **Kept things are paper:** the ask postcard, each heard ingredient as a paper slip, the recipe card, saved recipes.
+- **Cohesion rule:** paper lifts off the counter with a drop shadow and a slight tilt. Light never has a shadow. A thing that is neither paper nor light does not belong.
+
+Each piece and the mark it borrows:
+
+| Piece | Borrowed from |
+|---|---|
+| Ask form | Postcard, with a postage stamp that shows the language |
+| Ring screen | Phone incoming-call screen |
+| Heard ingredient | Paper slip dropped on the counter |
+| Vague ingredient | Slip circled in red pen (dashed) |
+| Sample-call tag | Red rubber stamp |
+| Recipe card | Kitchen recipe card: grain, turmeric stain, postmark |
+| Saved recipe | Card edge in a recipe box |
+| Question | Speech bubble from the caller, with a speaker icon in its own ink: tap to hear it again |
+| Elder's card | Send comes first, above the card: the elder's job ends when the card is sent |
+| Cook screen | The card propped up on the counter: one step large, the elder's voice for that step |
+
+## Colour roles
+
+Ground is 80% of a screen, paper 15%, accents 5%. Green and red appear only on buttons.
+
+| Token | Value | Job | Never | Contrast |
+|---|---|---|---|---|
+| `--counter` | #1C1308 | Page ground | Text | |
+| `--counter-2` | #2A1E10 | Raised surface on the ground: fields, settings, avatar | Paper | |
+| `--cream` | #F3E7CF | Main text on the ground | On paper | 14.6:1 |
+| `--cream-2` | cream 75% | Secondary text on the ground | Body over 3 lines | 7.75:1 at 70% |
+| `--cream-3` | cream 60% | Tertiary text: hints, interim captions, section labels | Anything to act on | 5.99:1 |
+| `--line` | cream 45% | Field and ghost-button borders on the ground | Text | 3.90:1 |
+| `--paper` | hsl(43 52% 91%) | Postcard, slips, card | Ground | |
+| `--ink` | #2A1E0E | Text on paper | Ground | 14:1 |
+| `--ink-soft` | #6A5A3A | Secondary text and placeholders on paper | | 5.63:1 |
+| `--ink-line` | ink-brown 60% | Field underlines and rules on paper | Text | 3.10:1 |
+| `--saffron` | #E8A33D | Voice: brand, ring, question bubble, hearing orb, demo button | Error | 8.5:1 both ways with counter |
+| `--green` | #1E7E48 | Go: Answer, Ask, Share | Text on the ground | 5.08:1 with white |
+| `--red` | #B3261E | End the call | Errors in forms | 6.54:1 with white |
+| `--postal` | #8B3A2A | Red pen on paper: stamp, vague slip, form hint | On the ground | 6.45:1 on paper |
+| `--postal-lit` | #D2634F | Rubber stamp on the ground (sample tag) | On paper | 4.92:1 |
+| `--postmark` | #2A4A78 | Card postmark | Anywhere else | 7.52:1 on paper |
+| `--warn` | #4A2A12 | Banner fill | | cream on it passes |
+| `--on-fill` | #FFFFFF | Text on green and red buttons | On the ground | see green, red |
+| `--ground` | counter + two brown radial gradients | Body background | | |
+| `--shadow-1`, `--shadow-2` | black 35%, 45% | Lift for slips and rows; postcard and card | On light | |
+
+Status signals and their second channel:
+
+- Vague amount: red dashed outline and a "?" in place of the amount.
+- Listening: saffron orb that pulses, and the "Listening" line.
+- End armed: the label changes to "tap again", and the button gets a cream ring.
+
+## Type
+
+Three roles, each with one job:
+
+- `--sans`: UI and live speech. System font. Indic text uses the phone's own Noto Sans Tamil or Devanagari. It is not loaded from the web: Android, the target, ships these fonts, so loading them would add weight on slow networks for no change.
+- `--serif`: paper body. Lora, then Noto Serif Tamil and Devanagari.
+- `--hand`: handwriting: brand, titles, names and dishes a person wrote. Caveat, then Noto Serif Tamil and Devanagari. Caveat has no Indic glyphs. Without the Noto fallback, a dish typed as "ரசம்" fell to a system font.
+
+Loaded weights: Caveat 600; Lora 400, 600, italic 400; Noto Serif Tamil and Devanagari 400, 600. Set no other weight on a serif or hand face; 700 would be faked.
+
+Scale: minor third (1.2) from 22px.
+
+| Token | px | Use |
+|---|---|---|
+| `--t-1` | 15 | Stamp tag, small caps labels on the card |
+| `--t-2` | 18 | Asker labels, secondary lines, banners |
+| `--t-3` | 22 | Body, buttons |
+| `--t-4` | 26 | Live captions, cook step, handwritten field values, saved rows |
+| `--t-5` | 32 | Postcard heading, stamp glyph |
+| `--t-6` | 55 | Brand, card title |
+| `--t-7` | 66 | Caller dish name, avatar letter |
+
+The English line under a native line is `max(0.7em, --t-1)`, at 75% opacity, or full opacity on green and red.
+
+## Space and shape
+
+- Spacing steps: 4, 8, 12, 16, 20, 24, 32. 20 is the phone side gutter.
+- Radii: `--r-paper` 4px for anything paper, `--r-field` 12px, `--r-pill` 999px for buttons and pills, bubble 20px with one 4px corner (speech tail).
+- Column: 430px on phones and for Ring and Call; 640px for the card.
+
+## State matrix
+
+| Component | Default | Hover (pointer only) | Pressed | Focus | Disabled | Other |
+|---|---|---|---|---|---|---|
+| `.big` button | fill token, white or counter text | brightness 1.08 | scale 0.98 | 3px saffron outline, 2px offset | 40% opacity, hint text says why | Form submit buttons never disable. A tap on an incomplete form focuses the empty field and shows the browser's "required" bubble |
+| `.red` End | `--red` | as `.big` | as `.big` | as `.big` | | Armed (`.armed`): 3px cream inset ring, label "tap again" |
+| `.answer` | `--green` circle, 96px | brightness 1.08 | scale 0.96 | as `.big` | | Ring pulse comes from this button |
+| `.pill` | `--line` border | border `--cream-2` | scale 0.98 | as `.big` | 40% | On: cream fill, counter text (on paper: ink fill) |
+| field on ground | `--counter-2`, `--line` border | | | as `.big` | | |
+| field on paper | `--ink-line` dashed underline | | | as `.big` | | Placeholder `--ink-soft`, weight 400 |
+| `.saved-row` | paper, shadow | lifts 2px | scale 0.98 | as `.big` | | |
+| `.question` (button) | `--saffron` bubble, `--counter` text, speaker icon | | scale 0.98 | as `.big` | | Tap replays the question aloud |
+| `.type` button | transparent, `--line` border, 64px | brightness 1.08 | scale 0.98 | as `.big` | | |
+| `.gear`, `.cook-close` | `--line` border, `--cream-2` text | border `--cream-2` | | as `.big` | | |
+| link button (`.demo-alt`, `.judge`) | `--cream-2`, underline | `--cream` | | as `.big` | | |
+
+## Accessibility for elders
+
+Checked per screen with a script: computed contrast with opacity, rendered text size, target size, and 200% zoom (a 195px viewport).
+
+- **Targets:** 64px or larger on Ring, Call and the elder's card. Asker screens keep 44px or larger.
+- **English line:** never under 15px. Faded white on green and red failed (3.6:1, 4.27:1).
+- **Zoom:** below 340px, side padding drops to 12px, display type (brand, caller, card title) drops to `--t-5`, the postcard stamp hides, the card header wraps, amounts stack under ingredient names, and cook buttons stack. Nothing scrolls sideways at 195px.
+- **Ingredient rows:** the name column never shrinks below its longest word, so a long Tamil name never runs under its amount.
+- **Speech:** `say()` speaks at rate 0.9. Older listeners follow synthetic speech better when it is a little slower.
+- **Captions follow the speaker:** the captions box scrolls to the newest line on each turn. Without this, the newest words fell below the fold after about 5 lines.
+- **No timeouts:** End stays armed until a second tap or a spoken "yes".
+- **Motion:** every animation stops under `prefers-reduced-motion`. Each motion has a static cue: the orb turns saffron, and End gets a ring.
+
+## Motion
+
+Each motion says "live" or "landed". All stop under `prefers-reduced-motion`.
+
+- Ring: two green rings leave the Answer button, 2.4 s. The avatar stays still, so the eye lands on the button.
+- Hearing: saffron orb pulse, 0.9 s.
+- Slip lands: 0.35 s drop from 10px.

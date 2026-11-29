@@ -19,10 +19,15 @@ export function say(text: string, lang: Lang): Promise<void> {
     if (!('speechSynthesis' in window)) return resolve()
     const u = new SpeechSynthesisUtterance(text)
     u.lang = LOCALE[lang]
+    // Older listeners follow synthetic speech better a little slower.
+    u.rate = 0.9
     const voice = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').startsWith(LOCALE[lang]))
     if (voice) u.voice = voice
-    u.onend = () => resolve()
-    u.onerror = () => resolve()
+    // Chrome can drop an utterance spoken right after cancel() and never fire onend.
+    // Callers await this before saving, so it must settle: cap at a generous speaking time.
+    const cap = setTimeout(() => { console.warn('say: no end event, moving on'); resolve() }, Math.max(3000, text.length * 120))
+    u.onend = () => { clearTimeout(cap); resolve() }
+    u.onerror = () => { clearTimeout(cap); resolve() }
     speechSynthesis.cancel()
     speechSynthesis.speak(u)
   })
@@ -104,10 +109,13 @@ export async function recorder() {
     stream,
     stop: () =>
       new Promise<Blob>(resolve => {
-        media.onstop = () => {
+        const done = () => {
           stream.getTracks().forEach(t => t.stop())
           resolve(new Blob(chunks, { type: media.mimeType }))
         }
+        // A mic that died mid-call (headset pulled, phone call) already stopped the recorder; onstop will not fire again.
+        if (media.state === 'inactive') return done()
+        media.onstop = done
         media.stop()
       }),
   }

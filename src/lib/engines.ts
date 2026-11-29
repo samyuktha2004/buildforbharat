@@ -19,6 +19,8 @@ export const ENGINE_NAME: Record<EngineId, string> = { browser: 'Browser (free)'
 export class EngineError extends Error {}
 
 const LOCALE: Record<Lang, string> = { ta: 'ta-IN', hi: 'hi-IN' }
+// Turns are transcribed in order, so one request that never answers would block every later turn.
+const TIMEOUT_MS = 20_000
 
 async function failure(res: Response, name: string) {
   const why = res.status === 401 || res.status === 403 ? 'key rejected' : res.status === 402 ? 'credits used up' : `error ${res.status}`
@@ -34,7 +36,7 @@ async function sarvam(clip: Blob, lang: Lang): Promise<string> {
   form.append('model', 'saaras:v4')
   form.append('mode', 'codemix')
   form.append('language_code', LOCALE[lang])
-  const res = await fetch('https://api.sarvam.ai/speech-to-text', { method: 'POST', headers: { 'api-subscription-key': getKey('sarvam') }, body: form })
+  const res = await fetch('https://api.sarvam.ai/speech-to-text', { method: 'POST', headers: { 'api-subscription-key': getKey('sarvam') }, body: form, signal: AbortSignal.timeout(TIMEOUT_MS) })
   if (!res.ok) throw await failure(res, 'Sarvam')
   return ((await res.json()) as { transcript?: string }).transcript ?? ''
 }
@@ -46,6 +48,7 @@ async function wispr(clip: Blob, lang: Lang): Promise<string> {
     method: 'POST',
     headers: { Authorization: `Bearer ${getKey('wispr')}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ audio, language: [lang, 'en'] }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   })
   if (!res.ok) throw await failure(res, 'Wispr Flow')
   return ((await res.json()) as { text?: string }).text ?? ''

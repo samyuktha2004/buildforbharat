@@ -14,6 +14,7 @@ export const SAMPLES: Record<Lang, { to: string; from: string; dish: string; lin
       'Uppu oru pinch, kothichathum irakkidunga',
       'Arai spoon',
       'Mudinjidhu',
+      'Aama',
     ],
   },
   hi: {
@@ -26,6 +27,7 @@ export const SAMPLES: Record<Lang, { to: string; from: string; dish: string; lin
       'Ek chammach',
       'Haldi, namak aur mirch daal ke dhak do, das minute pakao',
       'Bas ho gaya',
+      'Haan',
     ],
   },
 }

@@ -52,3 +52,21 @@ test('Safari re-sending a line with a word in front is dropped (Safari log)', ()
   assert.deepEqual(finals, ['थोड़ा मतलब एक चम्मच', 'बस हो गया'])
   ear.stop()
 })
+
+test('a mic that died mid-call still gives back the recording, so End can save the card', async () => {
+  // The browser stops the recorder itself when the mic track ends; onstop never fires again.
+  class DeadRecorder {
+    state = 'inactive'; mimeType = 'audio/webm'
+    ondataavailable: ((e: { data: Blob }) => void) | null = null
+    onstop: (() => void) | null = null
+    start() { this.ondataavailable?.({ data: new Blob(['voice']) }) }
+    stop() {}
+  }
+  Object.assign(globalThis, { MediaRecorder: DeadRecorder })
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [] }) } } })
+  const { recorder } = await import('./speech.ts')
+  const rec = await recorder()
+  const clip = await Promise.race([rec.stop(), new Promise<null>(r => setTimeout(() => r(null), 500))])
+  assert.ok(clip, 'stop() settled')
+  assert.equal(clip.size, 5)
+})
