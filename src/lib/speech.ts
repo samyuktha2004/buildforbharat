@@ -1,4 +1,5 @@
 import type { Lang } from './parse.ts'
+import { joinWebm } from './webm.ts'
 
 const LOCALE: Record<Lang, string> = { ta: 'ta-IN', hi: 'hi-IN' }
 
@@ -39,7 +40,8 @@ export function say(text: string, lang: Lang): Promise<void> {
 // counts as a finished line; abort() then clears Safari's result buffer.
 const SILENCE_MS = 1500
 
-export function listener(lang: Lang, on: { interim(t: string): void; final(t: string): void; error(code: string): void }) {
+// repeats: cook mode, where "aduthu, aduthu" is two steps. Cost: a Safari resend can move a step twice.
+export function listener(lang: Lang, on: { interim(t: string): void; final(t: string): void; error(code: string): void }, opts: { repeats?: boolean } = {}) {
   if (!RecCtor) return null
   let live = false
   let paused = false
@@ -57,8 +59,8 @@ export function listener(lang: Lang, on: { interim(t: string): void; final(t: st
   const emit = (text: string) => {
     if (Date.now() - lastAt > 20_000) last = ''
     let t = text.trim()
-    if (last && t.includes(last)) t = t.replace(last, '').trim()
-    if (t.split(/\s+/).filter(Boolean).length < 2 && last && text.includes(last)) return
+    if (!opts.repeats && last && t.includes(last)) t = t.replace(last, '').trim()
+    if (!opts.repeats && t.split(/\s+/).filter(Boolean).length < 2 && last && text.includes(last)) return
     if (!t) return
     last = text.trim()
     lastAt = Date.now()
@@ -75,7 +77,9 @@ export function listener(lang: Lang, on: { interim(t: string): void; final(t: st
     rec.abort()
   }
 
+  let netFails = 0
   rec.onresult = e => {
+    netFails = 0
     let fin = ''
     for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) fin += e.results[i][0].transcript
     draft = Array.from(e.results).filter(r => !r.isFinal).map(r => r[0].transcript).join(' ')
@@ -86,10 +90,13 @@ export function listener(lang: Lang, on: { interim(t: string): void; final(t: st
   }
   rec.onerror = e => {
     if (e.error === 'no-speech' || e.error === 'aborted') return
+    // Chrome recognises on a server. One network blip must not end listening for the whole call.
+    if (e.error === 'network' && ++netFails <= 3) return console.warn(`speech: network error, restart ${netFails}/3`)
     live = false
     on.error(e.error)
   }
-  rec.onend = () => { if (live && !paused) try { rec.start() } catch { /* already started */ } }
+  const restart = () => { if (live && !paused) try { rec.start() } catch { /* already started */ } }
+  rec.onend = () => { if (netFails) setTimeout(restart, netFails * 1000); else restart() }
   return {
     start() { live = true; paused = false; try { rec.start() } catch { /* already started */ } },
     flush,
@@ -99,14 +106,51 @@ export function listener(lang: Lang, on: { interim(t: string): void; final(t: st
   }
 }
 
+const WEBM = 'audio/webm;codecs=opus'
+
+// The voice before a stop and after it, as one file. WebM joins byte for byte; any other
+// format (older Safari's MP4) is decoded and written as 16 kHz WAV, about 1.9 MB a minute.
+// null: neither works, so the caller keeps the first part.
+export async function joinAudio(a: Blob, b: Blob): Promise<Blob | null> {
+  if (!a.size) return b
+  if (!b.size) return a
+  const [x, y] = await Promise.all([a, b].map(p => p.arrayBuffer().then(d => new Uint8Array(d))))
+  const j = joinWebm(x, y)
+  if (j) return new Blob([j as BlobPart], { type: a.type || 'audio/webm' })
+  try {
+    const bufs = await Promise.all([x, y].map(d => new OfflineAudioContext(1, 1, 16000).decodeAudioData(d.slice().buffer)))
+    return wav(bufs.map(buf => buf.getChannelData(0)), 16000)
+  } catch { return null }
+}
+
+function wav(parts: Float32Array[], rate: number) {
+  const n = parts.reduce((s, p) => s + p.length, 0)
+  const v = new DataView(new ArrayBuffer(44 + n * 2))
+  const str = (o: number, s: string) => [...s].forEach((c, k) => v.setUint8(o + k, c.charCodeAt(0)))
+  str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true)
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true)
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true)
+  let o = 44
+  for (const p of parts) for (const s of p) { v.setInt16(o, Math.max(-1, Math.min(1, s)) * 0x7fff, true); o += 2 }
+  return new Blob([v], { type: 'audio/wav' })
+}
+
 export async function recorder() {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-  const media = new MediaRecorder(stream)
+  // 24 kbps Opus is clear for speech: 30 minutes is about 4 MB (the 128 kbps default: 27 MB).
+  // WebM where the browser has it, so a call that stopped and resumed joins with no re-encode.
+  const media = new MediaRecorder(stream, { audioBitsPerSecond: 24000, ...(MediaRecorder.isTypeSupported?.(WEBM) ? { mimeType: WEBM } : {}) })
   const chunks: Blob[] = []
   media.ondataavailable = e => chunks.push(e.data)
-  media.start()
+  // A chunk every second, so a draft saved mid-call holds the voice up to then.
+  media.start(1000)
   return {
     stream,
+    soFar: () => new Blob(chunks, { type: media.mimeType }),
+    // A phone call can end the mic track; the recorder is then inactive for good.
+    alive: () => media.state !== 'inactive',
+    pause: () => { if (media.state === 'recording') media.pause() },
+    resume: () => { if (media.state === 'paused') media.resume() },
     stop: () =>
       new Promise<Blob>(resolve => {
         const done = () => {
@@ -122,12 +166,14 @@ export async function recorder() {
 }
 
 // Tuning knobs for the turn cutter. Raise minLevel or ratio in a noisy kitchen.
-export const VAD = { minLevel: 0.012, ratio: 3, silenceMs: 1200, idleMs: 8000, maxMs: 25000, minVoiceMs: 400 }
+// Cloud speech bills every second sent, silence too: idleMs caps the silence before she speaks.
+// silenceMs stays long, because elders pause mid-sentence. maxMs stays under Sarvam's 30 s limit.
+export const VAD = { minLevel: 0.012, ratio: 3, silenceMs: 1200, idleMs: 2000, maxMs: 25000, minVoiceMs: 400 }
 
 // Cuts the mic stream into one audio clip per spoken turn, by volume alone, so it
 // works where browser recognition does not (Safari Tamil). Same controls as listener().
 // A clip recorder runs all the time, so the first syllable is never cut off.
-export function turns(stream: MediaStream, on: { speaking(v: boolean): void; clip(b: Blob): void }) {
+export function turns(stream: MediaStream, on: { speaking(v: boolean): void; clip(b: Blob, ms: number, voiceMs: number): void }) {
   const ctx = new AudioContext()
   const analyser = ctx.createAnalyser()
   analyser.fftSize = 1024
@@ -144,9 +190,12 @@ export function turns(stream: MediaStream, on: { speaking(v: boolean): void; cli
   let loop: ReturnType<typeof setInterval> | undefined
 
   const begin = () => {
-    chunks = []
-    seg = new MediaRecorder(stream)
-    seg.ondataavailable = e => chunks.push(e.data)
+    // Each recorder keeps its own list: its data arrives after stop(), when the next clip has begun.
+    const mine: Blob[] = []
+    chunks = mine
+    // 32 kbps Opus: above the 28 kbps that speech recognisers recommend, and about 4 KB a second to upload.
+    seg = new MediaRecorder(stream, { audioBitsPerSecond: 32000 })
+    seg.ondataavailable = e => mine.push(e.data)
     seg.start()
     segAt = Date.now()
     voiceMs = 0
@@ -159,7 +208,8 @@ export function turns(stream: MediaStream, on: { speaking(v: boolean): void; cli
       seg = null
       const got = chunks
       const enough = keep && voiceMs >= VAD.minVoiceMs
-      r.onstop = () => { if (enough) on.clip(new Blob(got, { type: r.mimeType })); resolve() }
+      const ms = Date.now() - segAt, voice = voiceMs
+      r.onstop = () => { if (enough) on.clip(new Blob(got, { type: r.mimeType }), ms, voice); resolve() }
       r.stop()
       if (speaking) on.speaking(false)
       speaking = false
@@ -183,11 +233,12 @@ export function turns(stream: MediaStream, on: { speaking(v: boolean): void; cli
   }
 
   return {
-    start() { void ctx.resume(); begin(); loop = setInterval(tick, 50) },
+    // start() and resume() can each arrive twice (a pause during the greeting): never two loops or two clips.
+    start() { void ctx.resume(); clearInterval(loop); if (!seg) begin(); loop = setInterval(tick, 50) },
     // Resolves once the last clip has reached on.clip, so End can wait for it.
     async flush() { clearInterval(loop); await end(true) },
     pause() { clearInterval(loop); void end(false) },
-    resume() { begin(); loop = setInterval(tick, 50) },
+    resume() { clearInterval(loop); if (!seg) begin(); loop = setInterval(tick, 50) },
     stop() { clearInterval(loop); void end(false); void ctx.close() },
   }
 }

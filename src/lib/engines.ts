@@ -1,20 +1,22 @@
-import type { Lang } from './parse.ts'
+import { vocab, type Lang } from './parse.ts'
 
-export type EngineId = 'browser' | 'sarvam' | 'wispr'
+export type EngineId = 'browser' | 'sarvam' | 'gnani' | 'wispr'
+export type Keyed = Exclude<EngineId, 'browser'>
+export const KEYED: Keyed[] = ['sarvam', 'gnani', 'wispr']
 
 // Keys live only in this browser's localStorage. A key typed here is visible to
 // anyone using this browser. ponytail: a server-held key behind a small proxy is the
 // upgrade, so an elder opening an ask link gets cloud listening with no settings.
-const K = { sarvam: 'vv.key.sarvam', wispr: 'vv.key.wispr', engine: 'vv.engine' }
-export const getKey = (e: 'sarvam' | 'wispr') => localStorage.getItem(K[e]) ?? ''
-export const setKey = (e: 'sarvam' | 'wispr', v: string) => (v.trim() ? localStorage.setItem(K[e], v.trim()) : localStorage.removeItem(K[e]))
+const K = { sarvam: 'vv.key.sarvam', gnani: 'vv.key.gnani', wispr: 'vv.key.wispr', engine: 'vv.engine' }
+export const getKey = (e: Keyed) => localStorage.getItem(K[e]) ?? ''
+export const setKey = (e: Keyed, v: string) => (v.trim() ? localStorage.setItem(K[e], v.trim()) : localStorage.removeItem(K[e]))
 export const getEngine = (): EngineId => {
   const e = localStorage.getItem(K.engine) as EngineId | null
   return e && (e === 'browser' || getKey(e)) ? e : 'browser'
 }
 export const setEngine = (e: EngineId) => localStorage.setItem(K.engine, e)
 
-export const ENGINE_NAME: Record<EngineId, string> = { browser: 'Browser (free)', sarvam: 'Sarvam AI', wispr: 'Wispr Flow' }
+export const ENGINE_NAME: Record<EngineId, string> = { browser: 'Browser (free)', sarvam: 'Sarvam AI', gnani: 'Gnani', wispr: 'Wispr Flow' }
 
 export class EngineError extends Error {}
 
@@ -36,6 +38,8 @@ async function sarvam(clip: Blob, lang: Lang): Promise<string> {
   form.append('model', 'saaras:v4')
   form.append('mode', 'codemix')
   form.append('language_code', LOCALE[lang])
+  // Spelling hints, saaras:v4 only, max 50. ponytail: the first 50 names; send this call's names if the dropped tail matters.
+  form.append('keyterms', JSON.stringify(vocab(lang).slice(0, 50)))
   const res = await fetch('https://api.sarvam.ai/speech-to-text', { method: 'POST', headers: { 'api-subscription-key': getKey('sarvam') }, body: form, signal: AbortSignal.timeout(TIMEOUT_MS) })
   if (!res.ok) throw await failure(res, 'Sarvam')
   return ((await res.json()) as { transcript?: string }).transcript ?? ''
@@ -47,17 +51,40 @@ async function wispr(clip: Blob, lang: Lang): Promise<string> {
   const res = await fetch('https://platform-api.wisprflow.ai/api/v1/dash/api', {
     method: 'POST',
     headers: { Authorization: `Bearer ${getKey('wispr')}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ audio, language: [lang, 'en'] }),
+    // ponytail: the whole word list (about 60 names); Wispr warns large lists hurt, so trim to this call's names if accuracy drops.
+    body: JSON.stringify({ audio, language: [lang, 'en'], context: { dictionary_context: vocab(lang) } }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
   if (!res.ok) throw await failure(res, 'Wispr Flow')
   return ((await res.json()) as { text?: string }).text ?? ''
 }
 
-export const transcribe = (engine: Exclude<EngineId, 'browser'>, clip: Blob, lang: Lang) =>
-  engine === 'sarvam' ? sarvam(clip, lang) : wispr(clip, lang)
+// Prisma v3, codemix as with Sarvam. Gnani takes no WebM, so the clip goes as 16 kHz WAV.
+// Limits: 30 s a clip (turns() caps at 25 s) and one request at a time (turns are sent in order).
+async function gnani(clip: Blob, lang: Lang): Promise<string> {
+  const form = new FormData()
+  form.append('audio_file', new File([await wav16k(clip)], 'turn.wav', { type: 'audio/wav' }))
+  form.append('model', 'prisma-v3.0')
+  form.append('format', 'codemix')
+  form.append('language_code', LOCALE[lang])
+  // Spelling hints, up to 200. Gnani warns context can also make results worse: compare with and without.
+  form.append('keyterms', JSON.stringify(vocab(lang)))
+  const res = await fetch('https://api.vachana.ai/stt/v3', { method: 'POST', headers: { 'X-API-Key-ID': getKey('gnani') }, body: form, signal: AbortSignal.timeout(TIMEOUT_MS) })
+  if (!res.ok) throw await failure(res, 'Gnani')
+  return ((await res.json()) as { transcript?: string }).transcript ?? ''
+}
+
+export const transcribe = (engine: Keyed, clip: Blob, lang: Lang) =>
+  engine === 'sarvam' ? sarvam(clip, lang) : engine === 'gnani' ? gnani(clip, lang) : wispr(clip, lang)
 
 async function toWav16k(clip: Blob): Promise<string> {
+  const bytes = new Uint8Array(await wav16k(clip))
+  let bin = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(bin)
+}
+
+async function wav16k(clip: Blob): Promise<ArrayBuffer> {
   const ctx = new AudioContext()
   const decoded = await ctx.decodeAudioData(await clip.arrayBuffer())
   void ctx.close()
@@ -66,11 +93,27 @@ async function toWav16k(clip: Blob): Promise<string> {
   src.buffer = decoded
   src.connect(off.destination)
   src.start()
-  const pcm = (await off.startRendering()).getChannelData(0)
-  const bytes = new Uint8Array(wav(pcm, 16000))
-  let bin = ''
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-  return btoa(bin)
+  return wav(trimSilence((await off.startRendering()).getChannelData(0), 16000), 16000)
+}
+
+// A clip holds up to VAD.idleMs of silence before her voice and VAD.silenceMs after it, and
+// services bill or upload all of it. The decoded clip is in hand here, so cutting it is free.
+// Pads: 0.3 s before, so a soft first syllable survives; 0.5 s after, as Gnani asks for a closing pause.
+export function trimSilence(s: Float32Array, rate: number): Float32Array {
+  const frame = Math.round(rate * 0.02)
+  const rms: number[] = []
+  for (let i = 0; i < s.length; i += frame) {
+    let sum = 0
+    const end = Math.min(i + frame, s.length)
+    for (let j = i; j < end; j++) sum += s[j] * s[j]
+    rms.push(Math.sqrt(sum / (end - i)))
+  }
+  // Relative to the loudest frame, so a noisy kitchen's floor is not read as voice.
+  const thr = Math.max(0.012, 0.1 * Math.max(0, ...rms))
+  const first = rms.findIndex(r => r > thr)
+  if (first < 0) return s
+  const last = rms.findLastIndex(r => r > thr)
+  return s.subarray(Math.max(0, first * frame - Math.round(rate * 0.3)), Math.min(s.length, (last + 1) * frame + Math.round(rate * 0.5)))
 }
 
 // 16-bit PCM mono WAV: 44-byte header, then samples.

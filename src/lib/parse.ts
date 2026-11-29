@@ -25,14 +25,17 @@ const INGREDIENTS: Entry[] = [
   { key: 'coriander', en: 'coriander', ta: 'கொத்தமல்லி', hi: 'धनिया', aliases: ['coriander', 'kothamalli', 'கொத்தமல்லி', 'dhaniya', 'धनिया'] },
   { key: 'garlic', en: 'garlic', ta: 'பூண்டு', hi: 'लहसुन', aliases: ['garlic', 'poondu', 'பூண்டு', 'lehsun', 'lahsun', 'लहसुन'] },
   { key: 'ginger', en: 'ginger', ta: 'இஞ்சி', hi: 'अदरक', aliases: ['ginger', 'inji', 'இஞ்சி', 'adrak', 'अदरक'] },
-  { key: 'rice', en: 'rice', ta: 'அரிசி', hi: 'चावल', aliases: ['rice', 'arisi', 'அரிசி', 'chawal', 'चावल'] },
+  { key: 'rice', en: 'rice', ta: 'அரிசி', hi: 'चावल', aliases: ['rice', 'arisi', 'அரிசி', 'chawal', 'चावल', 'sadham', 'sadam', 'saadam', 'சாதம்', 'pachcharisi', 'pacharisi', 'பச்சரிசி', 'bhaat', 'भात'] },
+  // Two-word dals first, so "kadalai paruppu" is one chana dal, not chana and dal.
+  { key: 'moong', en: 'moong dal', ta: 'பாசிப்பருப்பு', hi: 'मूंग दाल', aliases: ['moong dal', 'mung dal', 'pasi paruppu', 'paasi paruppu', 'pasiparuppu', 'பாசிப்பருப்பு', 'பாசி பருப்பு', 'मूंग दाल', 'moong', 'मूंग'] },
+  { key: 'chana', en: 'chana dal', ta: 'கடலைப்பருப்பு', hi: 'चना दाल', aliases: ['chana dal', 'kadalai paruppu', 'kadala paruppu', 'கடலைப்பருப்பு', 'கடலை பருப்பு', 'चना दाल', 'चने की दाल'] },
+  { key: 'urad', en: 'urad dal', ta: 'உளுத்தம் பருப்பு', hi: 'उड़द दाल', aliases: ['urad dal', 'ulundhu paruppu', 'ulutham paruppu', 'உளுத்தம் பருப்பு', 'உளுந்தம் பருப்பு', 'உளுத்தம்பருப்பு', 'उड़द दाल', 'urad', 'ulundhu', 'ulundu', 'உளுந்து', 'உளுத்தம்', 'उड़द'] },
   { key: 'dal', en: 'dal', ta: 'பருப்பு', hi: 'दाल', aliases: ['dal', 'daal', 'paruppu', 'பருப்பு', 'दाल'] },
   { key: 'water', en: 'water', ta: 'தண்ணீர்', hi: 'पानी', aliases: ['water', 'thanni', 'thanneer', 'தண்ணீர்', 'தண்ணி', 'pani', 'paani', 'पानी'] },
   { key: 'milk', en: 'milk', ta: 'பால்', hi: 'दूध', aliases: ['milk', 'paal', 'பால்', 'doodh', 'दूध'] },
   { key: 'sugar', en: 'sugar', ta: 'சர்க்கரை', hi: 'चीनी', aliases: ['sugar', 'sakkarai', 'சர்க்கரை', 'cheeni', 'चीनी'] },
   { key: 'coconut', en: 'coconut', ta: 'தேங்காய்', hi: 'नारियल', aliases: ['coconut', 'thengai', 'thenga', 'தேங்காய்', 'nariyal', 'नारियल'] },
   { key: 'hing', en: 'asafoetida', ta: 'பெருங்காயம்', hi: 'हींग', aliases: ['asafoetida', 'hing', 'perungayam', 'பெருங்காயம்', 'हींग'] },
-  { key: 'urad', en: 'urad dal', ta: 'உளுந்து', hi: 'उड़द', aliases: ['urad', 'ulundhu', 'ulundu', 'உளுந்து', 'उड़द'] },
   { key: 'flour', en: 'wheat flour', ta: 'கோதுமை மாவு', hi: 'आटा', aliases: ['flour', 'atta', 'aata', 'आटा', 'maavu', 'மாவு'] },
   { key: 'masala', en: 'garam masala', ta: 'மசாலா', hi: 'गरम मसाला', aliases: ['masala', 'garam masala', 'மசாலா', 'मसाला', 'गरम मसाला'] },
   { key: 'rasampowder', en: 'rasam powder', ta: 'ரசப்பொடி', hi: 'रसम पाउडर', aliases: ['rasam podi', 'rasapodi', 'rasam powder', 'ரசப்பொடி', 'ரசம் பொடி', 'रसम पाउडर'] },
@@ -45,7 +48,58 @@ const INGREDIENTS: Entry[] = [
   { key: 'chicken', en: 'chicken', ta: 'கோழி', hi: 'चिकन', aliases: ['chicken', 'kozhi', 'கோழி', 'சிக்கன்', 'चिकन', 'murga', 'murgi', 'मुर्गा', 'मुर्गी'] },
   { key: 'mutton', en: 'mutton', ta: 'ஆட்டுக்கறி', hi: 'मटन', aliases: ['mutton', 'attukari', 'ஆட்டுக்கறி', 'மட்டன்', 'मटन', 'gosht', 'गोश्त'] },
   { key: 'fish', en: 'fish', ta: 'மீன்', hi: 'मछली', aliases: ['fish', 'meen', 'மீன்', 'machli', 'machhli', 'मछली'] },
+  // Found missing by running 5 everyday Hindi and 5 Tamil recipes through the parser.
+  { key: 'rajma', en: 'kidney beans', ta: 'ராஜ்மா', hi: 'राजमा', aliases: ['rajma', 'राजमा', 'ராஜ்மா', 'kidney beans'] },
+  { key: 'bayleaf', en: 'bay leaf', ta: 'பிரிஞ்சி இலை', hi: 'तेज पत्ता', aliases: ['tej patta', 'tejpatta', 'तेज पत्ता', 'तेजपत्ता', 'bay leaf', 'brinji ilai', 'பிரிஞ்சி இலை'] },
+  { key: 'ajwain', en: 'carom seeds', ta: 'ஓமம்', hi: 'अजवाइन', aliases: ['ajwain', 'ajwayan', 'अजवाइन', 'अजवायन', 'omam', 'ஓமம்'] },
+  { key: 'cardamom', en: 'cardamom', ta: 'ஏலக்காய்', hi: 'इलायची', aliases: ['cardamom', 'elaichi', 'ilaichi', 'इलायची', 'elakkai', 'yelakkai', 'ஏலக்காய்'] },
+  { key: 'tea', en: 'tea leaves', ta: 'டீ தூள்', hi: 'चाय पत्ती', aliases: ['chai patti', 'chaipatti', 'चाय पत्ती', 'चायपत्ती', 'tea leaves', 'tea powder', 'tea thool', 'டீ தூள்'] },
+  { key: 'sooji', en: 'semolina', ta: 'ரவை', hi: 'सूजी', aliases: ['sooji', 'suji', 'सूजी', 'rava', 'ravai', 'रवा', 'ரவை', 'ரவா', 'semolina'] },
+  { key: 'cashew', en: 'cashew', ta: 'முந்திரி', hi: 'काजू', aliases: ['cashew', 'cashews', 'kaju', 'काजू', 'munthiri', 'mundhiri', 'முந்திரி'] },
+  { key: 'raisin', en: 'raisins', ta: 'உலர் திராட்சை', hi: 'किशमिश', aliases: ['raisins', 'raisin', 'kishmish', 'kismis', 'किशमिश', 'கிஸ்மிஸ்', 'உலர் திராட்சை'] },
+  { key: 'drumstick', en: 'drumstick', ta: 'முருங்கைக்காய்', hi: 'सहजन', aliases: ['drumstick', 'drumsticks', 'murungakkai', 'murungakai', 'முருங்கைக்காய்', 'முருங்கை', 'sahjan', 'सहजन'] },
+  { key: 'brinjal', en: 'brinjal', ta: 'கத்தரிக்காய்', hi: 'बैंगन', aliases: ['brinjal', 'eggplant', 'kathirikkai', 'kathrikai', 'கத்தரிக்காய்', 'கத்திரிக்காய்', 'baingan', 'बैंगन'] },
+  // "elumichai alavu puli" is lemon-sized tamarind, not lemon: SIZE_REF skips it before "alavu".
+  { key: 'lemon', en: 'lemon', ta: 'எலுமிச்சை', hi: 'नींबू', aliases: ['lemon', 'lemons', 'elumichai', 'எலுமிச்சை', 'எலுமிச்சம்', 'nimbu', 'neembu', 'नींबू', 'निंबू'] },
+  { key: 'peanut', en: 'peanuts', ta: 'வேர்க்கடலை', hi: 'मूंगफली', aliases: ['peanut', 'peanuts', 'verkadalai', 'nilakadalai', 'வேர்க்கடலை', 'நிலக்கடலை', 'moongphali', 'mungfali', 'मूंगफली'] },
+  { key: 'besan', en: 'gram flour', ta: 'கடலை மாவு', hi: 'बेसन', aliases: ['besan', 'बेसन', 'kadalai maavu', 'கடலை மாவு', 'gram flour'] },
+  { key: 'cinnamon', en: 'cinnamon', ta: 'பட்டை', hi: 'दालचीनी', aliases: ['cinnamon', 'dalchini', 'दालचीनी', 'pattai', 'பட்டை'] },
+  { key: 'clove', en: 'cloves', ta: 'கிராம்பு', hi: 'लौंग', aliases: ['laung', 'लौंग', 'krambu', 'kirambu', 'கிராம்பு'] },
+  { key: 'fennel', en: 'fennel seeds', ta: 'சோம்பு', hi: 'सौंफ', aliases: ['fennel', 'saunf', 'सौंफ', 'sombu', 'சோம்பு'] },
+  { key: 'mint', en: 'mint', ta: 'புதினா', hi: 'पुदीना', aliases: ['mint', 'pudina', 'पुदीना', 'புதினா'] },
+  { key: 'spinach', en: 'spinach', ta: 'கீரை', hi: 'पालक', aliases: ['spinach', 'palak', 'पालक', 'keerai', 'கீரை'] },
+  { key: 'okra', en: 'okra', ta: 'வெண்டைக்காய்', hi: 'भिंडी', aliases: ['okra', 'ladies finger', 'bhindi', 'भिंडी', 'vendakkai', 'வெண்டைக்காய்'] },
+  { key: 'carrot', en: 'carrot', ta: 'கேரட்', hi: 'गाजर', aliases: ['carrot', 'carrots', 'gajar', 'गाजर', 'கேரட்'] },
+  { key: 'capsicum', en: 'capsicum', ta: 'குடைமிளகாய்', hi: 'शिमला मिर्च', aliases: ['capsicum', 'shimla mirch', 'शिमला मिर्च', 'kudaimilagai', 'குடைமிளகாய்'] },
+  { key: 'butter', en: 'butter', ta: 'வெண்ணெய்', hi: 'मक्खन', aliases: ['butter', 'makhan', 'makkhan', 'मक्खन', 'vennai', 'வெண்ணெய்'] },
+  { key: 'poha', en: 'flattened rice', ta: 'அவல்', hi: 'पोहा', aliases: ['poha', 'पोहा', 'aval', 'அவல்'] },
 ]
+// How the app asks about a vague amount, so tomatoes are counted and water is in cups. Default: spoons.
+export type AskIn = 'spoon' | 'count' | 'cup' | 'handful' | 'much'
+const ASK_IN: Record<string, AskIn> = {
+  mango: 'count', potato: 'count', cauliflower: 'count', onion: 'count', tomato: 'count', chilli: 'count', egg: 'count', lemon: 'count',
+  drumstick: 'count', brinjal: 'count', carrot: 'count', capsicum: 'count', cardamom: 'count', clove: 'count', bayleaf: 'count', cashew: 'count', okra: 'count',
+  water: 'cup', milk: 'cup', curd: 'cup', rice: 'cup', dal: 'cup', moong: 'cup', flour: 'cup', sooji: 'cup', besan: 'cup', rajma: 'cup', poha: 'cup',
+  coriander: 'handful', curryleaf: 'handful', mint: 'handful', spinach: 'handful', peanut: 'handful', raisin: 'handful',
+  tamarind: 'much', ginger: 'much', garlic: 'much', chicken: 'much', mutton: 'much', fish: 'much', paneer: 'much', butter: 'much', coconut: 'much',
+}
+export const askIn = (key: string): AskIn => ASK_IN[key] ?? 'spoon'
+/** Ingredient names in one language's script: a spelling hint for cloud speech. */
+export const vocab = (lang: Lang) => INGREDIENTS.map(e => e[lang])
+// The unit a bare answer ("moonu") takes; none for a count or "how much".
+const ANSWER_UNIT: Record<AskIn, string | undefined> = { spoon: 'spoon', count: undefined, cup: 'cup', handful: 'handful', much: undefined }
+const ASK_EN: Record<AskIn, (en: string) => string> = {
+  spoon: en => `Roughly how many spoons of ${en}?`,
+  count: en => `Roughly how many: ${en}?`,
+  cup: en => `Roughly how many cups of ${en}?`,
+  handful: en => `Roughly how many handfuls of ${en}?`,
+  much: en => `Roughly how much ${en}?`,
+}
+
+// Size words, not ingredients, when followed by "alavu" or "jitna" ("elumichai alavu", "nimbu jitna").
+const SIZE_REF = new Set(['lemon'])
+// "daal ke", "daal do": the Hindi verb "put in", not dal.
+const PUT = new Set(['ke', 'kar', 'kr', 'do', 'de', 'dena', 'dijiye', 'diya', 'dein', 'dete', 'deti'])
 
 const NUMBERS: Record<string, number> = {
   one: 1, oru: 1, onnu: 1, ek: 1, 'ஒரு': 1, 'ஒன்னு': 1, 'ஒன்று': 1, 'एक': 1,
@@ -66,8 +120,25 @@ const NUMBERS: Record<string, number> = {
   half: 0.5, arai: 0.5, aadha: 0.5, aadhi: 0.5, 'அரை': 0.5, 'आधा': 0.5, 'आधी': 0.5,
   quarter: 0.25, kaal: 0.25, 'கால்': 0.25, pav: 0.25, paav: 0.25, 'पाव': 0.25,
   mukkal: 0.75, 'முக்கால்': 0.75, paune: 0.75, 'पौना': 0.75,
-  dedh: 1.5, 'डेढ़': 1.5, dhai: 2.5, 'ढाई': 2.5,
+  dedh: 1.5, 'डेढ़': 1.5, dhai: 2.5, 'ढाई': 2.5, onnarai: 1.5, 'ஒன்றரை': 1.5, rendarai: 2.5, 'இரண்டரை': 2.5, 'ரெண்டரை': 2.5,
+  fifty: 50, pachas: 50, 'पचास': 50, aimbadhu: 50, 'ஐம்பது': 50, hundred: 100, sau: 100, 'सौ': 100, nooru: 100, 'நூறு': 100,
 }
+// "saade teen" is 3½, "sava do" 2¼, "paune do" 1¾: a word that changes the number after it.
+const PLUS: Record<string, number> = { saade: 0.5, sade: 0.5, saadhe: 0.5, 'साढ़े': 0.5, 'साढे': 0.5, sava: 0.25, sawa: 0.25, 'सवा': 0.25, paune: -0.25, 'पौने': -0.25 }
+const joinNums = (toks: string[]) =>
+  toks.flatMap((t, k) => (PLUS[toks[k - 1]] !== undefined && num(t) !== undefined ? [String(num(t)! + PLUS[toks[k - 1]])] : PLUS[t] !== undefined && num(toks[k + 1]) !== undefined ? [] : [t]))
+// "rendu moonu thakkali" is 2 to 3 tomatoes, not 3: two rising numbers in a row become one "2-3" word.
+// Up to double only, so "do sau gram" is not a range. Cost: a silent self-correction ("rendu, moonu") also shows 2-3.
+const RANGE = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/
+const ranges = (toks: string[]) =>
+  toks.reduce<string[]>((out, t, k) => {
+    const prev = out[out.length - 1] ?? '', a = RANGE.test(prev) ? undefined : num(prev), b = RANGE.test(t) ? undefined : num(t)
+    // "bhigo do teen ghante": after a word that is no ingredient, Hindi "do" is the verb "give", not 2.
+    const verb = ['do', 'दो'].includes(prev) && k > 1 && !matchAt(toks, k - 2)
+    if (a !== undefined && b !== undefined && a < b && b <= a * 2 && !verb) out[out.length - 1] = `${a}-${b}`
+    else out.push(t)
+    return out
+  }, [])
 
 const UNITS: Record<string, string> = {
   spoon: 'spoon', spoons: 'spoon', tsp: 'tsp', tbsp: 'tbsp', teaspoon: 'tsp', tablespoon: 'tbsp',
@@ -76,6 +147,22 @@ const UNITS: Record<string, string> = {
   kg: 'kg', kilo: 'kg', 'கிலோ': 'kg', 'किलो': 'kg', gram: 'g', grams: 'g', 'கிராம்': 'g', 'ग्राम': 'g',
   litre: 'litre', liter: 'litre', 'லிட்டர்': 'litre', 'लीटर': 'litre', whistle: 'whistle', whistles: 'whistle',
   katori: 'bowl', 'कटोरी': 'bowl', bowl: 'bowl', kinnam: 'bowl', 'கிண்ணம்': 'bowl',
+  pyala: 'cup', pyali: 'cup', 'प्याला': 'cup', 'प्याली': 'cup',
+  inch: 'inch', 'इंच': 'inch', 'இஞ்ச்': 'inch',
+  // Garlic cloves: "chaar kali lehsun", "naalu pal poondu".
+  kali: 'clove', 'कली': 'clove', 'कलियां': 'clove', pal: 'clove', 'பல்': 'clove', 'பல்லு': 'clove',
+  piece: 'piece', pieces: 'piece', tukda: 'piece', tukde: 'piece', 'टुकड़ा': 'piece', 'टुकड़े': 'piece', thundu: 'piece', 'துண்டு': 'piece',
+}
+// "do bada chammach" is 2 tablespoons: a size word between the number and the unit.
+const BIG = new Set(['bada', 'badi', 'bade', 'बड़ा', 'बड़ी', 'बड़े', 'periya', 'பெரிய'])
+const SMALL = new Set(['chhota', 'chota', 'chhoti', 'choti', 'छोटा', 'छोटी', 'chinna', 'சின்ன'])
+/** The unit right after a number, and how many words it takes. */
+function unitAt(toks: string[], k: number): { unit: string; len: number } | null {
+  const u = UNITS[toks[k]] ?? SIZES[toks[k]]
+  if (u) return { unit: u, len: 1 }
+  const v = UNITS[toks[k + 1]]
+  if (!v || !(BIG.has(toks[k]) || SMALL.has(toks[k]))) return null
+  return { unit: v === 'spoon' ? (BIG.has(toks[k]) ? 'tbsp' : 'tsp') : v, len: 2 }
 }
 
 // Approximate amounts the app asks about: the heart of "ask, never guess".
@@ -85,11 +172,19 @@ const VAGUE = new Set([
   'little', 'some', 'handful', 'bit',
   // "elumichai alavu puli" (lemon-sized tamarind), "swad anusar" (to taste): sizes, not amounts.
   'alavu', 'அளவு', 'anusar', 'अनुसार', 'taste', 'ruchikku', 'ருசிக்கு', 'thevaikku', 'தேவைக்கு',
+  'jitna', 'jitni', 'जितना', 'जितनी', 'zara', 'jara', 'ज़रा', 'जरा', 'andaaze', 'अंदाज़े', 'अंदाजे',
+  'konja', 'கொஞ்ச', 'கொஞ்சமா', 'konjoondu', 'கொஞ்சூண்டு',
 ])
-const LIKE = new Set(['alavu', 'அளவு'])
+const LIKE = new Set(['alavu', 'அளவு', 'jitna', 'jitni', 'जितना', 'जितनी'])
+// "thodi der pakao", "konjam neram": a little time, not a little of something. Exact pairs, because
+// "der" is feminine: masculine "थोड़ा देर" is Safari mishearing "thoda jeera", so it is still asked about.
+const WHILE = new Set(['thodi der', 'थोड़ी देर', 'zara der', 'ज़रा देर', 'jara der', 'जरा देर', 'konjam neram', 'கொஞ்சம் நேரம்', 'konja neram', 'கொஞ்ச நேரம்'])
+const awhile = (toks: string[], k: number) => WHILE.has(`${toks[k]} ${toks[k + 1]}`)
 
 // Amounts of time, not of food: "rendu nimisham" is 2 minutes, not 2 of something.
-export const TIME: Record<string, 'min' | 'hour' | 'whistle'> = {
+export const TIME: Record<string, 'min' | 'hour' | 'whistle' | 'boil'> = {
+  // "do ubaal aane do", "rendu kodhi": count of boils.
+  ubaal: 'boil', ubal: 'boil', 'उबाल': 'boil', 'उबाले': 'boil', kodhi: 'boil', 'கொதி': 'boil',
   minute: 'min', minutes: 'min', min: 'min', mins: 'min', nimisham: 'min', nimidam: 'min', 'நிமிஷம்': 'min', 'நிமிடம்': 'min', 'நிமிஷத்துக்கு': 'min', 'मिनट': 'min',
   hour: 'hour', hours: 'hour', ghanta: 'hour', 'घंटा': 'hour', 'घंटे': 'hour', mani: 'hour', 'மணி': 'hour',
   whistle: 'whistle', whistles: 'whistle', visil: 'whistle', 'விசில்': 'whistle', seeti: 'whistle', 'सीटी': 'whistle',
@@ -104,7 +199,9 @@ const NOT_NAMES = new Set([
   'daalo', 'dalo', 'daal', 'daalein', 'डालो', 'डालें', 'डाल', 'milao', 'मिलाओ', 'karo', 'करो', 'lo', 'लो', 'pakao', 'पकाओ',
   'kaat', 'kaato', 'काट', 'काटो', 'narukku', 'narukkunga', 'நறுக்கு', 'நறுக்குங்க',
 ])
-const notName = (w?: string) => !w || num(w) !== undefined || !!UNITS[w] || !!TIME[w] || VAGUE.has(w) || NOT_NAMES.has(w) || FILLER.has(w) || /^(kadai|கடாய்|कढ़ाई)/.test(w)
+// "oru paathiram la thanni": the 1 counts the vessel, not the water. Prefixes, so "kadaila" matches.
+const vessel = (w?: string) => !!w && /^(kadai|kadhai|கடாய|कढ़ाई|paathiram|pathiram|பாத்திர|bartan|बर्तन)/.test(w)
+const notName = (w?: string) => !w || num(w) !== undefined || !!UNITS[w] || !!TIME[w] || VAGUE.has(w) || NOT_NAMES.has(w) || FILLER.has(w) || OOPS.has(w) || vessel(w)
 
 // A number answered with a size word ("oru pidi") keeps that size; it is not a spoon.
 const SIZES: Record<string, string> = {
@@ -116,29 +213,52 @@ const SIZES: Record<string, string> = {
 const NEXT = ['next', 'aduthu', 'adutha', 'அடுத்து', 'அடுத்தது', 'நெக்ஸ்ட்', 'aage', 'agla', 'आगे', 'अगला', 'नेक्स्ट']
 const BACK = ['back', 'previous', 'munnadi', 'முன்னாடி', 'பின்னாடி', 'பேக்', 'peeche', 'pichla', 'पीछे', 'पिछला', 'बैक']
 const REPEAT = ['repeat', 'again', 'thirumba', 'திரும்ப', 'ரிப்பீட்', 'phir se', 'dobara', 'फिर से', 'दोबारा', 'रिपीट']
-export const command = (text: string): 'next' | 'back' | 'repeat' | null =>
-  hasPhrase(text, REPEAT) ? 'repeat' : hasPhrase(text, NEXT) ? 'next' : hasPhrase(text, BACK) ? 'back' : null
+const PAUSE = ['stop', 'wait', 'pause', 'ruko', 'ruk jao', 'रुको', 'रुक जाओ', 'ठहरो', 'nillu', 'nillunga', 'நில்லு', 'நில்லுங்க', 'ஸ்டாப்', 'स्टॉप']
+// Checked last, so "thirumba sollunga" stays repeat and "chalo aage" stays next.
+const RESUME = ['continue', 'resume', 'play', 'chalo', 'चलो', 'bolo', 'बोलो', 'sollunga', 'sollu', 'சொல்லுங்க', 'சொல்லு', 'கண்டினியூ', 'कंटिन्यू']
+export const command = (text: string): 'pause' | 'resume' | 'next' | 'back' | 'repeat' | null =>
+  hasPhrase(text, PAUSE) ? 'pause' : hasPhrase(text, REPEAT) ? 'repeat' : hasPhrase(text, NEXT) ? 'next' : hasPhrase(text, BACK) ? 'back' : hasPhrase(text, RESUME) ? 'resume' : null
+/** How many stop words a line holds, so cook mode can tell the elder's "ruko" from the asker's. */
+export const pauses = (text: string) => {
+  const t = ` ${norm(text)} `
+  let n = 0
+  for (const p of PAUSE) {
+    const needle = ` ${norm(p)} `
+    // Step back one char so "ruko ruko" shares its middle space and counts twice.
+    for (let i = t.indexOf(needle); i >= 0; i = t.indexOf(needle, i + needle.length - 1)) n++
+  }
+  return n
+}
 
 const DONE = ['done', 'mudinjidhu', 'mudinjathu', 'mudinchidhu', 'mudinjiduchu', 'முடிஞ்சது', 'முடிந்தது', 'முடிஞ்சிது', 'bas ho gaya', 'ho gaya', 'हो गया', 'बस हो गया', 'that is all', "that's all"]
 const YES = ['yes', 'ok', 'okay', 'aama', 'aamaa', 'aamam', 'ஆமா', 'ஆமாம்', 'sari', 'சரி', 'haan', 'haa', 'han', 'हाँ', 'हां', 'हा', 'ji', 'जी', 'theek hai', 'ठीक है']
 const NO = ['no', 'illa', 'illai', 'இல்ல', 'இல்லை', 'innum', 'இன்னும்', 'nahi', 'nahin', 'नहीं', 'नही', 'abhi nahi', 'अभी नहीं']
+// End words that are also common mid-recipe ("bas do minute aur"), so they count only as the whole line.
+const DONE_ALONE = ['bas', 'बस', 'bas itna hi', 'itna hi', 'बस इतना ही', 'इतना ही', 'avlo dhaan', 'avlo dhan', 'avvalavu dhaan', 'அவ்வளவு தான்', 'அவ்வளவுதான்', 'அவ்ளோ தான்', 'அவ்ளோதான்']
+// "ore oru spoon" (just one spoon): words that can sit in a line that is only an amount.
+const ONLY = new Set(['ore', 'ஒரே', 'just', 'only', 'sirf', 'सिर्फ', 'bas', 'बस', 'mattum', 'மட்டும்'])
+// "oru elumichai alavu" as an answer: the size is a thing, not a spoon.
+const SIZE_NAME: Record<string, string> = { elumichai: 'lemon', 'எலுமிச்சை': 'lemon', 'எலுமிச்சம்': 'lemon', nimbu: 'lemon', neembu: 'lemon', 'नींबू': 'lemon', 'निंबू': 'lemon', nellikai: 'gooseberry', 'நெல்லிக்காய்': 'gooseberry', supari: 'betel nut', 'सुपारी': 'betel nut' }
 const CHANGE = ['change that', 'maathu', 'maattu', 'mathu', 'மாத்து', 'மாற்று', 'badlo', 'बदलो', 'badal do', 'बदल दो', 'galat', 'गलत']
 
 const norm = (s: string) =>
-  s.normalize('NFC').toLowerCase().replace(/[.,!?;:"'()।॥\-–]/g, ' ').replace(/\s+/g, ' ').trim()
+  // A full stop splits words but not "1.5".
+  s.normalize('NFC').toLowerCase().replace(/[,!?;:"'()।॥\-–]/g, ' ').replace(/\.(?!\d)|(?<!\d)\./g, ' ').replace(/\s+/g, ' ').trim()
 
 const tokens = (s: string) => norm(s).split(' ').filter(Boolean)
 const FILLER = new Set([...YES, ...NO, 'umm', 'um', 'hmm', 'hm', 'ம்ம்', 'ம்', 'accha', 'acha', 'achha', 'अच्छा', 'हम्म', 'toh', 'तो'].flatMap(p => norm(p).split(' ')))
 // Not "innum": "rendu spoon innum oru spoon" adds a spoon, it does not correct one.
 const NEG = new Set(['no', 'illa', 'illai', 'இல்ல', 'இல்லை', 'nahi', 'nahin', 'नहीं', 'नही'])
+// Wispr Flow's "backtrack" words, as elders mix them in: "rendu spoon sorry moonu spoon" is 3.
+const OOPS = new Set([...NEG, 'actually', 'sorry', 'wait', 'i', 'mean', 'matlab', 'मतलब', 'सॉरी', 'एक्चुअली', 'वेट', 'சாரி', 'ஸாரி', 'ஆக்சுவலி', 'வெயிட்'])
 
 // "moonu spoon illa illa naalu spoon" is a spoken self-correction: the later amount wins.
 function unsay(toks: string[]): string[] {
   for (let j = 0; j < toks.length; j++) {
     if (num(toks[j]) === undefined) continue
-    const neg = j + 1 + (UNITS[toks[j + 1]] ? 1 : 0)
+    const neg = j + 1 + (unitAt(toks, j + 1)?.len ?? 0)
     let k = neg
-    while (NEG.has(toks[k])) k++
+    while (OOPS.has(toks[k])) k++
     if (k > neg && num(toks[k]) !== undefined) return unsay([...toks.slice(0, j), ...toks.slice(k)])
   }
   return toks
@@ -156,28 +276,56 @@ const isCommand = (text: string, list: string[]) => {
   const p = list.map(norm).find(x => t.includes(` ${x} `))
   return !!p && tokens(t.replace(` ${p} `, ' ')).filter(w => !FILLER.has(w)).length <= 2
 }
+const isAlone = (text: string, list: string[]) => list.map(norm).includes(tokens(text).filter(w => !FILLER.has(w)).join(' '))
 
 // Tamil script inflects (வெல்லத்தை), so script aliases of 3+ letters match as prefixes.
 function matchAt(toks: string[], i: number): { entry: Entry; len: number } | null {
-  if (!toks[i]) return null
+  const tok = toks[i]
+  if (!tok) return null
+  if ((tok === 'daal' || tok === 'dal') && PUT.has(toks[i + 1])) return null
+  // Exact and two-word matches beat prefixes, so "दालचीनी" is cinnamon, not "दाल".
   for (const entry of INGREDIENTS) {
     for (const alias of entry.aliases) {
       const a = alias.normalize('NFC').split(' ')
-      if (a.length === 2) {
-        if (toks[i] === a[0] && toks[i + 1] === a[1]) return { entry, len: 2 }
-        continue
-      }
-      const tok = toks[i]
-      if (tok === a[0]) return { entry, len: 1 }
+      if (a.length === 2 ? tok === a[0] && toks[i + 1] === a[1] : tok === a[0]) return { entry, len: a.length }
+    }
+  }
+  for (const entry of INGREDIENTS) {
+    for (const alias of entry.aliases) {
+      const a = alias.normalize('NFC')
+      if (a.includes(' ')) continue
       // Romanised: plurals only, so "daalo" (put in) is not "daal".
-      const isScript = /[^a-z0-9 ]/.test(a[0])
-      if (isScript ? a[0].length >= 3 && tok.startsWith(a[0]) : tok === a[0] + 's' || tok === a[0] + 'es') return { entry, len: 1 }
+      const isScript = /[^a-z0-9 ]/.test(a)
+      // Plus Tamil "in" endings: "neyyila" is in ghee, "ennaila" in oil.
+      // Tamil drops the final ் before an ending (எண்ணெய் → எண்ணெயில), so the prefix leaves it off.
+      const stem = isScript && a.endsWith('்') ? a.slice(0, -1) : a
+      if (isScript ? stem.length >= 3 && tok.startsWith(stem) : tok === a + 's' || tok === a + 'es' || (a.length >= 3 && /^(y?ila|la|le|il|yil)$/.test(tok.slice(a.length)) && tok.startsWith(a))) return { entry, len: 1 }
     }
   }
   return null
 }
 
-const num = (t: string) => (/^\d+(\.\d+)?$/.test(t) ? Number(t) : NUMBERS[t])
+// A range counts as its upper number, so plurals and "is this an amount?" checks still work.
+const num = (t: string) => (/^\d+(\.\d+)?$/.test(t) ? Number(t) : RANGE.test(t) ? Number(t.split('-')[1]) : NUMBERS[t])
+const showQty = (t: string, unit?: string) => {
+  const r = RANGE.exec(t)
+  return r ? `${formatQty(Number(r[1]))}-${formatQty(Number(r[2]), unit)}` : formatQty(num(t)!, unit)
+}
+
+const FRACTION: Record<string, number> = { '¼': 0.25, '½': 0.5, '¾': 0.75 }
+/** Every number in a line: digits in any of our scripts, fractions, and spoken number words. */
+export function numbersIn(text: string): Set<number> {
+  const t = text
+    .replace(/[௦-௯]/g, d => String(d.charCodeAt(0) - 0x0be6))
+    .replace(/[०-९]/g, d => String(d.charCodeAt(0) - 0x0966))
+    // "3½" is one number, 3.5, as "saade teen" is.
+    .replace(/(\d*)([¼½¾])/g, (_, d: string, f: string) => ` ${(d ? Number(d) : 0) + FRACTION[f]} `)
+  const out = new Set<number>()
+  for (const m of t.matchAll(/\d+(\.\d+)?/g)) out.add(Number(m[0]))
+  // Words, and "saade teen" joined into 3.5; plain digits came from the line above.
+  for (const w of joinNums(tokens(t))) if (NUMBERS[w] !== undefined) out.add(NUMBERS[w]); else if (/^\d+\.\d+$/.test(w)) out.add(Number(w))
+  return out
+}
 
 type Qty = { std: string | null; vague: boolean; from: number }
 
@@ -190,22 +338,38 @@ function qtyIn(toks: string[], start: number, end: number, forward: boolean): Qt
     const j = forward ? k : start + end - 1 - k
     const t = toks[j]
     // "elumichai alavu": the word before "alavu" is the size, so the quote keeps it.
+    // "do chutki": a number before a size word makes it an amount, read on the next pass.
+    if (!forward && SIZES[t] && j > start && num(toks[j - 1]) !== undefined) continue
+    if (awhile(toks, j)) continue
     if (VAGUE.has(t)) return forward && matchAt(toks, j + 1) ? null : { std: null, vague: true, from: !forward && LIKE.has(t) && j > start ? j - 1 : j }
     const n = num(t)
     if (n !== undefined) {
-      const unit = UNITS[toks[j + 1]]
-      if (TIME[toks[j + 1]]) continue
+      // Before an ingredient, the word after the number may be the ingredient itself ("chaar kali mirch").
+      const unit = forward || j + 1 < end ? unitAt(toks, j + 1)?.unit : undefined
+      if (TIME[toks[j + 1]] || vessel(toks[j + 1])) continue
       if (forward && !unit && (j !== start || matchAt(toks, j + 1) || VAGUE.has(toks[j + 1]))) continue
-      return { std: formatQty(n, unit), vague: false, from: j }
+      return { std: showQty(t, unit), vague: false, from: j }
     }
   }
   return null
 }
 
+const TIME_LABEL = { min: 'min', hour: 'hour', whistle: 'whistle', boil: 'boil' } as const
+/** Timings said in a line ("teen seeti" → "3 whistles"), shown beside the step so a mistake elsewhere cannot hide them. */
+export function timesIn(text: string): { n: number; label: string }[] {
+  const toks = ranges(joinNums(tokens(text)))
+  return toks.flatMap((w, k) => {
+    const n = num(w), t = TIME[toks[k + 1]]
+    return n !== undefined && t ? [{ n, label: showQty(w, TIME_LABEL[t]) }] : []
+  })
+}
+
 export function formatQty(n: number, unit?: string) {
-  const shown = ({ 0.25: '¼', 0.5: '½', 0.75: '¾', 1.5: '1½', 2.5: '2½' } as Record<number, string>)[n] ?? String(n)
+  const whole = Math.floor(n)
+  const part = ({ 0.25: '¼', 0.5: '½', 0.75: '¾' } as Record<number, string>)[n - whole]
+  const shown = part ? `${whole || ''}${part}` : String(n)
   if (!unit) return shown
-  return `${shown} ${unit}${n > 1 && !['g', 'kg', 'tsp', 'tbsp'].includes(unit) ? (unit.endsWith('ch') ? 'es' : 's') : ''}`
+  return `${shown} ${unit}${n > 1 && !['g', 'kg', 'tsp', 'tbsp'].includes(unit) ? (/(ch|ss)$/.test(unit) ? 'es' : 's') : ''}`
 }
 
 export type Ingredient = {
@@ -226,7 +390,7 @@ export function extract(text: string, lang: Lang, step: number, unlisted = false
   // ponytail: browser speech sends no commas, so there the number-first reading still wins.
   const parts = text.split(/[,;।]|\.\s/)
   if (parts.length > 1) return parts.flatMap(p => extract(p, lang, step, unlisted))
-  const toks = unsay(tokens(text))
+  const toks = unsay(ranges(joinNums(tokens(text))))
   const found: Ingredient[] = []
   const used = new Set<number>()
   const claim = (a: number, b: number) => { for (let k = a; k < b; k++) used.add(k) }
@@ -234,6 +398,7 @@ export function extract(text: string, lang: Lang, step: number, unlisted = false
   const hits: { i: number; m: { entry: Entry; len: number } }[] = []
   for (let i = 0; i < toks.length; i++) {
     const m = matchAt(toks, i)
+    if (m && SIZE_REF.has(m.entry.key) && LIKE.has(toks[i + m.len])) continue
     if (m) { hits.push({ i, m }); i += m.len - 1 }
   }
   hits.forEach(({ i, m }, h) => {
@@ -242,7 +407,7 @@ export function extract(text: string, lang: Lang, step: number, unlisted = false
     const fwd = back ? null : qtyIn(toks, i + m.len, Math.min(nextHit, i + m.len + 2), true)
     const q = back ?? fwd
     const spokenFrom = back ? back.from : i
-    const spokenTo = fwd ? Math.min(nextHit, fwd.from + (fwd.vague || !UNITS[toks[fwd.from + 1]] ? 1 : 2)) : i + m.len
+    const spokenTo = fwd ? Math.min(nextHit, fwd.from + 1 + (fwd.vague ? 0 : unitAt(toks, fwd.from + 1)?.len ?? 0)) : i + m.len
     found.push({
       key: m.entry.key,
       en: m.entry.en,
@@ -264,8 +429,9 @@ export function extract(text: string, lang: Lang, step: number, unlisted = false
   for (let j = 0; j < toks.length; j++) {
     const n = num(toks[j])
     if (n === undefined || used.has(j) || TIME[toks[j + 1]]) continue
-    const unit = UNITS[toks[j + 1]]
-    const end = j + (unit ? 2 : 1)
+    const u = unitAt(toks, j + 1)
+    const unit = u?.unit
+    const end = j + 1 + (u?.len ?? 0)
     // "bhigo do", "dhak do": after a word, Hindi "do" is the verb "give", not 2.
     const before = !['do', 'दो'].includes(toks[j]) && !used.has(j - 1) && !notName(toks[j - 1])
     const at = before ? j - 1 : !used.has(end) && !notName(toks[end]) ? end : -1
@@ -274,17 +440,20 @@ export function extract(text: string, lang: Lang, step: number, unlisted = false
     claim(Math.min(at, j), Math.max(at + 1, end))
     if (found.some(f => f.native === name)) continue
     const [a, b] = at < j ? [at, end] : [j, end + 1]
-    found.push({ key: `unlisted-${name}`, en: 'not in our list: check', native: name, spoken: toks.slice(a, b).join(' '), std: formatQty(n, unit), vague: false, asked: true, step })
+    found.push({ key: `unlisted-${name}`, en: 'not in our list: check', native: name, spoken: toks.slice(a, b).join(' '), std: showQty(toks[j], unit), vague: false, asked: true, step })
   }
   return found
 }
 
-// An answer to "how many spoons?" must carry a number; "moonu spoon" → "3 spoons".
-export function parseAnswer(text: string): string | null {
-  const toks = unsay(tokens(text))
+// An answer to "how much?" must carry a number; "moonu spoon" → "3 spoons", and a bare
+// "moonu" takes the unit the question asked in ("how many tomatoes?" → 3).
+export function parseAnswer(text: string, ask: AskIn = 'spoon'): string | null {
+  const toks = unsay(ranges(joinNums(tokens(text))))
   for (let j = 0; j < toks.length; j++) {
     const n = num(toks[j])
-    if (n !== undefined) return formatQty(n, UNITS[toks[j + 1]] ?? SIZES[toks[j + 1]] ?? 'spoon')
+    // "naalu visil" is how long to cook, not how much.
+    if (n !== undefined && LIKE.has(toks[j + 2]) && toks[j + 1]) return `${showQty(toks[j])} ${SIZE_NAME[toks[j + 1]] ?? toks[j + 1]}-sized`
+    if (n !== undefined && !TIME[toks[j + 1]] && !vessel(toks[j + 1])) return showQty(toks[j], unitAt(toks, j + 1)?.unit ?? ANSWER_UNIT[ask])
   }
   return null
 }
@@ -307,7 +476,7 @@ export const PROMPTS = {
   ta: {
     greet: (to: string, from: string, dish: string) =>
       from ? `வணக்கம் ${to}! ${from} உங்க ${dish} ரெசிபி கேக்குறாங்க. சொல்லுங்க.` : `வணக்கம் ${to}! இன்னைக்கு என்ன சமையல்? சொல்லுங்க.`,
-    ask: (i: Ingredient) => `${i.spoken}, எத்தனை ஸ்பூன் இருக்கும்?`,
+    ask: (i: Ingredient) => `${i.spoken}, ${({ spoon: 'எத்தனை ஸ்பூன் இருக்கும்?', count: 'எத்தனை?', cup: 'எத்தனை கப் இருக்கும்?', handful: 'எத்தனை பிடி?', much: 'எவ்வளவு?' } as const)[askIn(i.key)]}`,
     what: (w: string) => `${w}, எது, எவ்வளவு?`,
     got: 'சரி, எழுதிட்டேன்.',
     again: 'சரி, மறுபடி சொல்லுங்க.',
@@ -318,7 +487,7 @@ export const PROMPTS = {
   hi: {
     greet: (to: string, from: string, dish: string) =>
       from ? `नमस्ते ${to}! ${from} आपकी ${dish} की रेसिपी पूछ रहे हैं। बताइए।` : `नमस्ते ${to}! आज क्या बना रहे हैं? बताइए।`,
-    ask: (i: Ingredient) => `${i.spoken}, लगभग कितने चम्मच?`,
+    ask: (i: Ingredient) => `${i.spoken}, ${({ spoon: 'लगभग कितने चम्मच?', count: 'कितने?', cup: 'लगभग कितने कप?', handful: 'कितनी मुट्ठी?', much: 'लगभग कितना?' } as const)[askIn(i.key)]}`,
     what: (w: string) => `${w}, क्या, और कितना?`,
     got: 'ठीक है, लिख लिया।',
     again: 'ठीक है, फिर से बोलिए।',
@@ -334,8 +503,9 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
   const p = PROMPTS[s.lang]
   if (!norm(text)) return { session: s, reply: null, done: false }
   // Ending loses nothing said later but cannot be undone, so it is confirmed out loud first.
+  const wasEnding = s.ending
   if (s.ending) {
-    if (isCommand(text, YES) || isCommand(text, DONE)) return { session: s, reply: { say: p.thanks, show: 'Saved. Thank you!' }, done: true }
+    if (isCommand(text, YES) || isCommand(text, DONE) || isAlone(text, DONE_ALONE)) return { session: s, reply: { say: p.thanks, show: 'Saved. Thank you!' }, done: true }
     s = { ...s, ending: false }
     if (isCommand(text, NO)) return { session: s, reply: { say: p.more, show: 'Not finished. Keep talking.' }, done: false }
   }
@@ -343,7 +513,7 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
   if (tokens(text).every(w => FILLER.has(w))) return { session: s, reply: null, done: false }
   // Speech engines often send the same final line twice.
   if (s.steps.length && norm(s.steps[s.steps.length - 1]) === norm(text)) return { session: s, reply: null, done: false }
-  if (isCommand(text, DONE)) return { session: { ...s, ending: true }, reply: endAsk(s.lang), done: false }
+  if (isCommand(text, DONE) || isAlone(text, DONE_ALONE)) return { session: { ...s, ending: true }, reply: endAsk(s.lang), done: false }
 
   // "illa illa, maathu, ...": leading fillers do not hide a change word.
   const toks = tokens(text)
@@ -363,16 +533,35 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
   }
 
   const fresh = extract(text, s.lang, s.steps.length)
+  const last = s.steps.length - 1
+
+  // "illa illa, anju cup thanni" on its own line corrects an amount from the line before.
+  // ponytail: only the previous line; an older correction needs "maathu" and a re-say.
+  const lead = toks.slice(0, Math.max(0, toks.findIndex(w => !FILLER.has(w))))
+  if (!wasEnding && lead.some(w => NEG.has(w))) {
+    const fixed = fresh.filter(f => f.std && s.ingredients.some(i => i.key === f.key && i.step === last))
+    if (fixed.length) {
+      const ingredients = s.ingredients.map(i => {
+        const f = fixed.find(x => x.key === i.key)
+        return f ? { ...i, std: f.std, spoken: f.spoken, vague: false } : i
+      })
+      return { session: { ...s, steps: [...s.steps, text.trim()], ingredients, pending: null }, reply: { say: p.got, show: `Changed: ${fixed.map(f => `${f.en}, ${f.std}`).join('; ')}` }, done: false }
+    }
+  }
+
+  // A line with no number and more than 3 words is the next step, not a reply: dropping it loses the recipe.
+  const long = (n: number) => tokens(text).length > n && parseAnswer(text) === null
 
   // Answer to "a little of what?": the ingredients it names are not a new step.
-  if (s.pending === '?') {
-    const std = parseAnswer(text)
+  if (s.pending === '?' && !long(3) && tokens(text).length <= 4) {
+    // "aadha chammach" then "namak": the amount came first, in the line that was asked about.
+    const std = parseAnswer(text) ?? (fresh.length && s.unclear ? parseAnswer(s.unclear) : null)
     const ingredients = [...s.ingredients]
     for (const f of fresh) {
       const add = { ...f, std: f.std ?? std, vague: !(f.std ?? std), asked: true, step: s.steps.length - 1 }
       const at = ingredients.findIndex(i => i.key === f.key)
       if (at < 0) ingredients.push(add)
-      else ingredients[at] = add
+      else ingredients[at] = { ...add, step: ingredients[at].step }
     }
     if (!fresh.length && std && s.unclear) {
       ingredients.push({ key: `unclear-${s.steps.length}`, en: 'unclear word: check the voice clip', native: s.unclear, spoken: s.unclear, std, vague: false, asked: true, step: s.steps.length - 1 })
@@ -381,13 +570,43 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
     return { session: { ...s, ingredients, pending: null, unclear: null }, reply: got ? { say: p.got, show: `Got it: ${got}${std ? `, ${std}` : ''}` } : null, done: false }
   }
 
-  if (s.pending && fresh.length === 0) {
-    const std = parseAnswer(text)
+  // "uppu ruchikku", "konjo", "unaku porthu": the elder pushed back, so say so and move on, never ask twice.
+  // ponytail: only a short reply may repeat the ingredient, so "uppu pottu kothikka vidunga" stays a step.
+  // "teen seeti aane do" is the next step, not an answer: a number with a time word never answers "how much?".
+  const timed = tokens(text).some((w, k, a) => num(w) !== undefined && !!TIME[a[k + 1]])
+  if (s.pending && s.pending !== '?' && !timed && !(fresh.length === 0 && long(3)) && (fresh.length === 0 || (fresh.every(f => f.key === s.pending) && tokens(text).length <= 3))) {
+    const std = parseAnswer(text, askIn(s.pending))
     const ingredients = s.ingredients.map(i => (i.key === s.pending && std ? { ...i, std, vague: false } : i))
-    return { session: { ...s, ingredients, pending: null }, reply: std ? { say: p.got, show: `Got it: ${std}` } : null, done: false }
+    return { session: { ...s, ingredients, pending: null }, reply: std ? { say: p.got, show: `Got it: ${std}` } : { say: p.more, show: 'OK. Moving on.' }, done: false }
+  }
+
+  // "Ore oru spoon", "aadha chammach", "konjam" alone: the amount of something said a line ago.
+  // One ingredient without an amount there takes it, read back aloud; otherwise ask, never guess.
+  const words = toks.filter(w => !FILLER.has(w))
+  const amountOnly = !fresh.length && words.length <= 3 && words.every((w, k) => num(w) !== undefined || ONLY.has(w) || VAGUE.has(w) || !!unitAt(words, k) || BIG.has(w) || SMALL.has(w))
+  const bare = s.ingredients.filter(i => i.step === last && !i.std && !i.key.startsWith('unlisted'))
+  const std = amountOnly ? parseAnswer(text, bare.length === 1 ? askIn(bare[0].key) : 'spoon') : null
+  if (amountOnly && bare.length === 1) {
+    const one = bare[0]
+    if (std) {
+      const ingredients = s.ingredients.map(i => (i === one ? { ...i, std, vague: false, asked: true } : i))
+      return { session: { ...s, ingredients, pending: null }, reply: { say: p.got, show: `Got it: ${one.en}, ${std}` }, done: false }
+    }
+    if (words.some(w => VAGUE.has(w))) {
+      const asked = { ...one, vague: true, asked: true, spoken: `${one.spoken} ${words.join(' ')}` }
+      return { session: { ...s, ingredients: s.ingredients.map(i => (i === one ? asked : i)), pending: one.key }, reply: { say: p.ask(asked), show: ASK_EN[askIn(one.key)](one.en) }, done: false }
+    }
+  }
+  // Kept as a step so the amount is never lost, even if the answer to "of what?" never comes.
+  if (amountOnly && std) {
+    const said = words.join(' ')
+    return { session: { ...s, steps: [...s.steps, text.trim()], pending: '?', unclear: said }, reply: { say: p.what(said), show: `"${said}": of what?` }, done: false }
   }
 
   const ingredients = [...s.ingredients]
+  // "of what?" went unanswered: the amount stays on the card as a row to check against the voice.
+  const lost = s.pending === '?' && s.unclear ? parseAnswer(s.unclear) : null
+  if (lost) ingredients.push({ key: `unclear-${last}`, en: 'unclear word: check the voice clip', native: s.unclear!, spoken: s.unclear!, std: lost, vague: false, asked: true, step: last })
   for (const f of extract(text, s.lang, s.steps.length, true)) {
     const at = ingredients.findIndex(i => i.key === f.key)
     if (at < 0) ingredients.push(f)
@@ -400,11 +619,11 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
   if (at >= 0) {
     const vague = (ingredients[at] = { ...ingredients[at], asked: true })
     pending = vague.key
-    reply = { say: p.ask(vague), show: `Roughly how many spoons of ${vague.en}?` }
+    reply = { say: p.ask(vague), show: ASK_EN[askIn(vague.key)](vague.en) }
   } else {
     // A vague word with no ingredient we know, often a misheard one ("थोड़ा जरा"): ask, never guess.
     const toks = tokens(text)
-    const at = toks.findIndex(t => VAGUE.has(t))
+    const at = toks.findIndex((t, k) => VAGUE.has(t) && !awhile(toks, k) && !(SIZES[t] && num(toks[k - 1]) !== undefined))
     if (at >= 0 && !fresh.some(f => f.vague)) {
       const orphan = toks[at]
       pending = '?'

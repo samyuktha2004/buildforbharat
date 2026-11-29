@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { command, extract, handle, newSession, PROMPTS, type Session } from './parse.ts'
+import { command, extract, pauses, handle, newSession, PROMPTS, timesIn, type Session } from './parse.ts'
 import { SAMPLES } from './samples.ts'
 
 const run = (lang: 'ta' | 'hi', lines: string[]) => {
@@ -58,6 +58,17 @@ test('a vague amount is asked about only once, and a non-answer moves on', () =>
   assert.equal(ing(s, 'salt')?.std, null)
 })
 
+test('pushback on "how many spoons?" moves on out loud, and is not a step', () => {
+  for (const [lang, first, answer] of [['ta', 'konjam uppu podunga', 'konjo'], ['ta', 'konjam uppu podunga', 'unaku porthu'], ['ta', 'konjam uppu podunga', 'uppu ruchikku podu'], ['hi', 'thoda namak daalo', 'namak andaaz se'], ['hi', 'thoda namak daalo', 'to taste']] as const) {
+    const { s, replies } = run(lang, [first, answer])
+    assert.equal(s.steps.length, 1, answer)
+    assert.equal(s.pending, null, answer)
+    assert.match(replies[1] ?? '', /Moving on/, answer)
+  }
+  assert.equal(ing(run('ta', ['konjam uppu podunga', 'uppu oru spoon']).s, 'salt')?.std, '1 spoon', 'an answer that names the ingredient still counts')
+  assert.equal(run('ta', ['konjam uppu podunga', 'uppu pottu kothikka vidunga']).s.steps.length, 2, 'a longer line is the next step')
+})
+
 test('a number after the ingredient counts: "thakkali rendu", "aloo do"', () => {
   const at = (t: string, lang: 'ta' | 'hi') => extract(t, lang, 0).map(i => [i.key, i.std, i.vague])
   assert.deepEqual(at('தக்காளி ரெண்டு போடணும்', 'ta'), [['tomato', '2', false]])
@@ -93,17 +104,31 @@ test('cook commands in English, Tamil and Hindi, romanised and native script', (
   assert.deepEqual(said.map(command), ['next', 'next', 'next', 'next', 'back', 'back', 'repeat', 'repeat', 'repeat', null])
 })
 
+test('pause words stop a clip; recipe talk is not a pause', () => {
+  const said = ['ruko', 'रुको ज़रा', 'nillunga', 'நில்லு', 'stop', 'wait wait', 'vengayam podunga', 'तेल गरम होने दो']
+  assert.deepEqual(said.map(command), ['pause', 'pause', 'pause', 'pause', 'pause', 'pause', null, null])
+})
+
+test('stop words are counted, so one ruko more than the step holds is the asker', () => {
+  assert.deepEqual(['thoda ruko, brown hone do', 'ruko ruko', 'ruk jao, ruko', 'vengayam podunga'].map(pauses), [1, 2, 2, 0])
+})
+
+test('continue words resume; repeat and next still win when both appear', () => {
+  const said = ['chalo', 'sollunga', 'சொல்லுங்க', 'continue', 'thirumba sollunga', 'phir se bolo', 'chalo aage']
+  assert.deepEqual(said.map(command), ['resume', 'resume', 'resume', 'resume', 'repeat', 'repeat', 'next'])
+})
+
 test('number words past five, and amounts of unlisted ingredients become "check" rows', () => {
   const rows = (t: string, lang: 'ta' | 'hi' = 'ta') => extract(t, lang, 0, true).map(i => [i.native, i.std])
   assert.deepEqual(rows('aaru milagai podanum'), [['மிளகாய்', '6']])
-  assert.deepEqual(rows('pattai rendu kirambu moonu'), [['pattai', '2'], ['kirambu', '3']])
-  assert.deepEqual(rows('rendu pattai podanum'), [['pattai', '2']])
+  assert.deepEqual(rows('annasi rendu jathikkai moonu'), [['annasi', '2'], ['jathikkai', '3']])
+  assert.deepEqual(rows('rendu annasi podanum'), [['annasi', '2']])
   assert.deepEqual(rows('athula oru spoon podunga'), [], 'a verb is not a name')
   assert.deepEqual(rows('moonu visil vaikkanum'), [], 'time is not an amount')
   assert.deepEqual(rows('thakkali rendu nimisham vadhakkanum'), [['தக்காளி', null]])
   assert.deepEqual(rows('das minute pakao', 'hi'), [])
   assert.deepEqual(rows('thayir rendu', 'ta').length, 1, 'a known ingredient gets no second row')
-  assert.equal(extract('pattai rendu', 'ta', 0).length, 0, 'answers (no unlisted flag) never add rows')
+  assert.equal(extract('annasi rendu', 'ta', 0).length, 0, 'answers (no unlisted flag) never add rows')
 })
 
 test('spoken prompts contain no dash for the voice to read aloud', () => {
@@ -125,7 +150,7 @@ test('messy call: a comma ends an amount ("vengayam rendu, thakkali moonu")', ()
   assert.deepEqual(amt('vengayam rendu, thakkali moonu narukkunga', 'ta'), { onion: '2', tomato: '3' })
   assert.deepEqual(amt('kadaila ennai rendu spoon, kadugu konjam, sambar podi moonu spoon', 'ta'), { oil: '2 spoons', mustard: '?', sambarpowder: '3 spoons' })
   assert.deepEqual(amt('pyaaz do, tamatar teen pees lo', 'hi'), { onion: '2', tomato: '3' })
-  assert.deepEqual(amt('garam masala do chutki, namak swad anusar', 'hi'), { masala: '?', salt: '?' })
+  assert.deepEqual(amt('garam masala do chutki, namak swad anusar', 'hi'), { masala: '2 pinches', salt: '?' })
   assert.equal(extract('garam masala do chutki, namak swad anusar', 'hi', 0).find(i => i.key === 'salt')?.spoken, 'namak swad anusar')
 })
 
@@ -146,7 +171,7 @@ test('messy call: a recipe line with a done word in it is kept, before and after
 
 test('messy call: "accha toh" is not a step, and "bhigo do" (soak) is not 2 of something', () => {
   assert.deepEqual(run('hi', ['accha toh', 'do aloo kaat lo']).s.steps, ['do aloo kaat lo'])
-  assert.deepEqual(extract('rajma ek katori raat bhar bhigo do', 'hi', 0, true).map(i => i.native), ['rajma'])
+  assert.deepEqual(extract('rajma ek katori raat bhar bhigo do', 'hi', 0, true).map(i => [i.key, i.std]), [['rajma', '1 bowl']])
 })
 
 test('"elumichai alavu puli": the card quote keeps the size word, and the app still asks', () => {
@@ -176,10 +201,18 @@ test('ending is confirmed out loud: yes ends, no or more recipe carries on', () 
   assert.equal(more.s.steps.length, 2)
 })
 
-test('"galat" fixes the last line; a handful is asked about', () => {
+test('"galat" fixes the last line; a bare handful is asked about', () => {
   const { s } = run('hi', ['do aloo kaat lo', 'galat'])
   assert.equal(s.steps.length, 0)
-  assert.equal(handle(newSession('hi'), 'ek mutthi chawal daalo').session.pending, 'rice')
+  assert.equal(handle(newSession('hi'), 'mutthi bhar chawal daalo').session.pending, 'rice')
+})
+
+test('a number with a size word is the amount, with no question: "do chutki" is 2 pinches', () => {
+  const amt = (t: string, lang: 'ta' | 'hi') => extract(t, lang, 0).map(i => [i.key, i.std, i.spoken])
+  assert.deepEqual(amt('garam masala do chutki daalo', 'hi'), [['masala', '2 pinches', 'garam masala do chutki']])
+  assert.deepEqual(amt('do chutki namak', 'hi'), [['salt', '2 pinches', 'do chutki namak']])
+  assert.deepEqual(amt('oru pidi karuveppilai', 'ta'), [['curryleaf', '1 handful', 'oru pidi karuveppilai']])
+  assert.equal(handle(newSession('hi'), 'ek mutthi chawal daalo').session.pending, null)
 })
 
 test('a bare "aama" or "haan ji" with no question asked is not a step', () => {
@@ -211,4 +244,97 @@ test('messy call: "umm", "accha" and a repeated line add no steps or rows', () =
   assert.deepEqual(run('ta', ['umm', 'ம்ம்', 'vellam naalu spoon podunga', 'vellam naalu spoon podunga']).s.steps, ['vellam naalu spoon podunga'])
   assert.deepEqual(run('hi', ['accha', 'hmm']).s.steps, [])
   assert.deepEqual(extract('do aloo kaat lo', 'hi', 0, true).map(i => i.key), ['potato'])
+})
+
+test('"oru paathiram la thanni" names a vessel, not 1 of water', () => {
+  const water = handle(newSession('ta'), 'oru paathiram la thanni vidunga').session.ingredients.find(i => i.key === 'water')
+  assert.equal(water?.std, null)
+})
+
+test('two rising numbers in a row are a range, not the second number', () => {
+  const std = (lang: 'ta' | 'hi', lines: string[], key: string) => run(lang, lines).s.ingredients.find(i => i.key === key)?.std
+  assert.equal(std('ta', ['rendu moonu thakkali podunga'], 'tomato'), '2-3')
+  assert.equal(std('hi', ['tamatar do teen'], 'tomato'), '2-3')
+  assert.equal(std('hi', ['do teen chammach tel'], 'oil'), '2-3 spoons')
+  assert.equal(std('ta', ['konjam vengayam podunga', 'rendu moonu'], 'onion'), '2-3')
+  // Not ranges: "do sau gram" is 200-odd grams said badly, and a correction still wins.
+  assert.equal(std('hi', ['do sau gram paneer'], 'paneer'), '100 g')
+  assert.equal(std('hi', ['do teen chammach nahi chaar chammach tel'], 'oil'), '4 spoons')
+  assert.deepEqual(timesIn('do teen seeti aane do').map(x => x.label), ['2-3 whistles'])
+  assert.deepEqual(timesIn('chawal bhigo do teen ghanta').map(x => x.label), ['3 hours'])
+})
+
+test('a long line after a question is the next step, never dropped (rasam)', () => {
+  const tip = 'Nurai vandhathum adupa off pannidunga, kothika koodathu'
+  const a = run('ta', ['milagu seeragam podi konjam podunga', tip])
+  assert.equal(a.s.steps.at(-1), tip)
+  assert.equal(a.s.pending, null)
+  const b = run('ta', ['appuram konjam podunga', 'Ellam serthu nalla kilarunga'])
+  assert.equal(b.s.steps.at(-1), 'Ellam serthu nalla kilarunga', 'after "a little of what?" too')
+})
+
+test('a correction on its own line fixes the amount from the line before', () => {
+  const ta = run('ta', ['Oru cup arisi, naalu cup thanni', 'Illa illa, anju cup thanni'])
+  assert.equal(ing(ta.s, 'water')?.std, '5 cups')
+  assert.equal(ing(ta.s, 'rice')?.std, '1 cup', 'the rest of the line stays')
+  assert.match(ta.replies[1] ?? '', /Changed: water, 5 cups/)
+  assert.equal(ing(run('hi', ['do lal mirch daalo', 'Umm nahi nahi, teen lal mirch']).s, 'chilli')?.std, '3')
+  assert.equal(ing(run('hi', ['do tamatar daalo', 'pyaaz kaato', 'nahi, teen tamatar']).s, 'tomato')?.std, '2', 'only the line before')
+  assert.equal(run('ta', ['rendu thakkali', 'mudinjathu', 'illa, moonu thakkali podanum']).s.ending, false, 'after the end question it is just more recipe')
+})
+
+test('"bas" and "avlo dhaan" end the call only as the whole line', () => {
+  for (const [lang, line] of [['hi', 'Bas'], ['hi', 'bas ji'], ['hi', 'bas itna hi'], ['ta', 'avlo dhaan'], ['ta', 'அவ்வளவு தான்']] as const) assert.equal(handle(newSession(lang), line).session.ending, true, line)
+  assert.equal(handle(newSession('hi'), 'bas paanch minute').session.ending, false)
+  assert.equal(run('hi', ['ek cup rajma bhigo do', 'Bas', 'Haan']).done, true)
+})
+
+test('an amount on its own line goes to the one ingredient said before, else asks "of what?"', () => {
+  const one = run('ta', ['uppu pottu kothikka vidunga', 'Ore oru spoon'])
+  assert.equal(ing(one.s, 'salt')?.std, '1 spoon')
+  assert.match(one.replies[1] ?? '', /Got it: salt, 1 spoon/)
+  assert.equal(one.s.ingredients.length, 1, 'no row called "ore"')
+  assert.equal(one.s.steps.length, 1)
+  const two = run('hi', ['haldi namak daal do', 'Aadha chammach', 'namak'])
+  assert.match(two.replies[1] ?? '', /of what/)
+  assert.equal(ing(two.s, 'salt')?.std, '½ spoon')
+  assert.equal(ing(two.s, 'turmeric')?.std, null)
+  assert.equal(two.s.steps.length, 2, 'the amount line is kept in case no answer comes')
+  const vague = run('ta', ['appuram uppu', 'Konjam'])
+  assert.match(vague.replies[1] ?? '', /spoons of salt/)
+  assert.equal(vague.s.pending, 'salt')
+})
+
+test('"oru elumichai alavu" as an answer is lemon-sized, not a spoon', () => {
+  assert.equal(ing(run('ta', ['konjam puli karaichu vidunga', 'Oru elumichai alavu']).s, 'tamarind')?.std, '1 lemon-sized')
+})
+
+test('Tamil "in" endings on romanised words: "neyyila" is ghee, "ennaila" oil', () => {
+  assert.deepEqual(extract('neyyila kadugu thaalichu', 'ta', 0).map(i => i.key), ['ghee', 'mustard'])
+  assert.deepEqual(extract('ennaila vathakkanum', 'ta', 0).map(i => i.key), ['oil'])
+})
+
+test('an amount whose "of what?" goes unanswered stays on the card as a check row', () => {
+  const { s } = run('hi', ['haldi namak daal do', 'Aadha chammach', 'Tadke ke liye do chammach ghee garam karo'])
+  assert.deepEqual(s.ingredients.filter(i => i.key.startsWith('unclear')).map(i => [i.native, i.std]), [['aadha chammach', '½ spoon']])
+  assert.equal(ing(s, 'ghee')?.std, '2 spoons')
+  assert.equal(s.steps.length, 3)
+})
+
+test('backtrack words: the later amount wins, with no junk row', () => {
+  const rows = (lang: 'ta' | 'hi', t: string) => extract(t, lang, 0, true).map(i => [i.key, i.std])
+  assert.deepEqual(rows('hi', 'namak do chammach actually teen chammach'), [['salt', '3 spoons']])
+  assert.deepEqual(rows('hi', 'namak do chammach nahi matlab teen chammach'), [['salt', '3 spoons']])
+  assert.deepEqual(rows('ta', 'uppu rendu spoon sorry moonu spoon'), [['salt', '3 spoons']])
+  assert.deepEqual(rows('hi', 'salt two spoon no wait three spoon'), [['salt', '3 spoons']])
+  assert.deepEqual(rows('hi', 'salt two spoon i mean three spoon'), [['salt', '3 spoons']])
+  assert.equal(ing(run('ta', ['uppu konjam', 'rendu sorry moonu']).s, 'salt')?.std, '3 spoons', 'in an answer too')
+  assert.deepEqual(rows('hi', 'paanch minute wait, phir do chammach namak'), [['salt', '2 spoons']], 'a wait after a time is not a correction')
+})
+
+test('Tamil script drops the final ் before an ending: கடாயில is the kadai, எண்ணெயில oil (Gnani output)', () => {
+  const s = handle(newSession('ta'), 'கடாயில ரெண்டு spoon எண்ணெய விட்டு கடுகு போட்டு, அப்புறம் கொஞ்சம் வெல்லம் போடணும்.').session
+  assert.deepEqual(s.ingredients.map(i => [i.key, i.std]), [['oil', '2 spoons'], ['mustard', null], ['jaggery', null]])
+  assert.deepEqual(extract('எண்ணெயில கடுகு', 'ta', 0).map(i => i.key), ['oil', 'mustard'])
+  assert.deepEqual(extract('மிளகாய் மிளகு', 'ta', 0).map(i => i.key), ['chilli', 'pepper'], 'chilli and pepper stay apart')
 })

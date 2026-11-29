@@ -32,6 +32,9 @@ Each piece and the mark it borrows:
 | Question | Speech bubble from the caller, with a speaker icon in its own ink: tap to hear it again |
 | Elder's card | Send comes first, above the card: the elder's job ends when the card is sent |
 | Cook screen | The card propped up on the counter: one step large, the elder's voice for that step |
+| Reading pills | Paper pills on the card, like the postcard's language pills: the reader picks the script they read |
+| Timing note | Red pen in the margin beside a step: "3 whistles", "10 mins", read from her words, so the timing shows even when a step reads wrong. Brighter red (`--postal-lit`) on the cook screen |
+| In her words | A fold-out under tidied steps, ▸ when closed and ▾ when open: her own lines stay one tap away |
 
 ## Colour roles
 
@@ -52,7 +55,7 @@ Ground is 80% of a screen, paper 15%, accents 5%. Green and red appear only on b
 | `--saffron` | #E8A33D | Voice: brand, ring, question bubble, hearing orb, demo button | Error | 8.5:1 both ways with counter |
 | `--green` | #1E7E48 | Go: Answer, Ask, Share | Text on the ground | 5.08:1 with white |
 | `--red` | #B3261E | End the call | Errors in forms | 6.54:1 with white |
-| `--postal` | #8B3A2A | Red pen on paper: stamp, vague slip, form hint | On the ground | 6.45:1 on paper |
+| `--postal` | #8B3A2A | Red pen on paper: stamp, vague slip, form hint, timing note | On the ground | 6.45:1 on paper |
 | `--postal-lit` | #D2634F | Rubber stamp on the ground (sample tag) | On paper | 4.92:1 |
 | `--postmark` | #2A4A78 | Card postmark | Anywhere else | 7.52:1 on paper |
 | `--warn` | #4A2A12 | Banner fill | | cream on it passes |
@@ -108,6 +111,7 @@ The English line under a native line is `max(0.7em, --t-1)`, at 75% opacity, or 
 | field on paper | `--ink-line` dashed underline | | | as `.big` | | Placeholder `--ink-soft`, weight 400 |
 | `.saved-row` | paper, shadow | lifts 2px | scale 0.98 | as `.big` | | |
 | `.question` (button) | `--saffron` bubble, `--counter` text, speaker icon | | scale 0.98 | as `.big` | | Tap replays the question aloud |
+| Reading pill (`.card .pill`) | `--ink-line` border, `--ink` text | border `--ink-soft` | scale 0.98 | as `.big` | 40%: no key and no saved version | On: `--ink` fill, `--cream` text |
 | `.type` button | transparent, `--line` border, 64px | brightness 1.08 | scale 0.98 | as `.big` | | |
 | `.gear`, `.cook-close` | `--line` border, `--cream-2` text | border `--cream-2` | | as `.big` | | |
 | link button (`.demo-alt`, `.judge`) | `--cream-2`, underline | `--cream` | | as `.big` | | |

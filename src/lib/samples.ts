@@ -11,7 +11,7 @@ export const SAMPLES: Record<Lang, { to: string; from: string; dish: string; lin
       'Kadaila oru spoon ennai, kadugu thaalichu, maanga pottu thanni vittu vegavidanum',
       'Appuram konjam vellam podanum',
       'Moonu spoon',
-      'Uppu oru pinch, kothichathum irakkidunga',
+      'Konjam uppu, kothichathum irakkidunga',
       'Arai spoon',
       'Mudinjidhu',
       'Aama',

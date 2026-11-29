@@ -21,13 +21,16 @@ Deck claims need a cited source. Do not claim health effects.
 1. Asker opens the app, enters their name and a dish, taps "Ask on WhatsApp". The app sends a link: `?from=Priya&dish=rasam&lang=ta`.
 2. Speaker opens the link and sees an incoming-call screen: "Priya is asking for your rasam recipe". One big Answer button.
 3. The app greets the speaker, then listens. Live captions show at 26px.
-4. Vague amount ("konjam", "thoda", "oru pidi", "andaza", "pinch") → the app asks one follow-up: "Roughly how many spoons of jaggery?" The answer replaces the vague amount.
-5. "Change that" / "maathu" / "badlo" / "galat" drops the last line and asks again.
-6. "Done" / "mudinjidhu" / "bas ho gaya", the End button, or phone Back mid-call → the app asks aloud "Is the recipe finished?". "Aama" / "haan" / "sari" / "ok" or a second End tap builds the card. "Illa" / "nahi" or more recipe carries on. Tapping the question says it again. The screen stays on during the call.
+4. Vague amount ("konjam", "thoda", "pidi", "andaza", "pinch") → the app asks one follow-up: "Roughly how many spoons of jaggery?" The answer replaces the vague amount. A number with a size word is already an amount, so it gets no question: "do chutki" is 2 pinches, "oru pidi" is 1 handful. Pushback ("konjo", "unaku porthu", "uppu ruchikku", "andaaz se") gets "OK, go on" and the app moves on. It never asks twice. A line with no number and more than 3 words is the next step, not a reply. An amount on its own line ("ore oru spoon", "konjam") goes to the one ingredient with no amount in the line before, read back aloud ("Got it: salt, 1 spoon"). With two or more, the app asks "of what?". If no answer comes, the amount stays on the card as a row marked "check the voice clip".
+5. "Change that" / "maathu" / "badlo" / "galat" drops the last line and asks again. A line that starts with "illa" / "nahi" and gives an amount ("illa illa, anju cup thanni") replaces that amount from the line before and keeps the rest.
+6. "Done" / "mudinjidhu" / "bas ho gaya", or "bas" / "avlo dhaan" as the whole line, the End button, or phone Back mid-call → the app asks aloud "Is the recipe finished?". "Aama" / "haan" / "sari" / "ok" or a second End tap builds the card. "Illa" / "nahi" or more recipe carries on. Tapping the question says it again. The screen stays on during the call.
 6a. The elder's card screen shows only "Send to Priya", above the card, and says it aloud.
+6b. Interruptions (a phone call, a visitor, the TV): the Wait button pauses the call. Nothing is heard, recorded or written, and the timer stops. The call also pauses when the page hides or the mic is taken by a phone call. It stays paused on return until the elder taps Carry on, because the visitor may still be talking. Carry on restarts listening, even after a mic error.
+6c. A crash, a dead battery or a reload mid-call loses nothing said up to the last line. The call saves a draft after every line and when the page hides. The same link's Ring screen shows "3 steps saved". Answer plays back the last 3 steps (in the speaker's voice, else read aloud), then listens. Carry on skips the replay. "Start again" deletes the draft after a confirm.
 7. Card: title, ingredients (spoken words beside the standard amount), steps, and the speaker's real voice clip.
 8. Share: card PNG plus audio through the Web Share API (Android). Desktop fallback: a `wa.me` text link.
-9. Cook: "Cook step by step" shows one step per screen with that step's ingredients. It plays the step in the speaker's own voice when the card holds the recording. Otherwise it reads the step aloud. "Next / aduthu / aage", "back / munnadi / peeche" and "repeat / thirumba / phir se", or the three buttons, move between steps. The screen stays on.
+9. Cook: "Cook step by step" shows one step per screen with that step's ingredients. It plays the step in the speaker's own voice when the card holds the recording. Otherwise it reads the step aloud. "Next / aduthu / aage", "back / munnadi / peeche" and "repeat / thirumba / phir se", or the three buttons, move between steps. "Ruko / nillunga / stop" or the Stop button cuts off a playing step. "Chalo / sollunga / continue" or the Carry on button plays on from that point; a read-aloud step starts again. The screen stays on.
+10. Asker's voice: a card from a link has no audio. "Add Amma's voice from WhatsApp" takes the voice file, so cook mode plays each step in the speaker's voice on the asker's phone too. A file shorter than the last step mark is refused.
 
 No link params → the app opens on the Ask screen. A "Record a recipe" button skips straight to step 2.
 
@@ -35,10 +38,12 @@ No link params → the app opens on the Ask screen. A "Record a recipe" button s
 
 - **No key (default):** browser speech recognition (`ta-IN`, `hi-IN`), `MediaRecorder`, and a rule-based parser. The word list has Tamil script, Devanagari and romanised forms, because speech recognition returns native script.
 - **Type-or-dictate box:** always on screen. Wispr Flow, or any keyboard, types into it. This is the path when browser speech fails.
-- **Sarvam AI key (optional):** Saaras v4 `codemix`. The app cuts turns by mic volume and sends one clip per turn. ₹100 free credit at signup; ₹0.49 per minute after.
-- **Wispr Flow API key (bonus):** same path, 16 kHz WAV. Needs approved access from Wispr; untested.
-- Keys live in `localStorage`, set in the Settings drawer. Both APIs allow browser calls (CORS checked), so there is no server.
+- **Sarvam AI key (optional):** Saaras v4 `codemix`, with the first 50 ingredient names as `keyterms`. The app cuts turns by mic volume and sends one clip per turn as 32 kbps Opus. ₹100 free credit at signup; ₹0.49 per minute after, billed per second of audio, silence included.
+- **Wispr Flow API key (bonus):** same path, 16 kHz WAV. Each request sends the ingredient names in the recipe's script as `context.dictionary_context`. Needs approved access from Wispr; untested.
+- **Gnani key (optional):** Prisma v3 `codemix` at `api.vachana.ai/stt/v3`, same turn path, sent as 16 kHz WAV because Gnani takes no WebM. The WAV path (Gnani and Wispr) cuts silence before upload: it keeps 0.3 s before the voice and 0.5 s after it (`trimSilence` in `src/lib/engines.ts`). Limits: 30 s a clip (turns cap at 25 s), one request at a time (turns go in order). Signup credits: one 5 s request cost about 100 of 5,000, so free credits cover one or two recipe calls. One Tamil test line came back word-perfect except one dropped ், in 0.65 s.
+- Keys live in `localStorage`, set in the Settings drawer. All three APIs allow browser calls (CORS checked), so there is no server.
 - No key → steps stay as the cleaned spoken text. The app does not pretend to translate.
+- **Tidied steps (Sarvam key, optional):** the card offers three readings: the recipe's own script, Tanglish or Hinglish, and English. A reading costs one `sarvam-105b` call (`/v1/chat/completions`, reasoning off, JSON schema), made only when someone picks it, once per card. The result is saved on the card and travels in the link. Code in `src/lib/method.ts` checks every answer, and checks again when a card arrives in a link. It refuses a cut-off answer, a line number that does not exist, a dropped turn that named an ingredient, a number that was not said, and the wrong script. Any failure shows the spoken steps, the same card as with no key. The spoken steps stay under "In her words". Cook mode keeps the spoken steps, because the voice marks follow spoken turns.
 - Not chosen: Bhashini (approval with no fixed turnaround), AI4Bharat IndicConformer (self-hosted, too heavy for now), Gemini (keeps the stack Indian).
 - Later: Sarvam Bulbul v3 voices to replace the browser voices.
 
@@ -54,6 +59,24 @@ Device test, Safari 27 on macOS: `ta-IN` recognition fails (`service-not-allowed
 
 Cards and audio go in IndexedDB on the device. No server and no account.
 
+## Business model (planned, not built)
+
+The bar: a free WhatsApp voice note. The product earns money only where a voice note fails: finding step 4 with busy hands, vague amounts, and keeping the voice after a phone is lost.
+
+| Plan | Price (Samyu's call) | Adds |
+|---|---|---|
+| Free | ₹0 | Browser speech, share by WhatsApp, cook mode in the speaker's voice, cards on the device. Publishing to the public archive is a choice and earns free cloud backup for that recipe. |
+| Virasat | ₹999 a year, proposed | Sarvam on our server (the speaker's phone needs no key), cleaned steps plus English, private cloud voices shared with family, "Ask Amma" answered with her own clips, Sarvam Bulbul app voices. |
+| Cookbook gift | ₹1,999+ once, proposed | Printed, curated book with a QR code per recipe that plays the voice. |
+| Cooking 101 | Later | Paid beginner courses for the asker. Needs course content; no source for it yet. |
+
+- Cost: about ₹5 of Sarvam speech-to-text per 10-minute call (₹30 an hour). StoryWorth sells elders' stories to their children for $69 to $99.
+- Public archive: free and ad-free, the discovery and SEO engine. Income later from sponsored collections by spice and staple brands, not pre-roll ads.
+- Consent: the speaker owns the voice. The call screen asks the speaker, in their language, before the voice goes public. Without a yes, only the text is published, with no name.
+- "Ask Amma" never puts new words in the speaker's mouth: it plays the clip where they said it, or a plain AI voice says the recipe does not say. No voice clone in v1, because it breaks "it never guesses".
+- Video or YouTube link with voice control: not now. The IFrame API gives play, pause and seek, but no step text, so only "ruko / play / back 10 s" would work. It is a different product from the speaker's voice.
+- Language: stay with Tamil and Hindi. Tamil fails on Safari only; Hindi works there but mishears. The fix is the engine (Sarvam on a server), not the language.
+
 ## Out of scope
 
 Story mode (deck "next" slide). Languages other than Tamil and Hindi. Server sync.
@@ -68,30 +91,36 @@ App, README with a judge quickstart, parser tests and CI, `.env.example`, deck P
 
 ## Open items
 
+- Pre-recorded Gnani sample (approved by Samyu): a real person records the sample lines in `src/lib/samples.ts` as one take, Tamil first, Hindi if a fluent speaker is available. Split it at the pauses, transcribe each line once with Gnani (about 100 credits a line), and store the transcripts. The sample call plays each clip, then feeds its transcript to the parser; the card keeps the whole take as its voice. Label: "Pre-recorded voice, transcribed by Gnani". No side-by-side with browser listening: headless browsers cannot run recognition, so it cannot be measured.
+- Home copy (approved, shorter form): "No key: free browser listening, less accurate. Add a key for sample quality." Show "No Tamil without a key on this browser" only when Tamil is chosen on an iPhone or iPad (every browser there uses Safari's engine, including WhatsApp's) or on desktop Safari. iPadOS reports as a Mac, so also check touch. The speech error banner stays as the backstop.
+
 - Safari `hi-IN` is verified to ask, answer and save. Its words are often wrong ("do aloo kaat" → "2 अलका", "jeera" → "देर"). The parser cannot fix that; the Sarvam key path is the fix.
 - Test in Chrome (not installed) and on a phone (via `npx localtunnel --port 5173`).
 - Native-speaker check of `PROMPTS` in `src/lib/parse.ts`.
 - README "How Wispr Flow was used": Samyu fills it in with real use.
-- Public GitHub repo and push (needs Samyu's OK), so CI proves `docker compose up`.
 - Live link: Vercel or Netlify on Samyu's account.
-- Sarvam path: test with Samyu's key on Safari Tamil and Hindi. Tune `VAD` in `src/lib/speech.ts` if turns cut too early or late.
+- Sarvam path: test with Samyu's key on Safari Tamil and Hindi. Tune `VAD` in `src/lib/speech.ts` if turns cut too early or late. Open the call with `?debug`: each "clip:" log line shows seconds sent against seconds of voice. If silence is still a large share, trim clips before upload (cost: WAV is about 8 times the upload size of Opus). Also check that `idleMs: 2000` never cuts her first syllable.
 - Card PNG for sharing (adapt `exportCard.ts` from Postmarked Kitchen).
 - Native-speaker check of the elder strings `T` in `src/App.tsx`.
-- Persona walk, deferred: a preview of what the elder will see, for the asker; an English method on the card (key-only); test the ask link inside WhatsApp's in-app browser on a real Android phone; a spoken "got it" after each line (risk: talks over the elder); the asker's phone number in the ask link so Send opens their chat (Samyu's call: a number in a URL); a "how many people?" question.
-- Native-speaker check of the new words: `YES`, `NO`, "galat", "mutthi" and the `over` / `more` prompts in `src/lib/parse.ts`.
+- Persona walk, deferred: a preview of what the elder will see, for the asker; test the ask link inside WhatsApp's in-app browser on a real Android phone; a spoken "got it" after each line (risk: talks over the elder); the asker's phone number in the ask link so Send opens their chat (Samyu's call: a number in a URL); a "how many people?" question.
+- Native-speaker check of the new words: `DONE_ALONE` ("avlo dhaan", "bas itna hi"), `ONLY` ("ore", "mattum"), `YES`, `NO`, "galat", "mutthi" and the `over` / `more` prompts in `src/lib/parse.ts`.
 - Samyu: record one real Tamil sample voice clip so the demo card has a voice.
 - Deck (4 required headings) and video of 3:00 max.
-- Voice quality (Vani, Lekha): later.
+- Voice quality (Vani, Lekha): later. Voice provider, Samyu's call: Sarvam Bulbul v3 fits best (Tamil and Hindi, same key, ₹30 per 10k characters after signup credit). Navana Bodhi is cheaper (₹12 per 10k, ₹1,000 signup credit) but is a new account and its browser CORS is unchecked. ElevenLabs and Cartesia free tiers forbid commercial use; Kalpa has no Tamil; Soniox has no free tier; Maya 2 Native is free only self-hosted.
 - Native-speaker check of the no-name ask message in `src/App.tsx` (`ask`) and `T.micOff`.
 - Parser: "aloo do gobhi ek" is ambiguous without commas. The number-before-noun reading wins.
-- Parser: "elumichai alavu" (lemon-sized) has no lemon entry, because adding lemon would list it as an ingredient. The app asks about the tamarind amount instead. The card quote keeps "elumichai alavu puli". The Hindi form ("nimbu jitni imli") is not handled.
+- Native-speaker check: the "how much?" questions by unit in `PROMPTS` (`src/lib/parse.ts`): எத்தனை?, எத்தனை கப்?, எத்தனை பிடி?, எவ்வளவு?, कितने?, लगभग कितने कप?, कितनी मुट्ठी?, लगभग कितना?. Which unit each ingredient is asked in lives in `ASK_IN`. A bare "chutki" is still asked about in spoons, which Samyu is fine with.
+- Parser: with no commas, a number between two known ingredients goes to the later one ("pattai rendu kirambu moonu" gives cloves 2, cinnamon no amount). Tamil says it both ways, so this stays until real recordings show which order elders use.
 - Parser: a change word drops the whole last line. "maathu, sambar podi rendu spoon" also drops the oil and mustard said in that line. Fix: when the change names an ingredient from the last line, replace only that amount. Cost: the method text keeps the old amount.
-- Parser: "do chutki" (2 pinches) is asked about like "chutki", and the answer "ek chutki" gives 1 pinch while the quote says "do chutki". Samyu's call: a number plus a size word becomes the amount with no question. Cost: "oru pidi" no longer gets a spoons number, against the test "a handful is asked about".
 - Parser: only one vague amount is asked per line. A second one ("namak swad anusar") is asked after the elder's next line, which can be an unrelated step.
 - Card, deferred: a "When it's made" line (festival, season, who made it). The app would ask one question after the elder confirms the end. Every Indian Community Cookbook Project recipe carries such a line. Cost: one more turn for the elder, and new prompts that need a native-speaker check.
-- Cook mode on the asker's phone reads steps aloud: a card from a link has no audio. Fix: let the asker attach the WhatsApp voice file to the card (the step marks already travel in the link).
-- Cook mode, later: a timer button when a step says "N minutes" (`TIME` in `src/lib/parse.ts` already spots minutes and whistles); voice commands while a clip plays (today the mic pauses during playback, so only the buttons interrupt).
+- Phone test, asker's voice: on Android, check that the file picker reaches the WhatsApp audio file, and that a WhatsApp-sent file still lines up with the step marks.
+- Phone test, cook mode: on Chrome Android, check that recognition hears "ruko" while a clip plays from the speaker.
+- Native-speaker check of `PAUSE` and `RESUME` in `src/lib/parse.ts`, and `T.pause`, `T.resume`, `T.hold` and `T.held` in `src/App.tsx`.
+- Cook mode, later: a timer button when a step says "N minutes" (`TIME` in `src/lib/parse.ts` already spots minutes and whistles).
 - Unlisted ingredients: a filler word next to a number can still become a "check" row. Add the word to `NOT_NAMES` in `src/lib/parse.ts`.
+- Kitchen noise, deferred until real recordings exist: a pressure-cooker whistle or TV opens a `turns()` clip, and cloud speech can invent words from it. Tune `VAD` first; a whistle filter guessed without recordings could cut a soft elder voice.
+- Wispr path: if accuracy drops with the full `vocab()` list as `dictionary_context`, send only the names said so far in the call (needs a change in `src/App.tsx`).
 
 - Accessibility: the Ring copy says "tap the green button". That is a cue by colour only, and red-green colour blindness is common in older men. Add a visible label under Answer once the native-speaker check covers it.
 - Accessibility: the card's voice player is the browser's `<audio>`, with a small play icon. An elder may want to replay it. One large "Play their voice" button would fix that.
@@ -99,13 +128,36 @@ App, README with a judge quickstart, parser tests and CI, `.env.example`, deck P
 - Demo phones: the IndexedDB name is now `pakwaani`, so recipes saved under the old name no longer show. Re-save demo recipes before recording.
 - Home form: "Who knows the recipe" starts as "Amma", so Chrome hides the other suggestions until the field is cleared. Samyu's call: start it empty with the "e.g. Amma" placeholder, at the cost of one more tap in the demo.
 - Home form: on a phone, check that a tap on Ask with an empty dish focuses the field and shows the "required" bubble.
-- Guardrails, deferred: a browser speech `network` error stops listening for the rest of the call, with an English-only banner (`rec.onerror` in `src/lib/speech.ts`). Fix: restart up to 3 times. Not done: it touches the Safari restart logic and needs a device to reproduce.
 - Phone test: after "Send", check that WhatsApp delivers the text and link together with the audio file. If the text is dropped, the asker gets a voice note and no card.
-- Samyu's call: no way exists to delete a saved recipe or its voice recording from the phone.
+- Phone test, interruptions: on Chrome Android and iPhone Safari, take a real phone call mid-call. Check that the call shows paused on return, that Carry on brings listening back, and that the voice clip skips the paused time. Headless walks only fake the hide and mic-mute events.
+- Phone test, drafts: on Chrome Android, kill the browser mid-call, open the WhatsApp link again, Answer, and check the replay plays her voice and the card's clip runs through the join. iPhone Safari: check which format `MediaRecorder` gives; a non-WebM resumed call is joined as WAV (about 1.9 MB a minute).
+- Drafts, deferred: deleting old drafts. One draft per recipe request is small, and End deletes it.
+- Call pause, deferred: pause and continue by voice ("oru nimisham" is also a cooking time, and continuing by voice needs the mic open while paused); tap a caption line to remove stray chatter ("galat" removes only the last line).
+- Phone test: the speech `network` restart is tested with a fake recogniser only. On Chrome Android, switch to flight mode for 2 s mid-call and check that listening comes back.
+- Gnani, before the video: on the live site, do one rehearsal turn with Gnani and check the caption. A headless call through the built app reached Gnani (HTTP 200) and, with Gnani mocked, sent 5.7 s of the spoken clip as WAV. A real transcript through the app is not yet seen. Each request now sends all ingredient names as `keyterms` (JSON array, Gnani allows 200). Gnani warns context can also hurt: compare one clip with and without it.
+- Gnani credits: unknown whether they are charged per second or per request. Send a 2 s and a 10 s clip and compare the dashboard. Per second: silence trimming saves credits directly. Per request: fewer, longer turns save more.
+- Gnani, later experiments: `topic` (one line: "a home cook dictating a recipe") and `previous_text` (the last turn) are context hints. `substitution_map` (10 rules) can fix a word it always mishears. Safari's MP4 clips could go to Gnani as `.m4a` with no WAV step (8 times smaller); untested.
+- Engine fallback, deferred: free Gnani credits end after one or two recipes, and the call then shows a "credits used up" banner. Falling back to another saved key, or to browser listening, would keep the call going. Cost: a change in the `turns()` clip handler in `src/App.tsx`.
+- Long turns: a turn longer than 25 s is cut at 25 s and goes on in the next clip. Nothing is lost, and the card's voice is complete, but a word can split in two and a sentence becomes two lines. Fix: cut at the next pause after about 20 s. Cost: changes the tuned `VAD` timing in `src/lib/speech.ts`.
+- Phone test, highest risk: on Chrome Android with no key, check that the card's voice clip is not silent. Android may give the mic to speech recognition only. Also check for a beep at each recognition restart, and for repeated or growing lines.
+- Phone test: check how the `.webm` voice file arrives in WhatsApp on Android and on an iPhone (audio or document), and that "Add voice from WhatsApp" can pick it.
+- Phone test: on an iPhone, check that Send opens the share sheet. The share text is now built before the tap, because Safari can refuse `navigator.share` after an await; not yet seen on a device.
+- Phone test: check that the app's own speech does not fire the mic track's `onmute`, which holds the call.
+- Break audit, limits: cook mode and resume decode the whole recording (about 11 MB of memory per minute at 48 kHz); abandoned drafts are never removed; no line tells the elder that the voice is recorded.
 
-- Method format, Samyu's call: today each spoken turn is one step, word for word. Option: with a key, show cleaned bullet steps, and keep the word-for-word lines under "In her words" on the card and in the link.
+- Tidied steps: not yet run against the real Sarvam API (no key in this session). On the first real run, check that `reasoning_effort: null` turns reasoning off (Sarvam's docs give both `null` and `none`), and read the steps against the spoken lines.
 
 ## Insights
+
+- Keyed listening sent the wrong audio until the first live Gnani call: every clip held the segment before it (often 2 s of silence), and her speech was dropped. A stopped `MediaRecorder` hands over its data after `stop()`, when `turns()` had already given the shared `chunks` list to the next clip. Each recorder now keeps its own list. Sarvam used the same clips, so it was hit too. Check: a headless call with a fake mic file and the engine mocked; the sent WAV went from 1.98 s at −91 dB to 5.7 s of speech.
+- Keyless language support: Hindi is the only Indian language with reliable dictation on iPhone and Mac Safari. Chrome's speech demo lists `ta-IN`, `bn-IN`, `te-IN`, `mr-IN`, `gu-IN`, `kn-IN`, `ml-IN` and `hi-IN`, so Tamil should work on Chrome Android (untested). With a Sarvam key, Tamil works in every browser. If a third language is added, Marathi reuses Devanagari handling.
+
+- `src/lib/recipes.test.ts` runs 13 recipe calls (sambar, rasam, ven pongal, thayir sadam, lemon rice, dal tadka, rajma, aloo paratha, masala chai, sooji halwa), in romanised and native script, against the ingredients each must give. It found 34 of 144 wrong. The worst: a pending "how much?" took the next step ("teen seeti aane do") as the answer, so turmeric showed 3 spoons and the step vanished. A number with a time word is never an answer now.
+- "Lemon-sized" is handled: lemon is an ingredient, except right before "alavu" or "jitna". As an answer, "oru elumichai alavu" is "1 lemon-sized", not a spoon.
+- After a question, a long line with no number used to be read as a non-answer and dropped. That lost rasam's key tip ("nurai vandhathum adupa off pannidunga"). An extra step is visible and editable; a lost one is not, so long lines are always kept.
+- Romanised Tamil words take "in" endings: "neyyila" (in ghee), "ennaila" (in oil). Only these endings match, after an alias of 3 letters or more.
+- Two rising numbers in a row are a range: "rendu moonu thakkali" is "2-3", not 3. The second number is at most double the first, so "do sau gram" is not a range. After a word that is no ingredient, Hindi "do" is the verb ("bhigo do teen ghanta" is 3 hours). Limits: a silent self-correction ("rendu, moonu") also shows 2-3, and "tamatar do teen pyaaz" reads as 2-3 onions.
+- "der" is feminine, so "थोड़ी देर" is a while and is not asked about. Masculine "थोड़ा देर" is Safari mishearing "thoda jeera" and is asked about.
 
 - Safari speech never marks a result final, and can resend a line after `abort()` with a word in front. `src/lib/speech.ts` commits a draft after 1.5 s of silence and drops repeats inside 20 s.
 - Headless Chromium cannot run speech recognition. In browser walks, type lines into the call screen's type box instead.
@@ -115,18 +167,34 @@ App, README with a judge quickstart, parser tests and CI, `.env.example`, deck P
 - An ingredient with no spoken amount shows "amount not said" on the card. The app does not ask about it, so the elder is not questioned about every pinch of mustard or splash of water. An unanswered vague amount shows the same label, not "to taste", because "to taste" is a guess.
 - A line of only listening noises ("aama", "haan ji", "umm", "accha") is ignored unless the app just asked "is the recipe finished?". Elders say them often, and they used to become method steps. A line identical to the last step is also ignored.
 - Done, change, yes and no words count only as a short line of their own: the phrase, fillers, and at most 2 other words. Cooks say "pyaaz ho gaya, ab tamatar daalo" and "kothichathum mudinjathu nu irakkidunga" mid-recipe; a looser match ended the call and lost the line. A line that starts with a change word, after fillers ("illa illa, maathu"), is always a change.
+- Cloud speech is billed by seconds of audio (Sarvam: per second, 1 s minimum), not by bytes or format. So silence is the cost lever, and WAV only adds upload size. Opus is the least harmful lossy codec for speech recognition; MP3 is the worst. Converting Opus to WAV does not restore quality. A tidied reading costs about ₹0.04 in Sarvam 105B tokens, against ₹4.90 for 10 minutes of listening.
+- Wispr Flow's "backtrack" idea, without a model: between two amounts, "actually", "sorry", "wait", "matlab", "I mean" or "illa illa" means the later amount wins ("rendu spoon sorry moonu spoon" is 3). A "wait" after a time ("paanch minute wait") is not a correction. We do not collapse repeated words, because "rendu rendu" means "two each".
 - A comma, semicolon or "।" ends an amount, so "vengayam rendu, thakkali moonu" is 2 onions and 3 tomatoes. Typed and Wispr Flow text has commas. Browser speech has none, so there the number-first reading still wins.
 - In the unlisted pass, a Hindi "do" right after a word is the verb "give" ("bhigo do", "dhak do"), not 2.
 - A change line with an amount in it ("galat, tel do chammach") removes the last line and keeps the new amount. Before, the new amount was lost with the old line.
 - A spoken self-correction ("moonu spoon illa illa naalu spoon") keeps the later amount. "innum" (more) is not a correction word.
-- An answer with a size word keeps the size: "oru pidi" is 1 handful, "ek chutki" is 1 pinch. Only a bare number defaults to spoons.
+- A number with a size word keeps the size, in a recipe line or an answer: "oru pidi" is 1 handful, "do chutki" is 2 pinches. Only a bare number in an answer defaults to spoons. A bare size word ("chutki hing") is still asked about.
+- The card voice is 24 kbps Opus: about 4 MB for 30 minutes, against 27.5 MB at the browser's 128 kbps default (measured). WhatsApp's documented document limit is 2 GB; no consumer audio limit is published, so a long call stays far under any likely one.
+- A resumed call's two recordings join byte for byte (`src/lib/webm.ts`): Chrome writes the Segment and Clusters with unknown size, so the second file's clusters go after the first with their timecodes moved. The result is about 100 bytes smaller than the two parts. Each recording has a random TrackUID; the join ignores it, because blocks name the track by number.
+- The recorder hands over a chunk every second, so a crash loses at most about a second of voice.
 - Playwright actions have no default timeout. Set `page.setDefaultTimeout`, or a missing element hangs the walk and looks like an app bug.
 - `say()` settles after a capped time even with no end event. A walk once hung after "aama" when a reply was spoken right after `cancel()`; the cap never fired in 4 later passes, so the cause is unproven.
 - A card link is outside input. `decodeCard` in `src/lib/store.ts` refuses a card the screens cannot draw, and `listCards` skips one. Before, one bad link blanked the app on every later visit, because the card was saved first.
 - When the mic track ends mid-call (headset pulled, phone call), the browser stops `MediaRecorder` itself and `onstop` never fires again. `recorder().stop()` checks `state` first, or End hangs and the recipe is lost.
 - Cloud turns are transcribed in order. Each request has a 20 s timeout (`TIMEOUT_MS` in `src/lib/engines.ts`), or one hung request blocks every later turn.
+- A browser speech `network` error restarts listening after 1, 2 and 3 s. The 4th error in a row shows the banner. Any heard speech resets the count (`netFails` in `src/lib/speech.ts`).
+- In cook mode the mic hears the speaker's own clip. Only stop words act during a clip. The clip stops when it has heard more stop words than the step's own text holds (`pauses` in `src/lib/parse.ts`), so the speaker's "thoda ruko, brown hone do" is spent on the echo and the asker's next "ruko" stops it. When the step text missed her "ruko", her echo stops the clip. "Chalo" carries on past it, but "repeat" would stop at the same word every time. So a voice stop undone within 4 s is kept as an echo spot for that step (`echoAt` in `src/App.tsx`), and later stop words within 2 s of it are ignored. A real wait lasts longer than 4 s, so it is never learned. The Stop button always works.
+- The listener drops a short line that repeats the last one within 20 s, because Safari resends lines after `abort()`. That also dropped "aduthu, aduthu" and "ruko, ruko" in cook mode, so cook mode turns it off (`repeats` in `src/lib/speech.ts`). Cost: on Safari a resend can move a step twice.
+- Opening a card link saves the card again with no audio. The link handler in `src/App.tsx` keeps the stored audio, or a second tap on the WhatsApp link would wipe the voice the asker added.
+- "Remove from this phone" on the card is a hard delete with no undo, so it asks first. The elder's card screen does not show it.
+- `tx` in `src/lib/store.ts` resolves on the transaction's `complete`, not the request's `success`. A full disk fails at commit, after the request succeeded.
+- `crypto.randomUUID` does not exist on plain `http://` (a phone that opens the Docker app by LAN address). `finish` in `src/App.tsx` has a fallback id, and any failure in it still shows the card with the "not saved" banner.
+- Only the latest `speak` reopens the mic. `say()` cancels the reply before it, and that reply's end used to reopen the mic while the app still talked.
+- A tidy answer can land after the reader left the card. It is saved to its own card and reaches the screen only if that card is still open.
+- A number before a vessel word ("oru paathiram la", "oru kadai la") counts the vessel, not the ingredient after it (`vessel` in `src/lib/parse.ts`).
 - Forced-failure checks run against `npx vite preview --port 4173`, not the shared dev server: no hot reload, and no clash with another chat.
+- Cook mode chaos walk: about 300 seeded random voice lines, echoes and button taps, with checks for a stop with no stop word, a clip start with no action (a loop), clips outside their step, and the button not matching the state. Seeds 7, 42 and 1234 were clean. Limit: it cannot tell a correct echo-ignore from a wrong stop on a step whose text holds "ruko"; fixed walks cover that.
 - Another chat may edit `src/lib/parse.ts` in the same working tree. Check `git status` before touching it.
-- Cookbooks write "salt (to taste)" for readers who already cook. Our reader cannot cook yet, so "thevaikku" and "swad anusar" still get the spoons question. No source gives a standard size for mutthi, katori or pidi, so the card shows the size as spoken and never converts it to grams.
+- Cookbooks write "salt (to taste)" for readers who already cook. Our reader cannot cook yet, so "thevaikku" and "swad anusar" still get the spoons question, once. A reply with no number moves on aloud. If the reply names the asked ingredient again, it counts as the answer only when it is 3 words or fewer; a longer line is the next step. No source gives a standard size for mutthi, katori or pidi, so the card shows the size as spoken and never converts it to grams.
 - The Indian Community Cookbook Project has no licence (only "©2025 by" its founders). Do not copy its recipes into samples. Credit it as related work only.
 - The oral-recipe dataset paper (arXiv 2509.16286) names missing audio narration as the gap in recipe datasets. Per-step voice in cook mode answers that gap. Lead the pitch with it.

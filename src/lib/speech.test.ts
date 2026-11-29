@@ -70,3 +70,34 @@ test('a mic that died mid-call still gives back the recording, so End can save t
   assert.ok(clip, 'stop() settled')
   assert.equal(clip.size, 5)
 })
+
+test('a network blip restarts listening; only the 4th error in a row gives up', async () => {
+  const errors: string[] = []
+  const ear = listener('hi', { interim: () => {}, final: () => {}, error: c => errors.push(c) })!
+  ear.start()
+  const rec = FakeRec.last
+  let starts = 0
+  rec.start = () => { starts++ }
+  const blip = () => { rec.onerror?.({ error: 'network' }); rec.onend?.() }
+  blip()
+  await new Promise(r => setTimeout(r, 1200))
+  assert.deepEqual(errors, [], 'no error shown for one blip')
+  assert.equal(starts, 1, 'listening restarted')
+  blip(); blip(); blip()
+  assert.deepEqual(errors, ['network'])
+  ear.stop()
+})
+
+test('cook mode: the same short command twice reaches the app both times', () => {
+  const fin = (t: string) => FakeRec.last.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: t } }] })
+  const call = setup()
+  fin('ruko'); fin('ruko')
+  assert.deepEqual(call.finals, ['ruko'], 'the call keeps dropping Safari repeats')
+  call.ear.stop()
+  const finals: string[] = []
+  const cook = listener('ta', { interim: () => {}, final: t => finals.push(t), error: () => {} }, { repeats: true })!
+  cook.start()
+  fin('ruko'); fin('ruko'); fin('aduthu'); fin('aduthu')
+  assert.deepEqual(finals, ['ruko', 'ruko', 'aduthu', 'aduthu'])
+  cook.stop()
+})

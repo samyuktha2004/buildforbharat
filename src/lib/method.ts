@@ -1,0 +1,119 @@
+import { numbersIn, timesIn, type Ingredient, type Lang } from './parse.ts'
+
+// Tidied method steps, made by Sarvam from the spoken turns. The spoken turns stay the
+// source of truth: any doubt about the tidied version and the card shows her words instead.
+export type Reading = 'native' | 'roman' | 'en'
+export type Step = { t: string; from: number[] }
+export type Source = { lang: Lang; steps: string[]; ingredients: Ingredient[] }
+
+export const READINGS: Reading[] = ['native', 'roman', 'en']
+export const READING_NAME: Record<Reading, Record<Lang, string>> = {
+  native: { ta: 'தமிழ்', hi: 'हिंदी' },
+  // Tamil or Hindi typed in English letters, the way it is typed on WhatsApp.
+  roman: { ta: 'Tanglish', hi: 'Hinglish' },
+  en: { ta: 'English', hi: 'English' },
+}
+
+const SCRIPT: Record<Lang, RegExp> = { ta: /[஀-௿]/, hi: /[ऀ-ॿ]/ }
+const INDIC = /[ऀ-ॿ஀-௿]/
+// Digits from any other script would slip past the number check, so they fail it.
+const OTHER_DIGIT = /(?![0-9௦-௯०-९])\p{Nd}/u
+const MAX_STEP = 300
+const MAX_INPUT = 6000
+
+const tidyText = (t: string) =>
+  t.replace(/[*_`#]/g, '').replace(/^\s*(\d+[.)]|[-•])\s*/, '').replace(/\s+/g, ' ').trim()
+
+/**
+ * Checks a tidied method against the spoken turns. Returns cleaned steps, or null when
+ * anything is off. Used on Sarvam's answer and on a method that arrives in a link.
+ */
+export function checkMethod(raw: unknown, src: Source, reading: Reading): Step[] | null {
+  const n = src.steps.length
+  if (!Array.isArray(raw) || !raw.length || raw.length > n * 3 + 2) return null
+  const out: Step[] = []
+  for (const r of raw as { t?: unknown; from?: unknown }[]) {
+    if (!r || typeof r.t !== 'string' || !Array.isArray(r.from)) return null
+    const t = tidyText(r.t)
+    const from = [...new Set(r.from)].filter((f): f is number => Number.isInteger(f) && f >= 0 && f < n)
+    if (!t || t.length > MAX_STEP || !from.length || from.length !== new Set(r.from).size) return null
+    if (OTHER_DIGIT.test(t)) return null
+    // A number the model adds is an invented amount or time.
+    const allowed = new Set(from.flatMap(f => [
+      ...numbersIn(src.steps[f]),
+      ...src.ingredients.filter(i => i.step === f && i.std).flatMap(i => [...numbersIn(i.std!)]),
+    ]))
+    if ([...numbersIn(t)].some(x => !allowed.has(x))) return null
+    if (reading !== 'native' && INDIC.test(t)) return null
+    out.push({ t, from })
+  }
+  if (reading === 'native' && out.filter(s => SCRIPT[src.lang].test(s.t)).length * 2 < out.length) return null
+  // A turn that named an ingredient must survive tidying.
+  const cited = new Set(out.flatMap(s => s.from))
+  if (src.ingredients.some(i => i.step >= 0 && i.step < n && !cited.has(i.step))) return null
+  // So does every timing: "teen seeti" must reach a step that cites its line.
+  for (let f = 0; f < n; f++) {
+    for (const { n: x } of timesIn(src.steps[f])) if (!out.some(s => s.from.includes(f) && numbersIn(s.t).has(x))) return null
+  }
+  return out
+}
+
+const LANG_NAME: Record<Lang, string> = { ta: 'Tamil', hi: 'Hindi' }
+const TARGET: Record<Reading, (l: Lang) => string> = {
+  native: l => `${LANG_NAME[l]} in ${l === 'ta' ? 'Tamil' : 'Devanagari'} script. Keep English cooking words that were said in English.`,
+  roman: l => `${LANG_NAME[l]} written in English letters, the way people type it on WhatsApp.`,
+  en: () => 'simple English.',
+}
+
+const SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['steps'],
+  properties: {
+    steps: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['t', 'from'],
+        properties: { t: { type: 'string' }, from: { type: 'array', items: { type: 'integer' } } },
+      },
+    },
+  },
+}
+
+/** One Sarvam call for one reading. Null on any failure: the caller keeps her words. */
+export async function tidy(src: Source, reading: Reading, key: string, timeoutMs = 20_000): Promise<Step[] | null> {
+  const lines = src.steps.map((s, i) => `${i + 1}|${s.replace(/\s+/g, ' ').trim()}`).join('\n')
+  if (!key || !src.steps.length || lines.length > MAX_INPUT) return null
+  const system = `You turn a home recipe, spoken aloud, into short cooking steps.
+Use only what was said. Never add an ingredient, amount, time or step. Keep every amount and time as said.
+Drop greetings and chatter. One action per step. "from" lists the line numbers each step comes from.
+Write the steps in ${TARGET[reading](src.lang)}`
+  try {
+    const res = await fetch('https://api.sarvam.ai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'api-subscription-key': key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'sarvam-105b',
+        messages: [{ role: 'system', content: system }, { role: 'user', content: lines }],
+        // Reasoning is on by default and billed as output; this task needs none.
+        reasoning_effort: null,
+        temperature: 0.2,
+        max_tokens: Math.min(2000, Math.max(400, lines.length * 2)),
+        response_format: { type: 'json_schema', json_schema: { name: 'method', strict: true, schema: SCHEMA } },
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    if (!res.ok) return null
+    const choice = ((await res.json()) as { choices?: { finish_reason?: string; message?: { content?: string | null } }[] }).choices?.[0]
+    // "length" means the answer was cut off: a half method is worse than her words.
+    if (choice?.finish_reason !== 'stop' || !choice.message?.content) return null
+    const parsed = JSON.parse(choice.message.content) as { steps?: { t?: unknown; from?: unknown }[] }
+    if (!Array.isArray(parsed.steps)) return null
+    const zeroBased = parsed.steps.map(s => ({ t: s?.t, from: Array.isArray(s?.from) ? s.from.map(f => (typeof f === 'number' ? f - 1 : f)) : s?.from }))
+    return checkMethod(zeroBased, src, reading)
+  } catch {
+    return null
+  }
+}
