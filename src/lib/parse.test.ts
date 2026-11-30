@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { command, extract, pauses, handle, newSession, parseAnswer, PROMPTS, timesIn, type Lang, type Session } from './parse.ts'
 import { SAMPLES } from './samples.ts'
+import { HEARD } from './sampleHeard.ts'
 
 const run = (lang: 'ta' | 'hi', lines: string[]) => {
   let s: Session = newSession(lang)
@@ -36,6 +37,15 @@ test('Hindi sample: thoda jeera triggers one follow-up', () => {
   assert.equal(ing(s, 'oil')?.std, '2 spoons')
   assert.equal(ing(s, 'cumin')?.std, '1 spoon')
   assert.equal(ing(s, 'turmeric')?.std, null)
+})
+
+test('the sample voice, as Gnani heard it, makes the same card as the script', () => {
+  for (const lang of ['ta', 'hi'] as const) {
+    const a = run(lang, SAMPLES[lang].lines), b = run(lang, [...HEARD[lang]])
+    assert.equal(b.done, true, lang)
+    assert.equal(b.s.steps.length, a.s.steps.length, lang)
+    assert.deepEqual(b.s.ingredients.map(i => [i.key, i.std]), a.s.ingredients.map(i => [i.key, i.std]), lang)
+  }
 })
 
 test('native script from browser speech is understood', () => {

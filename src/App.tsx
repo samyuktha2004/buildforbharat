@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { command, endAsk, pauses, handle, newSession, PROMPTS, timesIn, type Lang, type Session } from './lib/parse.ts'
+import { askIn, command, endAsk, pauses, handle, newSession, PROMPTS, timesIn, type Lang, type Session } from './lib/parse.ts'
 import { canRecognise, joinAudio, listener, recorder, say, turns } from './lib/speech.ts'
 import { webmSeconds } from './lib/webm.ts'
 import { ENGINE_NAME, EngineError, KEYED, getEngine, getKey, setEngine, setKey, transcribe, type EngineId, type Keyed } from './lib/engines.ts'
 import { READING_NAME, READINGS, tidy, type Reading } from './lib/method.ts'
 import { decodeCard, deleteCard, draftId, encodeCard, getDraft, listCards, saveCard, type Card } from './lib/store.ts'
 import { SAMPLES } from './lib/samples.ts'
+import { HEARD } from './lib/sampleHeard.ts'
 import { Stamp } from './Stamp.tsx'
 import { cardImage } from './cardImage.ts'
 import stain from './assets/stain.png'
@@ -30,7 +31,9 @@ const T = {
   listening: { ta: 'கேட்கிறேன்…', hi: 'सुन रहे हैं…', en: 'Listening…' },
   hearing: { ta: 'கேட்டுக்கிட்டே இருக்கேன்', hi: 'सुन रहे हैं', en: 'Hearing you' },
   end: { ta: 'முடிச்சாச்சு', hi: 'हो गया', en: 'End and save card' },
-  again: { ta: 'முடிக்க மறுபடி தொடுங்க', hi: 'खत्म करने के लिए फिर दबाइए', en: 'Tap again to finish' },
+  // Yes and No use words from YES and NO in parse.ts, so a tap and a spoken answer match.
+  yesEnd: { ta: 'ஆமா, முடிச்சாச்சு', hi: 'हाँ, हो गया', en: 'Yes, finish' },
+  noMore: { ta: 'இல்ல, இன்னும் இருக்கு', hi: 'नहीं, अभी और है', en: 'No, carry on' },
   type: { ta: 'இங்கே எழுதலாம்', hi: 'यहाँ लिख सकते हैं', en: 'Type or dictate a line' },
   add: { ta: 'சேர்', hi: 'जोड़ें', en: 'Add' },
   send: { ta: (f: string) => `${f}-க்கு அனுப்புங்க`, hi: (f: string) => `${f} को भेजिए`, en: (f: string) => `Send to ${f} on WhatsApp` },
@@ -56,6 +59,15 @@ const T = {
   sayNav: { ta: '"அடுத்து", "பின்னாடி", "திரும்பச் சொல்லுங்க"னு சொல்லுங்க', hi: '"आगे", "पीछे" या "फिर से" बोलिए', en: 'Say next, back or repeat' },
   deafNote: { ta: 'குரல் கட்டளைகள் இப்போ வேலை செய்யாது. பட்டன்களைப் பயன்படுத்துங்க.', hi: 'आवाज़ वाले कमांड काम नहीं कर रहे। बटन दबाइए।', en: 'Voice commands are not working. Use the buttons.' },
   replay: { ta: 'கடைசியா சொன்னது…', hi: 'आपने आखिर में बताया था…', en: 'Your last steps…' },
+  // The tap sends this word, so it must stay in CHANGE in parse.ts: the button and the voice share one path.
+  change: { ta: 'மாத்து', hi: 'बदलो', en: 'Change that line' },
+}
+// Tap answers to "roughly how many?". ½ is sent as "half", which the parser reads. "much" has no unit to count, so no buttons.
+const AMOUNTS = {
+  spoon: { unit: { ta: 'ஸ்பூன்', hi: 'चम्मच' }, picks: ['½', '1', '2', '3'] },
+  cup: { unit: { ta: 'கப்', hi: 'कप' }, picks: ['½', '1', '2', '3'] },
+  handful: { unit: { ta: 'பிடி', hi: 'मुट्ठी' }, picks: ['1', '2', '3', '4'] },
+  count: { unit: { ta: '', hi: '' }, picks: ['1', '2', '3', '4'] },
 }
 const Bi = ({ n, e }: { n: string; e: string }) => <>{n}<small className="en-line">{e}</small></>
 // Timings the parser read from her words ("teen seeti" → 3 whistles), noted like red pen beside the step.
@@ -340,6 +352,14 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
   const [replaying, setReplaying] = useState(false)
   const skip = useRef(false)
   const clip = useRef<AudioBufferSourceNode | null>(null)
+  // Set on unmount: Back from a sample or a just-answered call must stop the script and keep the mic shut.
+  const gone = useRef(false)
+  const sampleVoice = useRef<HTMLAudioElement | null>(null)
+  useEffect(() => { gone.current = false; return () => { gone.current = true; sampleVoice.current?.pause() } }, [])
+  // When the end question was asked: a line spoken before it is recipe, not the answer.
+  const endAt = useRef(Infinity)
+  const tapped = useRef(false)
+
   const skipReplay = () => { skip.current = true; clip.current?.stop(); speechSynthesis.cancel() }
 
   // A phone call, a visitor or the TV: while held, nothing is heard, recorded or written.
@@ -413,6 +433,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
     // End during the replay: stop the clip; the mic was never opened.
     skip.current = true
     clip.current?.stop()
+    sampleVoice.current?.pause()
     ear.current?.stop()
     const c: Card = {
       // randomUUID is missing on plain http, such as a phone that opens the Docker app by LAN address.
@@ -446,8 +467,9 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
     if (!held.current) ear.current?.resume()
   }
 
-  // End button, Back and a spoken "done" all ask the same question; "yes" or a second tap ends.
+  // End button, Back and a spoken "done" all ask the same question; Yes, or a spoken "yes", ends.
   const askEnd = () => {
+    endAt.current = at()
     s.current = { ...s.current, ending: true }
     setSession(s.current)
     const q = endAsk(l)!
@@ -467,7 +489,10 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
   const take = async (text: string, m: [number, number] | null = null) => {
     if (finished.current) return
     const before = s.current.steps.length
-    const r = handle(s.current, text)
+    // Recognition lags: a line said just before End lands after the question. It is a step, and the question stays.
+    const late = s.current.ending && !!m && m[0] + 0.8 < endAt.current
+    const r = handle(late ? { ...s.current, ending: false } : s.current, text)
+    if (late) r.session = { ...r.session, ending: true }
     if (r.session.steps.length > before) marks.current.push(m)
     else if (r.session.steps.length < before) marks.current.pop()
     dbg(`heard: "${text}" → reply: ${r.reply?.show ?? 'none'}${r.done ? ' (done)' : ''}`)
@@ -475,6 +500,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
     setSession(r.session)
     if (!r.done) saveDraft()
     setInterim('')
+    if (late) return
     setQuestion(r.reply && !r.done ? r.reply : null)
     if (r.reply) await speak(r.reply.say)
     if (r.done) await finish()
@@ -487,10 +513,22 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
     ;(async () => {
       if (sample) {
         await say(PROMPTS[who.lang].greet(who.to, who.from, who.dish), who.lang)
-        for (const line of SAMPLES[who.lang].lines) {
-          if (finished.current) return
+        // After a tapped End the script waits, so its next line cannot answer for the user. Its own "done" it answers itself.
+        const wait = async () => { while (s.current.ending && tapped.current && !finished.current && !gone.current) await sleep(200) }
+        for (const [k, line] of HEARD[who.lang].entries()) {
+          await wait()
+          if (finished.current || gone.current) return
+          // Her line plays while its caption types out. A blocked or missing clip leaves the caption alone.
+          const voice = new Promise<void>(done => {
+            const a = sampleVoice.current = new Audio(`${import.meta.env.BASE_URL}sample/${who.lang}-${k + 1}.mp3`)
+            a.onended = a.onerror = () => done()
+            a.play().catch(() => done())
+          })
           for (let i = 1; i <= line.length; i += 3) { setInterim(line.slice(0, i)); await sleep(30) }
+          await voice
           await sleep(500)
+          await wait()
+          if (finished.current || gone.current) return
           await take(line)
           await sleep(700)
         }
@@ -527,6 +565,8 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
         setQuestion(null)
         if (finished.current) return
       }
+      // Left during the greeting: the unmount cleanup ran before the mic and listener existed.
+      const quit = () => { ear.current?.stop(); void rec.current?.stop() }
       const hello = draft ? PROMPTS[who.lang].more : PROMPTS[who.lang].greet(who.to, who.from, who.dish)
       let micOff = false
       // Ask links hide the sample, so only point to it when the ring screen shows it.
@@ -559,6 +599,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
           },
         })
         await say(hello, who.lang)
+        if (gone.current) return quit()
         if (!held.current) ear.current.start()
         return
       }
@@ -572,6 +613,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
       })
       if (!ear.current && !micOff) setBanner(`This browser has no speech recognition. Type or dictate below. Wispr Flow works here.`)
       await say(hello, who.lang)
+      if (gone.current) return quit()
       if (!held.current) ear.current?.start()
     })()
     return () => { ear.current?.stop(); if (!finished.current) void rec.current?.stop() }
@@ -587,8 +629,15 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
         <span className="who">{title(who.dish)}</span>
         {sample && <span className="tag">Sample call</span>}
       </header>
+      {sample && <p className="hint sample-credit">Voice: Sarvam Bulbul. Heard by Gnani.</p>}
       {banner && <p className="banner" role="status">{banner}</p>}
       {question && <button className="question" aria-live="polite" onClick={() => void speak(question.say)}><Bi n={question.say} e={question.show} /><svg className="replay" viewBox="0 0 24 24" aria-hidden><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>}
+      {!sample && !session.ending && session.pending && session.pending !== '?' && askIn(session.pending) !== 'much' && (() => {
+        const a = AMOUNTS[askIn(session.pending) as keyof typeof AMOUNTS]
+        return <div className="amounts">{a.picks.map(n => (
+          <button key={n} className="big ghost" onClick={() => void take(n === '½' ? 'half' : n)}>{n}{a.unit[l] && <small className="en-line">{a.unit[l]}</small>}</button>
+        ))}</div>
+      })()}
       {paused
         ? <div className="paused" role="status"><p><Bi n={T.held[l]} e={T.held.en} /></p><button className="big green" onClick={go}><Bi n={T.resume[l]} e={T.resume.en} /></button></div>
         : replaying ? <button className="big green" onClick={skipReplay}><Bi n={T.resume[l]} e={T.resume.en} /></button>
@@ -598,6 +647,8 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
         {interim && <p className="interim">{interim}</p>}
         {!session.steps.length && !interim && !banner && <p className="hint">{engine !== 'browser' || canRecognise ? <Bi n={T.listening[l]} e={engine !== 'browser' ? `Listening with ${ENGINE_NAME[engine]}` : T.listening.en} /> : 'Type below'}</p>}
       </div>
+      {!sample && !paused && !session.ending && session.steps.length > 0 && !session.pending &&
+        <button className="big ghost change" onClick={() => void take(T.change[l])}><Bi n={T.change[l]} e={T.change.en} /></button>}
       {session.ingredients.length > 0 && (
         <ul className="chips">
           {session.ingredients.map(i => <li key={i.key} className={i.vague ? 'vague' : ''}>{i.native} <b>{i.std ?? (i.vague ? '?' : '')}</b></li>)}
@@ -610,15 +661,26 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
         </form>
       )}
       <div className="call-actions">
-      {!sample && !paused && <button className="big ghost" onClick={hold}><Bi n={T.hold[l]} e={T.hold.en} /></button>}
-      <button className={session.ending ? 'big red armed' : 'big red'} onClick={async () => {
-        if (!s.current.ending) { askEnd(); return }
-        // Wait for the last turn to be transcribed, but never more than 8 s.
-        await ear.current?.flush()
-        await Promise.race([inflight.current, sleep(8000)])
-        void say(PROMPTS[who.lang].thanks, who.lang)
-        void finish()
-      }}>{session.ending ? <Bi n={T.again[l]} e={T.again.en} /> : <Bi n={T.end[l]} e={T.end.en} />}</button>
+      {/* End asks first; Yes and No take the place of Wait and End, so nothing moves under a finger. */}
+      {session.ending ? <>
+        <button className="big green" onClick={() => {
+          tapped.current = false
+          s.current = { ...s.current, ending: false }
+          setSession(s.current)
+          setQuestion(null)
+          void speak(PROMPTS[who.lang].more)
+        }}><Bi n={T.noMore[l]} e={T.noMore.en} /></button>
+        <button className="big red" onClick={async () => {
+          // Wait for the last turn to be transcribed, but never more than 8 s.
+          await ear.current?.flush()
+          await Promise.race([inflight.current, sleep(8000)])
+          void say(PROMPTS[who.lang].thanks, who.lang)
+          void finish()
+        }}><Bi n={T.yesEnd[l]} e={T.yesEnd.en} /></button>
+      </> : <>
+        {!sample && !paused && <button className="big ghost" onClick={hold}><Bi n={T.hold[l]} e={T.hold.en} /></button>}
+        <button className="big red" onClick={() => { tapped.current = true; askEnd() }}><Bi n={T.end[l]} e={T.end.en} /></button>
+      </>}
       </div>
     </section>
   )

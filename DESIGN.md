@@ -26,7 +26,7 @@ Each piece and the mark it borrows:
 | Ring screen | Phone incoming-call screen |
 | Heard ingredient | Paper slip dropped on the counter |
 | Vague ingredient | Slip circled in red pen (dashed) |
-| Sample-call tag | Red rubber stamp |
+| Sample-call tag | Red rubber stamp. Under it, a `.hint` line credits the voice: "Voice: Sarvam Bulbul. Heard by Gnani." |
 | Recipe card | Kitchen recipe card: grain, turmeric stain, postmark. The postmark's centre line is PAKWAANI, the post office, so any screenshot of a card names the app |
 | Shared card image | The same card on paper, 1080px wide, drawn on a canvas in `src/cardImage.ts`: title, byline, postmark, ingredients, method, stain, and a footer with the app mark, "Pakwaani" and the home link. Colours and fonts come from the tokens. The postmark is drawn as an SVG image, which cannot load web fonts, so its letters fall back to Georgia |
 | Top bar | The app mark and "Pakwaani" in `--hand` saffron, on every screen but Home (Home has the big brand). Not a link: a tap mid-call must never leave the call |
@@ -71,7 +71,7 @@ Status signals and their second channel:
 
 - Vague amount: red dashed outline and a "?" in place of the amount.
 - Listening: saffron orb that pulses, and the "Listening" line.
-- End armed: the label changes to "tap again", and the button gets a cream ring.
+- End asked: the question bubble shows, and Wait and End become "No, carry on" (green) and "Yes, finish" (red), each with its label.
 
 ## Type
 
@@ -109,7 +109,7 @@ The English line under a native line is `max(0.7em, --t-1)`, at 75% opacity, or 
 | Component | Default | Hover (pointer only) | Pressed | Focus | Disabled | Other |
 |---|---|---|---|---|---|---|
 | `.big` button | fill token, white or counter text | brightness 1.08 | scale 0.98 | 3px saffron outline, 2px offset | 40% opacity, hint text says why | Form submit buttons never disable. A tap on an incomplete form focuses the empty field and shows the browser's "required" bubble |
-| `.red` End | `--red` | as `.big` | as `.big` | as `.big` | | Armed (`.armed`): 3px cream inset ring, label "tap again" |
+| `.red` End | `--red` | as `.big` | as `.big` | as `.big` | | Tap asks "Is the recipe finished?". Wait and End then become two `.big` buttons in the same row: No (`.green`, carries on) and Yes (`.red`, ends). A spoken yes or no works the same. A sample call's script waits while they show |
 | `.answer` | `--green` circle, 96px | brightness 1.08 | scale 0.96 | as `.big` | | Ring pulse comes from this button |
 | `.pill` | `--line` border | border `--cream-2` | scale 0.98 | as `.big` | 40% | On: cream fill, counter text (on paper: ink fill). Pending (engine tapped, no key yet): dashed `--cream-2` border, its one key box shows below |
 | field on ground | `--counter-2`, `--line` border | | | as `.big` | | |
@@ -120,6 +120,8 @@ The English line under a native line is `max(0.7em, --t-1)`, at 75% opacity, or 
 | `.type` button | transparent, `--line` border, 64px | brightness 1.08 | scale 0.98 | as `.big` | | |
 | `.gear`, `.cook-close` | `--line` border, `--cream-2` text | border `--cream-2` | | as `.big` | | |
 | link button (`.demo-alt`, `.judge`) | `--cream-2`, underline | `--cream` | | as `.big` | | |
+| Amount buttons (`.amounts .big.ghost`) | four in a row under the "how many?" bubble: number, native unit under it | as `.big` | as `.big` | as `.big` | | Shown while an amount question waits, not in a sample, not for "how much?". A tap sends the same answer as speech (½ sends "half") |
+| Change (`.change`, `.big.ghost`) | under the captions, native word first (மாத்து, बदलो) | as `.big` | as `.big` | as `.big` | | Shown once a line exists, hidden while an amount question, the end question or a pause shows. A tap sends the spoken change word: the last line and its slips go |
 | Display toggle (`.a11y button`) | `--line` border, `--cream` text, 44px, sans `--t-2` | border `--cream-2` | | as `.big` | | On (`aria-pressed`): cream fill, counter text |
 
 ## Accessibility for elders
@@ -138,8 +140,8 @@ Checked per screen with a script: computed contrast with opacity, rendered text 
 - **Ingredient rows:** the name column never shrinks below its longest word, so a long Tamil name never runs under its amount.
 - **Speech:** `say()` speaks at rate 0.9. Older listeners follow synthetic speech better when it is a little slower.
 - **Captions follow the speaker:** the captions box scrolls to the newest line on each turn. Without this, the newest words fell below the fold after about 5 lines.
-- **No timeouts:** End stays armed until a second tap or a spoken "yes".
-- **Motion:** every animation stops under `prefers-reduced-motion`. Each motion has a static cue: the orb turns saffron, and End gets a ring.
+- **No timeouts:** the end question stays until Yes or No, by tap or by voice. A line said before End but heard after it is added as a step, and the question stays. Without this, a late line answered the question and the buttons vanished under the finger.
+- **Motion:** every animation stops under `prefers-reduced-motion`. Each motion has a static cue: the orb turns saffron, and the end question stays as Yes and No buttons.
 
 ## Motion
 

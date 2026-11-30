@@ -95,7 +95,6 @@ main > .a11y { align-self: flex-end; }
 .big { min-height: 64px; border-radius: var(--r-pill); border: 0; padding: 0 24px; font-weight: 600; }
 .green { background: var(--green); color: var(--on-fill); }
 .red { background: var(--red); color: var(--on-fill); margin-top: auto; }
-.red.armed { box-shadow: inset 0 0 0 3px var(--cream); }
 .saffron { background: var(--saffron); color: var(--counter); }
 .ghost { background: transparent; color: var(--cream); border: 2px solid var(--line); }
 .en-line { display: block; font-size: max(0.7em, var(--t-1)); font-weight: 400; opacity: 0.75; margin-top: 2px; }
@@ -172,10 +171,17 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .paused p { margin: 0; font-size: var(--t-3); font-weight: 600; }
 /* Wait and End side by side: two big targets, End stays where it always was. */
 .call-actions { margin-top: auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+/* The row sits at the bottom already; End's own auto margin would stop it stretching to its neighbour's height. */
+.call-actions > .red { margin-top: 0; }
+/* Voice-only answers get big tap twins: an amount under its question, and Change under the captions. */
+.amounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.amounts .big { padding: 0 4px; font-size: var(--t-4); }
+.change { align-self: flex-start; }
 @keyframes hear { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--saffron) 60%, transparent); } to { box-shadow: 0 0 0 26px transparent; } }
 .captions { flex: 1; min-height: 160px; max-height: 40dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
 .captions p { margin: 0; font-size: var(--t-4); }
 .captions .interim, .hint { color: var(--cream-3); }
+.sample-credit { margin: -8px 0 0; font-size: var(--t-2); }
 .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .chips li { padding: 4px 12px; border-radius: var(--r-paper); background: var(--paper); color: var(--ink); font-size: var(--t-2); box-shadow: var(--shadow-1); transform: rotate(-1.5deg); animation: land 0.35s ease-out; }
 .chips li:nth-child(even) { transform: rotate(1.2deg); }
