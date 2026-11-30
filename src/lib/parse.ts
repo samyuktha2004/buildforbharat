@@ -74,6 +74,31 @@ const INGREDIENTS: Entry[] = [
   { key: 'butter', en: 'butter', ta: 'வெண்ணெய்', hi: 'मक्खन', aliases: ['butter', 'makhan', 'makkhan', 'मक्खन', 'vennai', 'வெண்ணெய்'] },
   { key: 'poha', en: 'flattened rice', ta: 'அவல்', hi: 'पोहा', aliases: ['poha', 'पोहा', 'aval', 'அவல்'] },
 ]
+// Tanglish and Hinglish: the speaker says the English name, and speech recognition writes it in the
+// language's script. Script aliases match as prefixes, so short or double-meaning words stay out ("பீஸ்" is also pieces).
+const LOAN: Record<string, string[]> = {
+  capsicum: ['கேப்சிகம்', 'காப்சிகம்', 'கேப்ஸிகம்', 'कैप्सिकम'],
+  tomato: ['டொமேட்டோ', 'டொமாட்டோ', 'டமேட்டோ', 'टोमैटो', 'टोमाटो'],
+  onion: ['ஆனியன்', 'ஆனியன்ஸ்', 'ओनियन'],
+  potato: ['பொட்டேட்டோ', 'பொட்டாட்டோ', 'पोटैटो'],
+  oil: ['ஆயில்', 'ऑयल'],
+  butter: ['பட்டர்', 'बटर'],
+  milk: ['மில்க்', 'मिल्क'],
+  sugar: ['சுகர்', 'शुगर'],
+  garlic: ['கார்லிக்', 'गार्लिक'],
+  ginger: ['ஜிஞ்சர்', 'जिंजर'],
+  chilli: ['சில்லி', 'चिली'],
+  lemon: ['லெமன்', 'लेमन'],
+  coriander: ['கொரியாண்டர்', 'कोरियंडर'],
+  cashew: ['கேஷ்யூ', 'கேஷு', 'कैश्यू'],
+  mint: ['மின்ட்', 'मिंट'],
+  spinach: ['ஸ்பினாச்', 'स्पिनच'],
+  cauliflower: ['காலிபிளவர்', 'காலிஃப்ளவர்', 'कॉलीफ्लावर'],
+  rice: ['ரைஸ்', 'राइस'],
+  water: ['வாட்டர்', 'वॉटर'],
+  carrot: ['காரட்', 'कैरेट'],
+}
+for (const e of INGREDIENTS) e.aliases.push(...(LOAN[e.key] ?? []))
 // How the app asks about a vague amount, so tomatoes are counted and water is in cups. Default: spoons.
 export type AskIn = 'spoon' | 'count' | 'cup' | 'handful' | 'much'
 const ASK_IN: Record<string, AskIn> = {
@@ -83,7 +108,8 @@ const ASK_IN: Record<string, AskIn> = {
   coriander: 'handful', curryleaf: 'handful', mint: 'handful', spinach: 'handful', peanut: 'handful', raisin: 'handful',
   tamarind: 'much', ginger: 'much', garlic: 'much', chicken: 'much', mutton: 'much', fish: 'much', paneer: 'much', butter: 'much', coconut: 'much',
 }
-export const askIn = (key: string): AskIn => ASK_IN[key] ?? 'spoon'
+// An ingredient we do not know could be counted or measured, so it gets "how much".
+export const askIn = (key: string): AskIn => ASK_IN[key] ?? (key.startsWith('unlisted-') ? 'much' : 'spoon')
 /** Ingredient names in one language's script: a spelling hint for cloud speech. */
 export const vocab = (lang: Lang) => INGREDIENTS.map(e => e[lang])
 // The unit a bare answer ("moonu") takes; none for a count or "how much".
@@ -226,12 +252,21 @@ const NOT_NAMES = new Set([
   'athula', 'adhula', 'அதுல', 'usme', 'isme', 'उसमें', 'इसमें', 'innaiku', 'இன்னைக்கு', 'aaj', 'आज', 'appuram', 'அப்புறம்',
   'phir', 'फिर', 'aur', 'और', 'and', 'then', 'mein', 'में', 'la', 'ku',
   // Common cooking verbs, so "oru spoon podunga" is not an ingredient called podunga.
-  'podu', 'podunga', 'podanum', 'pottu', 'podavum', 'போடுங்க', 'போடணும்', 'போட்டு', 'sethu', 'serthu', 'சேர்த்து', 'vidunga', 'vidanum', 'vittu',
+  'podu', 'podunga', 'podanum', 'pottu', 'podavum', 'போடுங்க', 'போடணும்', 'போட்டு', 'sethu', 'serthu', 'சேர்த்து', 'vidunga', 'vidanum', 'vittu', 'vechu', 'vachu', 'வெச்சு', 'வச்சு', 'வைத்து',
   'daalo', 'dalo', 'daal', 'daalein', 'डालो', 'डालें', 'डाल', 'milao', 'मिलाओ', 'karo', 'करो', 'lo', 'लो', 'pakao', 'पकाओ',
-  'kaat', 'kaato', 'काट', 'काटो', 'narukku', 'narukkunga', 'நறுக்கு', 'நறுக்குங்க',
+  'kaat', 'kaato', 'काट', 'काटो', 'narukku', 'narukkunga', 'நறுக்கு', 'நறுக்குங்க', 'போடு',
+  'narukki', 'நறுக்கி', 'vadhakku', 'vadhakki', 'வதக்கு', 'வதக்கி', 'arachu', 'அரைச்சு', 'oothu', 'oothi', 'ஊத்து', 'ஊத்தி',
+  'kilaru', 'கிளறு', 'kilari', 'கிளறி', 'bhuno', 'भूनो', 'bhun', 'भून', 'pees', 'पीस', 'ubalo', 'उबालो', 'chalao', 'चलाओ',
+  // Elders talk to the asker ("arai spoon, thambi") and link steps ("oru spoon vanthuttu").
+  'thambi', 'தம்பி', 'kanna', 'கண்ணா', 'chellam', 'செல்லம்', 'da', 'டா', 'di', 'டி', 'pa', 'பா',
+  'der', 'देर', 'neram', 'நேரம்',
+  'vanthu', 'vandhu', 'vanthuttu', 'vandhuttu', 'vanditu', 'வந்து', 'வந்துட்டு',
+  'beta', 'बेटा', 'beti', 'बेटी', 'bhai', 'भाई', 'ji', 'जी', 're', 'रे',
 ])
 // "oru paathiram la thanni": the 1 counts the vessel, not the water. Prefixes, so "kadaila" matches.
-const vessel = (w?: string) => !!w && /^(kadai|kadhai|கடாய|कढ़ाई|paathiram|pathiram|பாத்திர|bartan|बर्तन)/.test(w)
+// "pan" is exact, or it would catch "paneer".
+const vessel = (w?: string) => !!w && (w === 'pan' || w === 'பேன்' || w === 'पैन'
+  || /^(kadai|kadhai|கடாய|कढ़ाई|paathiram|pathiram|பாத்திர|bartan|बर्तन|vanali|vaanali|வாணலி|cooker|kukkar|குக்கர்|कुकर|tawa|tava|தவா|तवा|mixie|mixi|மிக்ஸி|मिक्सी|patila|patile|पतील|bhagona|bhagone|भगोन)/.test(w))
 const notName = (w?: string) => !w || num(w) !== undefined || !!UNITS[w] || !!TIME[w] || VAGUE.has(w) || NOT_NAMES.has(w) || FILLER.has(w) || OOPS.has(w) || vessel(w)
 
 // A number answered with a size word ("oru pidi") keeps that size; it is not a spoon.
@@ -250,6 +285,9 @@ const REPEAT = ['repeat', 'again', // திரும்பச்: the joined fo
 const PAUSE = ['stop', 'wait', 'pause', 'ruko', 'ruk jao', 'thehro', 'रुको', 'रुक जाओ', 'ठहरो', 'nillu', 'nillunga', 'நில்லு', 'நில்லுங்க', 'ஸ்டாப்', 'வெயிட்', 'स्टॉप', 'वेट', 'पॉज़', 'पॉज']
 // Checked last, so "thirumba sollunga" stays repeat and "chalo aage" stays next.
 const RESUME = ['continue', 'resume', 'play', 'chalo', 'चलो', 'bolo', 'बोलो', 'sollunga', 'sollu', 'சொல்லுங்க', 'சொல்லு', 'கண்டினியூ', 'ப்ளே', 'कंटिन्यू', 'प्ले']
+const COMMANDS = { pause: PAUSE, resume: RESUME, next: NEXT, back: BACK, repeat: REPEAT }
+/** Whether a line holds a command's word anywhere: a step that says "aduthu" can echo it. */
+export const mentions = (text: string, c: keyof typeof COMMANDS) => hasPhrase(text, COMMANDS[c])
 export const command = (text: string): 'pause' | 'resume' | 'next' | 'back' | 'repeat' | null =>
   hasPhrase(text, PAUSE) ? 'pause' : hasPhrase(text, REPEAT) ? 'repeat' : hasPhrase(text, NEXT) ? 'next' : hasPhrase(text, BACK) ? 'back' : hasPhrase(text, RESUME) ? 'resume' : null
 /** How many stop words a line holds, so cook mode can tell the elder's "ruko" from the asker's. */
@@ -510,6 +548,33 @@ export type Session = {
   unclear: string | null
   // "Is the recipe finished?" was asked; the next line answers it.
   ending: boolean
+  // How many steps the last spoken line became, so "change that" removes the whole line.
+  parts?: number
+}
+
+// One breath can hold the whole recipe. A long line becomes steps at sentence ends and at the words
+// a speaker uses to move on ("appuram", "phir"). Short pieces stay with the step before.
+const MOVE_ON: Record<Lang, string[]> = {
+  ta: ['அப்புறம்', 'அதுக்கப்புறம்', 'அதுக்கு', 'பிறகு', 'அடுத்தது', 'appuram', 'apram', 'aprom', 'adhukkappuram', 'piragu', 'then'],
+  hi: ['फिर', 'उसके', 'इसके', 'phir', 'fir', 'uske', 'iske', 'then'],
+}
+export function splitStep(text: string, lang: Lang): string[] {
+  const words = text.trim().split(/\s+/)
+  if (words.length <= 12) return [text.trim()]
+  const parts: string[][] = [[]]
+  words.forEach((w, i) => {
+    const cur = parts[parts.length - 1]
+    const t = norm(w), next = norm(words[i + 1] ?? '')
+    // "phir se" is "again", "uske" alone is "his", "adhukku" alone is "for that": only "uske baad", "adhukku appuram" move on.
+    const move = MOVE_ON[lang].includes(t) && !(['फिर', 'phir', 'fir'].includes(t) && ['से', 'se'].includes(next))
+      && (!['उसके', 'इसके', 'uske', 'iske'].includes(t) || ['बाद', 'baad'].includes(next))
+      && (t !== 'அதுக்கு' || next.startsWith('அப்புறம்') || next.startsWith('பிறகு'))
+    if (move && cur.length >= 4) parts.push([w])
+    else cur.push(w)
+    if (/[.।]$/.test(w) && !/\d\.$/.test(w) && cur.length >= 4 && i < words.length - 1) parts.push([])
+  })
+  const out = parts.filter(p => p.length).reduce<string[][]>((acc, p) => (acc.length && p.length < 4 ? (acc[acc.length - 1].push(...p), acc) : [...acc, p]), [])
+  return out.map(p => p.join(' '))
 }
 
 export type Reply = { say: string; show: string } | null
@@ -556,6 +621,11 @@ export const COOKS: Record<Lang, Record<string, string>> = {
   hi: { Maa: 'माँ', Papa: 'पापा', Dadi: 'दादी', Dada: 'दादा', Nani: 'नानी', Nana: 'नाना', Didi: 'दीदी', Bhaiya: 'भैया' },
 }
 
+// "Recipe saved" only when a step was said; ingredients alone are not a recipe. Plain thanks has no clip.
+const BYE: Record<Lang, string> = { ta: 'நன்றி!', hi: 'धन्यवाद!' }
+export const thanks = (s: Session): NonNullable<Reply> =>
+  s.steps.length ? { say: PROMPTS[s.lang].thanks, show: 'Saved. Thank you!' } : { say: BYE[s.lang], show: 'Thank you. No steps were heard.' }
+
 export const endAsk = (lang: Lang): Reply => ({ say: PROMPTS[lang].over, show: 'Is the recipe finished? Say yes, or keep talking.' })
 
 export function handle(s: Session, text: string): { session: Session; reply: Reply; done: boolean } {
@@ -564,14 +634,14 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
   // Ending loses nothing said later but cannot be undone, so it is confirmed out loud first.
   const wasEnding = s.ending
   if (s.ending) {
-    if (isCommand(text, YES) || isCommand(text, DONE) || isAlone(text, DONE_ALONE)) return { session: s, reply: { say: p.thanks, show: 'Saved. Thank you!' }, done: true }
+    if (isCommand(text, YES) || isCommand(text, DONE) || isAlone(text, DONE_ALONE)) return { session: s, reply: thanks(s), done: true }
     s = { ...s, ending: false }
     if (isCommand(text, NO)) return { session: s, reply: { say: p.more, show: 'Not finished. Keep talking.' }, done: false }
   }
   // "Aama", "haan ji" on their own are listening noises, not recipe steps.
   if (tokens(text).every(w => FILLER.has(w))) return { session: s, reply: null, done: false }
   // Speech engines often send the same final line twice.
-  if (s.steps.length && norm(s.steps[s.steps.length - 1]) === norm(text)) return { session: s, reply: null, done: false }
+  if (s.steps.length && norm(s.steps.slice(-(s.parts ?? 1)).join(' ')) === norm(text)) return { session: s, reply: null, done: false }
   if (isCommand(text, DONE) || isAlone(text, DONE_ALONE)) return { session: { ...s, ending: true }, reply: endAsk(s.lang), done: false }
 
   // "illa illa, maathu, ...": leading fillers do not hide a change word.
@@ -580,7 +650,8 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
   const fix = CHANGE.map(norm).find(x => t === x || t.startsWith(`${x} `)) ?? (isCommand(text, CHANGE) ? CHANGE.map(norm).find(x => ` ${t} `.includes(` ${x} `)) : undefined)
   if (fix) {
     const last = s.steps.length - 1
-    const undone = last < 0 ? s : { ...s, steps: s.steps.slice(0, -1), ingredients: s.ingredients.filter(i => i.step !== last), pending: null }
+    const keep = Math.max(0, s.steps.length - (s.parts ?? 1))
+    const undone = last < 0 ? s : { ...s, steps: s.steps.slice(0, keep), ingredients: s.ingredients.filter(i => i.step < keep), pending: null, parts: 1 }
     // "galat, tel do chammach": the right amount often comes in the same breath.
     const rest = ` ${t} `.replace(` ${fix} `, ' ').trim()
     if (extract(rest, s.lang, 0, true).length) {
@@ -604,7 +675,7 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
         const f = fixed.find(x => x.key === i.key)
         return f ? { ...i, std: f.std, spoken: f.spoken, vague: false } : i
       })
-      return { session: { ...s, steps: [...s.steps, text.trim()], ingredients, pending: null }, reply: { say: p.got, show: `Changed: ${fixed.map(f => `${f.en}, ${f.std}`).join('; ')}` }, done: false }
+      return { session: { ...s, steps: [...s.steps, text.trim()], ingredients, pending: null, parts: 1 }, reply: { say: p.got, show: `Changed: ${fixed.map(f => `${f.en}, ${f.std}`).join('; ')}` }, done: false }
     }
   }
 
@@ -659,14 +730,18 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
   // Kept as a step so the amount is never lost, even if the answer to "of what?" never comes.
   if (amountOnly && std) {
     const said = words.join(' ')
-    return { session: { ...s, steps: [...s.steps, text.trim()], pending: '?', unclear: said }, reply: { say: p.what(said), show: `"${said}": of what?` }, done: false }
+    return { session: { ...s, steps: [...s.steps, text.trim()], pending: '?', unclear: said, parts: 1 }, reply: { say: p.what(said), show: `"${said}": of what?` }, done: false }
   }
 
   const ingredients = [...s.ingredients]
   // "of what?" went unanswered: the amount stays on the card as a row to check against the voice.
   const lost = s.pending === '?' && s.unclear ? parseAnswer(s.unclear) : null
   if (lost) ingredients.push({ key: `unclear-${last}`, en: 'unclear word: check the voice clip', native: s.unclear!, spoken: s.unclear!, std: lost, vague: false, asked: true, step: last })
-  for (const f of extract(text, s.lang, s.steps.length, true)) {
+  const parts = splitStep(text, s.lang)
+  // Each ingredient belongs to the part that says it, so cook mode shows it on the right step.
+  const partOf = (spoken: string) => Math.max(0, parts.findIndex(pt => ` ${norm(pt)} `.includes(` ${norm(spoken).split(' ')[0]} `)))
+  for (const f0 of extract(text, s.lang, s.steps.length, true)) {
+    const f = { ...f0, step: s.steps.length + partOf(f0.spoken) }
     const at = ingredients.findIndex(i => i.key === f.key)
     if (at < 0) ingredients.push(f)
     else if (f.std && !ingredients[at].std) ingredients[at] = { ...f, asked: ingredients[at].asked }
@@ -683,12 +758,23 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
     // A vague word with no ingredient we know, often a misheard one ("थोड़ा जरा"): ask, never guess.
     const toks = tokens(text)
     const at = toks.findIndex((t, k) => VAGUE.has(t) && !awhile(toks, k) && !(SIZES[t] && num(toks[k - 1]) !== undefined))
-    if (at >= 0 && !fresh.some(f => f.vague)) {
+    // "beetroot konjam" or "konjam beetroot": a word we do not know is still named; only the amount is asked.
+    // Tamil mostly puts the food first, Hindi after, so each looks that way first.
+    const near = s.lang === 'ta' ? [at - 1, at + 1] : [at + 1, at - 1]
+    const k = at >= 0 ? near.find(n => n >= 0 && !notName(toks[n]) && !matchAt(toks, n) && !ingredients.some(i => i.native === toks[n])) : undefined
+    const name = k !== undefined ? toks[k] : undefined
+    if (at >= 0 && !fresh.some(f => f.vague) && name) {
+      const spoken = k! < at ? `${name} ${toks[at]}` : `${toks[at]} ${name}`
+      const row: Ingredient = { key: `unlisted-${name}`, en: 'not in our list: check', native: name!, spoken, std: null, vague: true, asked: true, step: s.steps.length + partOf(spoken) }
+      if (!ingredients.some(i => i.key === row.key)) ingredients.push(row)
+      pending = row.key
+      reply = { say: p.ask(row), show: ASK_EN.much(name!) }
+    } else if (at >= 0 && !fresh.some(f => f.vague)) {
       const orphan = toks[at]
       pending = '?'
       unclear = toks.slice(at, at + 2).join(' ')
       reply = { say: p.what(orphan), show: `"${orphan}": a little of what, and how much?` }
     }
   }
-  return { session: { ...s, steps: [...s.steps, text.trim()], ingredients, pending, unclear }, reply, done: false }
+  return { session: { ...s, steps: [...s.steps, ...parts], ingredients, pending, unclear, parts: parts.length }, reply, done: false }
 }

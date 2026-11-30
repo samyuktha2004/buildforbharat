@@ -101,3 +101,25 @@ test('cook mode: the same short command twice reaches the app both times', () =>
   assert.deepEqual(finals, ['ruko', 'ruko', 'aduthu', 'aduthu'])
   cook.stop()
 })
+
+test('cloud listening: End does not hang when the mic died mid-turn', async () => {
+  // Starts live, then the browser stops it itself (mic track ended); onstop never fires again.
+  class DyingRecorder {
+    static last: DyingRecorder
+    constructor() { DyingRecorder.last = this }
+    state = 'recording'; mimeType = 'audio/webm'
+    ondataavailable: ((e: { data: Blob }) => void) | null = null
+    onstop: (() => void) | null = null
+    start() { this.ondataavailable?.({ data: new Blob(['voice']) }) }
+    stop() {}
+  }
+  class FakeCtx { resume() {} close() {} createAnalyser() { return { fftSize: 0, getFloatTimeDomainData() {} } } createMediaStreamSource() { return { connect() {} } } }
+  Object.assign(globalThis, { MediaRecorder: DyingRecorder, AudioContext: FakeCtx })
+  const { turns } = await import('./speech.ts')
+  const ear = turns({} as MediaStream, { speaking: () => {}, clip: () => {} })
+  ear.start()
+  DyingRecorder.last.state = 'inactive'
+  const settled = await Promise.race([ear.flush().then(() => true), new Promise<false>(r => setTimeout(() => r(false), 500))])
+  assert.ok(settled, 'flush() settled')
+  ear.stop()
+})

@@ -37,8 +37,8 @@ test('an invented amount fails', () => {
 
 test('an amount that was said passes, in words or digits', () => {
   const m = good()
-  const k = src.steps.findIndex(s => /rendu maanga/i.test(s))
-  m[k].t = 'Peel 2 mangoes and cut them small'
+  const k = src.steps.findIndex(s => /oru maanga/i.test(s))
+  m[k].t = 'Peel 1 mango and cut it small'
   assert.ok(checkMethod(m, src, 'en'))
 })
 

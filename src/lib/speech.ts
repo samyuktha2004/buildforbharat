@@ -21,7 +21,10 @@ let playing: HTMLAudioElement | null = null
 export const hasClip = (text: string) => text in CLIPS
 
 // Stops whatever the app is saying, recorded or synthetic.
+// Raised by hush(): a line read sentence by sentence stops between sentences too.
+let talk = 0
 export function hush() {
+  talk++
   playing?.pause()
   playing = null
   if ('speechSynthesis' in window) speechSynthesis.cancel()
@@ -53,10 +56,25 @@ export async function say(text: string, lang: Lang): Promise<void> {
   return synth(text, lang)
 }
 
-function synth(text: string, lang: Lang): Promise<void> {
+// Chrome loads its voice list on the first call. A line spoken before then gets the default English voice.
+if (typeof speechSynthesis !== 'undefined') speechSynthesis.getVoices()
+
+// A short pause after each sentence, so a long step is not read as one run.
+async function synth(text: string, lang: Lang): Promise<void> {
+  const me = talk
+  const sentences = text.split(/(?<=[.।?!])\s+/).filter(s => s.trim())
+  for (const [k, s] of sentences.entries()) {
+    if (me !== talk || !(await sentence(s, lang))) return
+    if (k < sentences.length - 1) await new Promise(r => setTimeout(r, 350))
+  }
+}
+
+// Resolves false when cut off, so the next sentence does not start.
+function sentence(text: string, lang: Lang): Promise<boolean> {
   return new Promise(resolve => {
-    if (!('speechSynthesis' in window)) return resolve()
-    const u = new SpeechSynthesisUtterance(text)
+    if (!('speechSynthesis' in window)) return resolve(false)
+    // A phone with no Tamil or Hindi voice reads the line in English: it skips the script but says "question mark" aloud.
+    const u = new SpeechSynthesisUtterance(text.replace(/[?!…]/g, ' '))
     u.lang = LOCALE[lang]
     // Older listeners follow synthetic speech better a little slower.
     u.rate = 0.9
@@ -64,9 +82,9 @@ function synth(text: string, lang: Lang): Promise<void> {
     if (voice) u.voice = voice
     // Chrome can drop an utterance spoken right after cancel() and never fire onend.
     // Callers await this before saving, so it must settle: cap at a generous speaking time.
-    const cap = setTimeout(() => { console.warn('say: no end event, moving on'); resolve() }, Math.max(3000, text.length * 120))
-    u.onend = () => { clearTimeout(cap); resolve() }
-    u.onerror = () => { clearTimeout(cap); resolve() }
+    const cap = setTimeout(() => { console.warn('say: no end event, moving on'); resolve(true) }, Math.max(3000, text.length * 120))
+    u.onend = () => { clearTimeout(cap); resolve(true) }
+    u.onerror = e => { clearTimeout(cap); resolve(e.error !== 'interrupted' && e.error !== 'canceled') }
     speechSynthesis.cancel()
     speechSynthesis.speak(u)
   })
@@ -248,7 +266,9 @@ export function turns(stream: MediaStream, on: { speaking(v: boolean): void; cli
       const enough = keep && voiceMs >= VAD.minVoiceMs
       const ms = Date.now() - segAt, voice = voiceMs
       r.onstop = () => { if (enough) on.clip(new Blob(got, { type: r.mimeType }), ms, voice); resolve() }
-      r.stop()
+      // A mic that died mid-turn already stopped the recorder; onstop will not fire again, and End would hang.
+      if (r.state === 'inactive') r.onstop(new Event('stop'))
+      else r.stop()
       if (speaking) on.speaking(false)
       speaking = false
     })

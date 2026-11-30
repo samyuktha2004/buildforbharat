@@ -22,22 +22,22 @@ const ing = (s: Session, key: string) => s.ingredients.find(i => i.key === key)
 test('Tamil sample: asks about vague jaggery and salt, then stores the answers', () => {
   const { s, replies, done } = run('ta', SAMPLES.ta.lines)
   assert.equal(done, true)
-  assert.equal(ing(s, 'mango')?.std, '2')
+  assert.equal(ing(s, 'mango')?.std, '1')
   assert.equal(ing(s, 'oil')?.std, '1 spoon')
-  assert.equal(ing(s, 'jaggery')?.std, '3 spoons')
+  assert.equal(ing(s, 'jaggery')?.std, '½ cup')
   assert.equal(ing(s, 'jaggery')?.spoken, 'konjam vellam')
-  assert.equal(ing(s, 'salt')?.std, '½ spoon')
+  assert.equal(ing(s, 'salt')?.std, '1 pinch')
   assert.equal(replies.filter(r => r?.startsWith('Roughly')).length, 2)
-  assert.equal(s.steps.length, 4, 'answers are not steps')
+  assert.equal(s.steps.length, 5, 'answers are not steps')
 })
 
 test('Hindi sample: thoda jeera triggers one follow-up', () => {
   const { s, done } = run('hi', SAMPLES.hi.lines)
   assert.equal(done, true)
   assert.equal(ing(s, 'potato')?.std, '2')
-  assert.equal(ing(s, 'oil')?.std, '2 spoons')
-  assert.equal(ing(s, 'cumin')?.std, '1 spoon')
-  assert.equal(ing(s, 'turmeric')?.std, null)
+  assert.equal(ing(s, 'oil')?.std, '3 spoons')
+  assert.equal(ing(s, 'cumin')?.std, '½ spoon')
+  assert.equal(ing(s, 'turmeric')?.std, '½ spoon')
 })
 
 test('the sample voice, as Gnani heard it, makes the same card as the script', () => {
@@ -432,4 +432,73 @@ test('every fixed spoken line has its recorded clip (re-run sample-voice.mjs --p
     const p = PROMPTS[lang]
     for (const t of [p.got, p.again, p.thanks, p.over, p.more, p.replay, p.micOff, p.allow, ...Object.keys(COOKS[lang]).map(p.hello)]) assert.ok(CLIPS[t], t)
   }
+})
+
+test('ending with no steps said does not claim the recipe was saved', () => {
+  for (const lang of ['ta', 'hi'] as const) {
+    const s = { ...newSession(lang), ending: true }
+    const r = handle(s, lang === 'ta' ? 'ஆமா' : 'हाँ')
+    assert.equal(r.done, true)
+    assert.ok(!/சேமி|सेव/.test(r.reply!.say), r.reply!.say)
+    const withStep = handle({ ...s, steps: ['boil water'] }, lang === 'ta' ? 'ஆமா' : 'हाँ')
+    assert.equal(withStep.reply!.say, PROMPTS[lang].thanks)
+  }
+})
+
+test('a term of address or a linking word beside an amount is not an ingredient', () => {
+  for (const [lang, line] of [
+    ['ta', 'அரை ஸ்பூன் தம்பி'], ['ta', 'ஒரு ஸ்பூன் வந்துட்டு'], ['ta', 'அரை ஸ்பூன் போடு தம்பி'], ['ta', 'half spoon thambi'],
+    ['ta', 'oru spoon kanna'], ['hi', 'aadha chammach beta'], ['hi', 'एक चम्मच बेटा'],
+  ] as const) {
+    const r = handle(newSession(lang), line)
+    assert.deepEqual(r.session.ingredients.map(i => i.native), [], line)
+  }
+  // A real unlisted name still becomes a row to check.
+  assert.deepEqual(handle(newSession('ta'), 'ரெண்டு பட்டை').session.ingredients.map(i => i.native), ['பட்டை'])
+})
+
+test('an English ingredient name written in Tamil or Hindi script is found', () => {
+  const found = (lang: Lang, line: string) => handle(newSession(lang), line).session.ingredients.map(i => i.key)
+  assert.deepEqual(found('ta', 'ரெண்டு கேப்சிகம் நறுக்கு'), ['capsicum'])
+  assert.deepEqual(found('ta', 'ரெண்டு டொமேட்டோ'), ['tomato'])
+  assert.deepEqual(found('ta', 'ரெண்டு ஆனியன் போட்டு'), ['onion'])
+  assert.deepEqual(found('hi', 'दो टोमैटो डालो'), ['tomato'])
+  // பட்டர் is butter; பட்டை stays cinnamon.
+  assert.deepEqual(found('ta', 'ரெண்டு பட்டை'), ['cinnamon'])
+})
+
+test('a recipe said in one breath becomes steps; "change that" removes the whole line', () => {
+  const line = 'ரெண்டு மாங்காய் எடுத்து தோல் சீவி நறுக்கிக்கோ அப்புறம் கடாயில ஒரு ஸ்பூன் எண்ணெய் ஊத்தி கடுகு போட்டு தாளிச்சு அதுக்கப்புறம் மாங்காய் போட்டு தண்ணீர் ஊத்தி வேக வை'
+  const r = handle(newSession('ta'), line)
+  assert.equal(r.session.steps.length, 3, r.session.steps.join(' | '))
+  assert.ok(r.session.steps[1].startsWith('அப்புறம்'))
+  assert.equal(r.session.ingredients.find(i => i.key === 'oil')?.step, 1)
+  assert.equal(r.session.ingredients.find(i => i.key === 'water')?.step, 2)
+  // The same line sent twice is still dropped.
+  assert.equal(handle(r.session, line).session.steps.length, 3)
+  const undone = handle(r.session, 'மாத்து')
+  assert.equal(undone.session.steps.length, 0)
+  assert.equal(undone.session.ingredients.length, 0)
+  // Hindi: "phir se" (again) is not a break; "uske baad" is.
+  const h = handle(newSession('hi'), 'दो आलू उबालो और छील कर काट लो फिर से धो लो उसके बाद कढ़ाई में तेल डालो और जीरा डालो')
+  assert.equal(h.session.steps.length, 2, h.session.steps.join(' | '))
+  assert.ok(h.session.steps[1].startsWith('उसके बाद'))
+  // A short line is never split.
+  assert.equal(handle(newSession('ta'), 'கடுகு போட்டு அப்புறம் உளுந்து போடு').session.steps.length, 1)
+})
+
+test('"a little" before a word we do not know names it and asks how much', () => {
+  const r = handle(newSession('ta'), 'கொஞ்சம் பீட்ரூட் போடு')
+  assert.equal(r.session.pending, 'unlisted-பீட்ரூட்')
+  assert.equal(r.reply!.say, 'கொஞ்சம் பீட்ரூட், எவ்வளவு?')
+  assert.equal(handle(r.session, 'ரெண்டு கப்').session.ingredients[0].std, '2 cups')
+  // No word after it, or a verb: still "a little of what?".
+  assert.equal(handle(newSession('ta'), 'கொஞ்சம் போடு').session.pending, '?')
+})
+
+test('the unknown food can come before "a little" (Tamil order) or after it (Hindi order)', () => {
+  const rows = (lang: Lang, l: string) => handle(newSession(lang), l).session.ingredients.map(i => i.native)
+  assert.deepEqual(rows('ta', 'பீட்ரூட் கொஞ்சம் நறுக்கி போடு'), ['பீட்ரூட்'])
+  assert.deepEqual(rows('hi', 'तोरई थोड़ा डालो'), ['तोरई'])
+  assert.deepEqual(rows('ta', 'கொஞ்சம் நறுக்கி போடு'), [])
 })

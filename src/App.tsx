@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { askIn, command, COOKS, endAsk, pauses, handle, newSession, PROMPTS, timesIn, type Lang, type Session } from './lib/parse.ts'
+import { askIn, command, COOKS, endAsk, mentions, pauses, handle, newSession, PROMPTS, thanks, timesIn, type Lang, type Session } from './lib/parse.ts'
 import { canRecognise, hasClip, hush, joinAudio, listener, recorder, say, turns } from './lib/speech.ts'
 import { webmSeconds } from './lib/webm.ts'
 import { ENGINE_NAME, EngineError, KEYED, getEngine, getKey, setEngine, setKey, transcribe, type EngineId, type Keyed } from './lib/engines.ts'
@@ -517,8 +517,15 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
     const late = !sample && s.current.ending && !!m && m[0] + 0.8 < endAt.current
     const r = handle(late ? { ...s.current, ending: false } : s.current, text)
     if (late) r.session = { ...r.session, ending: true }
-    if (r.session.steps.length > before) marks.current.push(m)
-    else if (r.session.steps.length < before) marks.current.pop()
+    // A long line split into steps shares its clip by text length. ponytail: an estimate; a pause finder in the clip would be exact.
+    const added = r.session.steps.slice(before)
+    const total = added.reduce((n, t) => n + t.length, 0) || 1
+    let from = 0
+    for (const t of added) {
+      marks.current.push(m && [m[0] + (m[1] - m[0]) * from / total, m[0] + (m[1] - m[0]) * (from + t.length) / total])
+      from += t.length
+    }
+    if (r.session.steps.length < before) marks.current.length = r.session.steps.length
     dbg(`heard: "${text}" → reply: ${r.reply?.show ?? 'none'}${r.done ? ' (done)' : ''}`)
     s.current = r.session
     setSession(r.session)
@@ -544,7 +551,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
           if (finished.current || gone.current) return
           // Her line plays while its caption types out. A blocked or missing clip leaves the caption alone, and the card gets no voice.
           const take_ = sampleTake.current
-          const clip = await fetch(`${import.meta.env.BASE_URL}sample/${who.lang}-${k + 1}.mp3`).then(r => (r.ok ? r.blob() : null), () => null)
+          const clip = await fetch(`${import.meta.env.BASE_URL}sample/${who.lang}-${k + 1}.mp3`, { signal: AbortSignal.timeout(8000) }).then(r => (r.ok ? r.blob() : null), () => null)
           let m: [number, number] | null = null
           const voice = new Promise<void>(done => {
             if (!clip) return done()
@@ -717,9 +724,8 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
         }}><Bi n={T.noMore[l]} e={T.noMore.en} /></button>
         <button className="big red" onClick={async () => {
           // Wait for the last turn to be transcribed, but never more than 8 s.
-          await ear.current?.flush()
-          await Promise.race([inflight.current, sleep(8000)])
-          void say(PROMPTS[who.lang].thanks, who.lang)
+          await Promise.race([Promise.resolve(ear.current?.flush()).then(() => inflight.current), sleep(8000)])
+          void say(thanks(s.current).say, who.lang)
           void finish()
         }}><Bi n={T.yesEnd[l]} e={T.yesEnd.en} /></button>
       </> : <>
@@ -731,14 +737,16 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
   )
 }
 
-async function shareText(c: Card, reading?: Reading) {
+// The link carries the whole card and the PNG shows it, so a share is one line. Copy wants the recipe itself.
+async function shareText(c: Card, reading?: Reading, full = false) {
   const home = `${location.origin}${location.pathname}`
   // Older phones cannot pack the card into a link. The recipe still goes as text.
   const link = await encodeCard(c).then(
-    code => `\n\nOpen it in your recipe box: ${home}#card=${code}`,
+    code => `${home}#card=${code}`,
     e => { dbg(`card link left out: ${(e as Error).message}`); return '' },
   )
-  return `${plainText(c, reading)}${link}\n\nAsk your own family: ${home}`
+  if (link && !full) return `${title(c.dish)}: ${c.to}'s recipe${c.from ? ` for ${c.from}` : ''}. Tap to open it:\n${link}`
+  return `${plainText(c, reading)}${link && `\n\nOpen it in your recipe box: ${link}`}\n\nAsk your own family: ${home}`
 }
 
 function plainText(c: Card, reading?: Reading) {
@@ -818,7 +826,8 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
     if (!edit) return
     const c: Card = {
       ...edit,
-      ingredients: edit.ingredients.map(i => ({ ...i, native: i.native.trim() || i.spoken, en: i.en.trim(), std: i.std?.trim() || null })),
+      // An added row left empty is dropped; one typed only in English shows that name.
+      ingredients: edit.ingredients.map(i => ({ ...i, native: i.native.trim() || i.spoken || i.en.trim(), en: i.en.trim(), std: i.std?.trim() || null })).filter(i => i.native),
       steps: edit.steps.map((t, n) => t.trim() || card.steps[n]),
       // Tidied readings were made from the old words.
       method: undefined,
@@ -897,13 +906,15 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
           <ul className="ing editing">
             {edit.ingredients.map((i, n) => (
               <li key={i.key}>
-                <input lang={card.lang} aria-label={`Name in ${LANG_NAME[card.lang]}`} value={i.native} onChange={e => setIng(n, { native: e.target.value })} />
-                <input aria-label="Name in English" value={i.en} onChange={e => setIng(n, { en: e.target.value })} />
+                <input lang={card.lang} aria-label={`Name in ${LANG_NAME[card.lang]}`} value={i.native} onChange={e => setIng(n, { native: e.target.value })} placeholder={`Name in ${LANG_NAME[card.lang]}`} autoFocus={i.key.startsWith('added-') && !i.native && !i.en} />
+                <input aria-label="Name in English" placeholder="Name in English" value={i.en} onChange={e => setIng(n, { en: e.target.value })} />
                 <input aria-label={`Amount of ${i.en}`} placeholder="amount not said" value={i.std ?? ''} onChange={e => setIng(n, { std: e.target.value })} />
-                <button type="button" className="demo-alt" onClick={() => setEdit({ ...edit, ingredients: edit.ingredients.filter((_, k) => k !== n) })}>Remove {i.en || i.native}</button>
+                <button type="button" className="demo-alt" onClick={() => setEdit({ ...edit, ingredients: edit.ingredients.filter((_, k) => k !== n) })}>Remove {i.en || i.native || 'this row'}</button>
               </li>
             ))}
           </ul>
+          {/* Step -1: an added ingredient belongs to no spoken step, so cook mode shows it on none. */}
+          <button type="button" className="big ghost" onClick={() => setEdit({ ...edit, ingredients: [...edit.ingredients, { key: `added-${Date.now()}`, en: '', native: '', spoken: '', std: null, vague: false, asked: true, step: -1 }] })}>+ Add an ingredient</button>
           <h2>Method, in {card.to}'s words</h2>
           <ol className="steps editing">
             {edit.steps.map((t, n) => (
@@ -958,7 +969,7 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
         {!elder && card.steps.length > 0 && <button className="big saffron" onClick={onCook}><Bi n={T.cook[card.lang]} e={T.cook.en} /></button>}
         {/* One fill per view: the asker's job here is to cook; the elder's is to send. */}
         <button className={elder || !card.steps.length ? 'big green' : 'big ghost'} onClick={share}>{elder && card.from ? (sent ? <Bi n={T.sent[card.lang](card.from)} e={T.sent.en(card.from)} /> : <Bi n={T.send[card.lang](card.from)} e={T.send.en(card.from)} />) : 'Share on WhatsApp'}</button>
-        {!elder && <button className="big ghost" onClick={() => shareText(card, shown ? reading : undefined).then(t => navigator.clipboard.writeText(t)).then(() => setNote('Copied'), () => setNote('Copy failed. Use Share.'))}>{note ?? 'Copy text'}</button>}
+        {!elder && <button className="big ghost" onClick={() => shareText(card, shown ? reading : undefined, true).then(t => navigator.clipboard.writeText(t)).then(() => setNote('Copied'), () => setNote('Copy failed. Use Share.'))}>{note ?? 'Copy text'}</button>}
         {!elder && <button className="big ghost" onClick={onAgain}>Record another</button>}
         {/* A hard delete with no undo, so it asks first. */}
         {!elder && saved && <button className="demo-alt" onClick={() => {
@@ -993,7 +1004,7 @@ function Cook({ card, onExit }: { card: Card; onExit: () => void }) {
   const node = useRef<AudioBufferSourceNode | null>(null)
   const voice = useRef<Promise<AudioBuffer | null>>(Promise.resolve(null))
 
-  const stop = () => { try { node.current?.stop() } catch { /* already stopped */ } node.current = null; speechSynthesis.cancel() }
+  const stop = () => { try { node.current?.stop() } catch { /* already stopped */ } node.current = null; hush() }
 
   const playingRef = useRef<'voice' | 'read' | null>(null)
   // Where a stopped clip was cut, in seconds into the step, so "chalo" carries on instead of looping the step.
@@ -1023,11 +1034,14 @@ function Cook({ card, onExit }: { card: Card; onExit: () => void }) {
     if (s && s.k === k && performance.now() - s.t < 4000) echoAt.current.set(k, [...(echoAt.current.get(k) ?? []), s.pos])
     lastVoiceStop.current = null
     const buf = await voice.current
+    // A Pause or a newer step during the decode must not start this clip under it.
+    if (me !== run.current) return
     const m = card.marks?.[k]
     if (buf && m && ctx.current) {
       playingRef.current = 'voice'
       setPlaying('voice')
       await ctx.current.resume()
+      if (me !== run.current) return
       const src = ctx.current.createBufferSource()
       src.buffer = buf
       src.connect(ctx.current.destination)
@@ -1067,6 +1081,11 @@ function Cook({ card, onExit }: { card: Card; onExit: () => void }) {
       final: t => {
         const c = command(t)
         if (playingRef.current) {
+          // Next, back and repeat act mid-step too, unless this step's own words hold that command and could be its echo.
+          if ((c === 'next' || c === 'back' || c === 'repeat') && !mentions(card.steps[iRef.current], c)) {
+            go(c === 'next' ? iRef.current + 1 : c === 'back' ? iRef.current - 1 : iRef.current)
+            return
+          }
           // Her clip can say "ruko" itself ("ruko, brown hone do"), and the mic hears it. Stop once this clip
           // has heard more stop words than her own words for the step hold.
           const pos = clipPos()
