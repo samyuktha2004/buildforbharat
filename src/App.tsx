@@ -36,7 +36,7 @@ const T = {
   micOff: { ta: 'மைக் அனுமதி இல்லை. கீழே எழுதலாம்.', hi: 'माइक बंद है। नीचे लिख सकते हैं।', en: 'Microphone is off. Type below' },
   cook: { ta: 'படிப்படியா சமைக்கலாம்', hi: 'स्टेप बाय स्टेप बनाइए', en: 'Cook step by step' },
   next: { ta: 'அடுத்து', hi: 'आगे', en: 'Next' },
-  back: { ta: 'முன்னாடி', hi: 'पीछे', en: 'Back' },
+  back: { ta: 'பின்னாடி', hi: 'पीछे', en: 'Back' },
   repeat: { ta: 'திரும்ப', hi: 'फिर से', en: 'Repeat' },
   pause: { ta: 'நில்லுங்க', hi: 'रुको', en: 'Stop' },
   resume: { ta: 'சொல்லுங்க', hi: 'चलो', en: 'Carry on' },
@@ -45,6 +45,15 @@ const T = {
   saved: { ta: (n: number) => `${n} படி சேமிச்சு வெச்சிருக்கேன்`, hi: (n: number) => `${n} स्टेप सेव हैं`, en: (n: number) => `${n} steps saved. Answer to carry on` },
   restart: { ta: 'முதல்ல இருந்து', hi: 'शुरू से', en: 'Start again' },
   restartAsk: { ta: 'சேமிச்ச படிகள் அழிஞ்சிடும். சரியா?', hi: 'सेव स्टेप मिट जाएँगे। ठीक है?', en: 'The saved steps will be deleted. OK?' },
+  // Cook mode hints. Quoted words must stay in the command lists in parse.ts.
+  voiceOf: { ta: (w: string) => `▶ ${w} குரல்`, hi: (w: string) => `▶ ${w} की आवाज़`, en: (w: string) => `▶ ${w}'s voice` },
+  reading: { ta: '▶ படிச்சுக் காட்டுறேன்', hi: '▶ पढ़कर सुना रहे हैं', en: '▶ Reading aloud' },
+  sayStop: { ta: 'நிறுத்த "நில்லுங்க"னு சொல்லுங்க', hi: 'रोकने के लिए "रुको" बोलिए', en: 'Say "nillunga" to stop', enHi: 'Say "ruko" to stop' },
+  stopped: { ta: 'நிறுத்தியாச்சு.', hi: 'रुक गया।', en: 'Stopped.' },
+  sayGo: { ta: 'தொடர "சொல்லுங்க"னு சொல்லுங்க. மறுபடியும் கேட்க "திரும்பச் சொல்லுங்க"னு சொல்லுங்க.', hi: 'जारी रखने के लिए "चलो", दोबारा सुनने के लिए "फिर से" बोलिए', en: 'Say "sollunga" to carry on, or "thirumba sollunga" to repeat', enHi: 'Say "chalo" to carry on, or "phir se" to repeat' },
+  tapGo: { ta: 'தொடர பட்டனைத் தட்டுங்க', hi: 'जारी रखने के लिए बटन दबाइए', en: 'Tap to carry on' },
+  sayNav: { ta: '"அடுத்து", "பின்னாடி", "திரும்பச் சொல்லுங்க"னு சொல்லுங்க', hi: '"आगे", "पीछे" या "फिर से" बोलिए', en: 'Say next, back or repeat' },
+  deafNote: { ta: 'குரல் கட்டளைகள் இப்போ வேலை செய்யாது. பட்டன்களைப் பயன்படுத்துங்க.', hi: 'आवाज़ वाले कमांड काम नहीं कर रहे। बटन दबाइए।', en: 'Voice commands are not working. Use the buttons.' },
   replay: { ta: 'கடைசியா சொன்னது…', hi: 'आपने आखिर में बताया था…', en: 'Your last steps…' },
 }
 const Bi = ({ n, e }: { n: string; e: string }) => <>{n}<small className="en-line">{e}</small></>
@@ -65,7 +74,7 @@ const title = (s: string) => s.replace(/\b\w/g, c => c.toUpperCase())
 
 export default function App() {
   const [screen, setScreenRaw] = useState<Screen>(fromUrl ? 'ring' : 'home')
-  const [who, setWho] = useState<Who>(fromUrl ?? { from: '', to: 'Amma', dish: '', lang: 'ta' })
+  const [who, setWho] = useState<Who>(fromUrl ?? { from: '', to: '', dish: '', lang: 'ta' })
   const [card, setCard] = useState<Card | null>(null)
   const [saved, setSaved] = useState(true)
   const [sample, setSample] = useState(false)
@@ -165,18 +174,18 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
 
   return (
     <section className="home">
-      <Settings />
+      <Settings lang={who.lang} />
       <h1 className="brand">Pakwaani</h1>
       <p className="lede">Ask Amma, Appa, Paati, Thatha or your cook for a recipe. They just talk. You get a recipe card in their voice.</p>
       <div className="demo-row">
-        <button className="big saffron" onClick={() => onDemo('ta')}><Bi n="Try a 30-second demo call" e="in தமிழ் Tamil" /></button>
+        <button className="big saffron" onClick={() => onDemo('ta')}><Bi n="Try a demo call" e="in தமிழ் Tamil" /></button>
         <button className="demo-alt" onClick={() => onDemo('hi')}>or in हिंदी Hindi</button>
       </div>
       <div className="postcard">
         <span className="post-stamp" aria-hidden lang={who.lang}>{who.lang === 'ta' ? 'த' : 'हि'}</span>
         <h2 className="form-head">Ask someone in your family</h2>
         <label>Your name<input value={who.from} onChange={e => setWho({ ...who, from: e.target.value })} placeholder="e.g. Priya" /></label>
-        <label>Who knows the recipe<input value={who.to} onChange={e => setWho({ ...who, to: e.target.value })} placeholder="e.g. Amma" list="cooks" ref={toRef} required /></label>
+        <label>Who knows the recipe<input value={who.to} onChange={e => setWho({ ...who, to: e.target.value })} placeholder="e.g. Appa, Paati, Amma" list="cooks" ref={toRef} required /></label>
         <datalist id="cooks">{['Amma', 'Appa', 'Paati', 'Thatha', 'Maa', 'Papa', 'Dadi', 'Nani'].map(n => <option key={n} value={n} />)}</datalist>
         <label>Which dish<input value={who.dish} onChange={e => setWho({ ...who, dish: e.target.value })} placeholder="e.g. rasam" ref={dishRef} required /></label>
         <LangPills lang={who.lang} set={lang => setWho({ ...who, lang })} />
@@ -196,7 +205,12 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
 
 const KEY_HINT: Record<Keyed, string> = { sarvam: 'Free ₹100 credit at dashboard.sarvam.ai', gnani: 'Free credits at app.gnani.ai', wispr: 'Needs Wispr API access' }
 
-function Settings() {
+// Every iPhone/iPad browser runs Safari's engine. iPadOS reports as a Mac, so touch tells it apart.
+const ua = navigator.userAgent
+const SAFARI_ENGINE = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+  || (/Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/.test(ua))
+
+function Settings({ lang }: { lang: Lang }) {
   const [open, setOpen] = useState(false)
   const [engine, setEng] = useState<EngineId>(getEngine())
   const [keys, setKeys] = useState(() => Object.fromEntries(KEYED.map(e => [e, getKey(e)])) as Record<Keyed, string>)
@@ -209,6 +223,10 @@ function Settings() {
   return (
     <>
       <button className="gear" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Close settings' : `Listening: ${ENGINE_NAME[engine]}`}</button>
+      {/* The accuracy caveat waits for Settings, so a first visit does not open on a warning. */}
+      {engine === 'browser' && (open || (lang === 'ta' && SAFARI_ENGINE)) && <p className="key-note">
+        {open && 'No key: free browser listening, less accurate. Add a key for sample quality.'}
+        {lang === 'ta' && SAFARI_ENGINE && <b> No Tamil without a key on this browser.</b>}</p>}
       {open && (
         <div className="settings">
           <p className="settings-note">Browser listening is free and needs no key. A key gives more accurate Tamil and Hindi. Each spoken turn is then sent to that service. Keys stay in this browser only.</p>
@@ -730,12 +748,22 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
 
 // One step at a time. Plays that step in the elder's own voice when the card has the
 // recording and marks (the phone that recorded it); otherwise reads the step aloud.
+// Cook mode reopens at the step the reader left, so a 3-hour bake does not send them back to step 1.
+// 12 hours covers soaking overnight; after that, or on the last step, it is a new cook.
+const cookKey = (id: string) => `vv.cook.${id}`
+const cookStart = (id: string, n: number) => {
+  const [k, at] = (localStorage.getItem(cookKey(id)) ?? '').split(':').map(Number)
+  return Number.isInteger(k) && k > 0 && k < n - 1 && Date.now() - at < 12 * 3600_000 ? k : 0
+}
+
 function Cook({ card, onExit }: { card: Card; onExit: () => void }) {
   const l = card.lang
   const n = card.steps.length
-  const [i, setI] = useState(0)
+  const [i, setI] = useState(() => cookStart(card.id, n))
   const [playing, setPlaying] = useState<'voice' | 'read' | null>(null)
-  const iRef = useRef(0)
+  // Listening ended on an error: the hints must stop offering voice commands.
+  const [deaf, setDeaf] = useState(false)
+  const iRef = useRef(i)
   const run = useRef(0)
   const ear = useRef<Ear | null>(null)
   const ctx = useRef<AudioContext | null>(null)
@@ -800,6 +828,7 @@ function Cook({ card, onExit }: { card: Card; onExit: () => void }) {
     const c = Math.max(0, Math.min(n - 1, k))
     iRef.current = c
     setI(c)
+    try { localStorage.setItem(cookKey(card.id), `${c}:${Date.now()}`) } catch { /* storage full: start at step 1 next time */ }
     void play(c)
   }
 
@@ -826,30 +855,43 @@ function Cook({ card, onExit }: { card: Card; onExit: () => void }) {
         if (c === 'resume') carryOn()
         else if (c && c !== 'pause') go(c === 'next' ? iRef.current + 1 : c === 'back' ? iRef.current - 1 : iRef.current)
       },
-      error: code => dbg(`cook speech: ${code}`),
+      error: code => { dbg(`cook speech: ${code}`); setDeaf(true) },
     }, { repeats: true })
     ear.current?.start()
     let lock: WakeLockSentinel | null = null
-    navigator.wakeLock?.request('screen').then(w => { lock = w }).catch(() => {})
-    void play(0)
+    const want = () => navigator.wakeLock?.request('screen').then(w => { lock = w }).catch(() => {})
+    void want()
+    // The browser drops the screen lock when the page hides (a visit to the timer app): ask again on return,
+    // and give listening that an error stopped one more try.
+    const seen = () => { if (!document.hidden) { void want(); setDeaf(false); ear.current?.start() } }
+    document.addEventListener('visibilitychange', seen)
+    void play(iRef.current)
     const ac = ctx.current
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-    return () => { run.current++; ear.current?.stop(); stop(); void ac?.close(); void lock?.release() }
+    return () => { document.removeEventListener('visibilitychange', seen); run.current++; ear.current?.stop(); stop(); void ac?.close(); void lock?.release() }
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const here = card.ingredients.filter(x => x.step === i)
+  const hears = canRecognise && !deaf
+  // Tanglish or English from the card's picker, for a reader who speaks the language but cannot read its script.
+  // A tidied step can cover several spoken steps, so the same line can show on two steps in a row.
+  const picked = localStorage.getItem(READING_KEY) as Reading | null
+  const tidied = picked && picked !== 'native' ? card.method?.[picked]?.filter(s => s.from.includes(i)).map(s => s.t).join(' ') : ''
+  // The English line names the word this card's language listens for.
+  const en = (t: { en: string; enHi?: string }) => (l === 'hi' && t.enHi) || t.en
   return (
     <section className="cook">
       <header className="call-top">
         <span className="who">{title(card.dish)} · {i + 1} / {n}</span>
         <button className="cook-close" onClick={onExit}>Close</button>
       </header>
-      <p className="cook-step" lang={l}>{card.steps[i]}<Times said={[card.steps[i]]} /></p>
+      <p className="cook-step" lang={l}>{card.steps[i]}{tidied && <small className="en-line" lang="en">{tidied}</small>}<Times said={[card.steps[i]]} /></p>
       {here.length > 0 && <ul className="chips">{here.map(x => <li key={x.key}>{x.native} <b>{x.std ?? ''}</b></li>)}</ul>}
-      <p className="hint">{playing ? `${playing === 'voice' ? `▶ ${card.to}'s voice` : '▶ Reading aloud'}${canRecognise ? '. Say "ruko" to stop' : ''}`
-        : stoppedAt !== null ? `Stopped. ${canRecognise ? `Say "${l === 'ta' ? 'sollunga' : 'chalo'}" to carry on, or "repeat"` : 'Tap to carry on'}`
-        : canRecognise ? 'Say next, back or repeat' : ''}</p>
+      <p className="hint">{playing ? <Bi n={`${playing === 'voice' ? T.voiceOf[l](card.to) : T.reading[l]}${hears ? ` · ${T.sayStop[l]}` : ''}`}
+          e={`${playing === 'voice' ? T.voiceOf.en(card.to) : T.reading.en}${hears ? `. ${en(T.sayStop)}` : ''}`} />
+        : stoppedAt !== null ? <Bi n={`${T.stopped[l]} ${hears ? T.sayGo[l] : T.tapGo[l]}`} e={`${T.stopped.en} ${hears ? en(T.sayGo) : T.tapGo.en}`} />
+        : hears ? <Bi n={T.sayNav[l]} e={T.sayNav.en} /> : deaf ? <Bi n={T.deafNote[l]} e={T.deafNote.en} /> : ''}</p>
       <div className="cook-nav">
         <button className="big ghost" disabled={i === 0} onClick={() => go(i - 1)}><Bi n={T.back[l]} e={T.back.en} /></button>
         {playing

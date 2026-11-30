@@ -142,13 +142,27 @@ const ranges = (toks: string[]) =>
 
 const UNITS: Record<string, string> = {
   spoon: 'spoon', spoons: 'spoon', tsp: 'tsp', tbsp: 'tbsp', teaspoon: 'tsp', tablespoon: 'tbsp',
-  chammach: 'spoon', chamach: 'spoon', 'चम्मच': 'spoon', 'ஸ்பூன்': 'spoon', spoonu: 'spoon', karandi: 'spoon', 'கரண்டி': 'spoon',
+  chammach: 'spoon', chamach: 'spoon', 'चम्मच': 'spoon', 'ஸ்பூன்': 'spoon', spoonu: 'spoon',
+  // In cooking a karandi is a ladle (dosa batter); a spoon is ஸ்பூன். The compounds are the written spoon words.
+  karandi: 'ladle', 'கரண்டி': 'ladle', 'தேக்கரண்டி': 'tsp', 'மேசைக்கரண்டி': 'tbsp',
   cup: 'cup', cups: 'cup', 'कप': 'cup', 'கப்': 'cup', glass: 'glass', tumbler: 'glass', 'டம்ளர்': 'glass', 'गिलास': 'glass',
   kg: 'kg', kilo: 'kg', 'கிலோ': 'kg', 'किलो': 'kg', gram: 'g', grams: 'g', 'கிராம்': 'g', 'ग्राम': 'g',
   litre: 'litre', liter: 'litre', 'லிட்டர்': 'litre', 'लीटर': 'litre', whistle: 'whistle', whistles: 'whistle',
   katori: 'bowl', 'कटोरी': 'bowl', bowl: 'bowl', kinnam: 'bowl', 'கிண்ணம்': 'bowl',
   pyala: 'cup', pyali: 'cup', 'प्याला': 'cup', 'प्याली': 'cup',
   inch: 'inch', 'इंच': 'inch', 'இஞ்ச்': 'inch',
+  // Typed short forms (WhatsApp, Flow text).
+  gm: 'g', gms: 'g', g: 'g', kgs: 'kg', ltr: 'litre', ltrs: 'litre',
+  dumbler: 'glass', tamlar: 'glass', gilas: 'glass', glasses: 'glass', lota: 'lota', 'लोटा': 'lota',
+  // Old rice measures stay as she said them: converting would guess.
+  padi: 'padi', 'படி': 'padi', aazhakku: 'aazhakku', azhakku: 'aazhakku', 'ஆழாக்கு': 'aazhakku', ulakku: 'ulakku', uzhakku: 'ulakku', 'உழக்கு': 'ulakku',
+  // Only right after a number, so "kattu" (tie), "kothu" (minced) and "sottu" (drip) are safe elsewhere.
+  kattu: 'bunch', 'கட்டு': 'bunch', gaddi: 'bunch', 'गड्डी': 'bunch', kothu: 'sprig', 'கொத்து': 'sprig',
+  sottu: 'drop', 'சொட்டு': 'drop', boond: 'drop', 'बूंद': 'drop', 'बूँद': 'drop',
+  packet: 'packet', packets: 'packet', paakettu: 'packet', pakket: 'packet', 'பாக்கெட்': 'packet', 'पैकेट': 'packet',
+  ml: 'ml', millilitre: 'ml', milliliter: 'ml', 'மில்லி': 'ml', 'मिली': 'ml', 'मिलीलीटर': 'ml',
+  // Jaggery comes in lumps and blocks: "oru katti vellam", "ek dali gud". Only right after a number, so "aachu" (done) is safe elsewhere.
+  katti: 'piece', 'கட்டி': 'piece', achu: 'piece', 'அச்சு': 'piece', dali: 'piece', 'डली': 'piece', urundai: 'ball', 'உருண்டை': 'ball',
   // Garlic cloves: "chaar kali lehsun", "naalu pal poondu".
   kali: 'clove', 'कली': 'clove', 'कलियां': 'clove', pal: 'clove', 'பல்': 'clove', 'பல்லு': 'clove',
   piece: 'piece', pieces: 'piece', tukda: 'piece', tukde: 'piece', 'टुकड़ा': 'piece', 'टुकड़े': 'piece', thundu: 'piece', 'துண்டு': 'piece',
@@ -162,7 +176,8 @@ function unitAt(toks: string[], k: number): { unit: string; len: number } | null
   if (u) return { unit: u, len: 1 }
   const v = UNITS[toks[k + 1]]
   if (!v || !(BIG.has(toks[k]) || SMALL.has(toks[k]))) return null
-  return { unit: v === 'spoon' ? (BIG.has(toks[k]) ? 'tbsp' : 'tsp') : v, len: 2 }
+  // Big or small spoons have names (tbsp, tsp); any other unit keeps the size word: "chinna karandi" is a small ladle.
+  return { unit: v === 'spoon' ? (BIG.has(toks[k]) ? 'tbsp' : 'tsp') : `${BIG.has(toks[k]) ? 'big' : 'small'} ${v}`, len: 2 }
 }
 
 // Approximate amounts the app asks about: the heart of "ask, never guess".
@@ -212,7 +227,8 @@ const SIZES: Record<string, string> = {
 // Cook mode commands. Tamil-script forms too, because ta-IN speech writes English words in Tamil script.
 const NEXT = ['next', 'aduthu', 'adutha', 'அடுத்து', 'அடுத்தது', 'நெக்ஸ்ட்', 'aage', 'agla', 'आगे', 'अगला', 'नेक्स्ट']
 const BACK = ['back', 'previous', 'munnadi', 'முன்னாடி', 'பின்னாடி', 'பேக்', 'peeche', 'pichla', 'पीछे', 'पिछला', 'बैक']
-const REPEAT = ['repeat', 'again', 'thirumba', 'திரும்ப', 'ரிப்பீட்', 'phir se', 'dobara', 'फिर से', 'दोबारा', 'रिपीट']
+const REPEAT = ['repeat', 'again', // திரும்பச்: the joined form of "திரும்ப சொல்லுங்க", else its சொல்லுங்க reads as carry on.
+  'thirumba', 'திரும்ப', 'திரும்பச்', 'ரிப்பீட்', 'phir se', 'dobara', 'फिर से', 'दोबारा', 'रिपीट']
 const PAUSE = ['stop', 'wait', 'pause', 'ruko', 'ruk jao', 'रुको', 'रुक जाओ', 'ठहरो', 'nillu', 'nillunga', 'நில்லு', 'நில்லுங்க', 'ஸ்டாப்', 'स्टॉप']
 // Checked last, so "thirumba sollunga" stays repeat and "chalo aage" stays next.
 const RESUME = ['continue', 'resume', 'play', 'chalo', 'चलो', 'bolo', 'बोलो', 'sollunga', 'sollu', 'சொல்லுங்க', 'சொல்லு', 'கண்டினியூ', 'कंटिन्यू']
@@ -369,7 +385,7 @@ export function formatQty(n: number, unit?: string) {
   const part = ({ 0.25: '¼', 0.5: '½', 0.75: '¾' } as Record<number, string>)[n - whole]
   const shown = part ? `${whole || ''}${part}` : String(n)
   if (!unit) return shown
-  return `${shown} ${unit}${n > 1 && !['g', 'kg', 'tsp', 'tbsp'].includes(unit) ? (/(ch|ss)$/.test(unit) ? 'es' : 's') : ''}`
+  return `${shown} ${unit}${n > 1 && !['g', 'kg', 'ml', 'tsp', 'tbsp', 'padi', 'aazhakku', 'ulakku', 'lota'].includes(unit) ? (/(ch|ss)$/.test(unit) ? 'es' : 's') : ''}`
 }
 
 export type Ingredient = {

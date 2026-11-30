@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { command, extract, pauses, handle, newSession, PROMPTS, timesIn, type Session } from './parse.ts'
+import { command, extract, pauses, handle, newSession, PROMPTS, timesIn, type Lang, type Session } from './parse.ts'
 import { SAMPLES } from './samples.ts'
 
 const run = (lang: 'ta' | 'hi', lines: string[]) => {
@@ -337,4 +337,36 @@ test('Tamil script drops the final ் before an ending: கடாயில is t
   assert.deepEqual(s.ingredients.map(i => [i.key, i.std]), [['oil', '2 spoons'], ['mustard', null], ['jaggery', null]])
   assert.deepEqual(extract('எண்ணெயில கடுகு', 'ta', 0).map(i => i.key), ['oil', 'mustard'])
   assert.deepEqual(extract('மிளகாய் மிளகு', 'ta', 0).map(i => i.key), ['chilli', 'pepper'], 'chilli and pepper stay apart')
+})
+
+test('Tamil cook hints: the words they tell the reader to say do what they say', () => {
+  assert.equal(command('திரும்பச் சொல்லுங்க'), 'repeat')
+  assert.equal(command('திரும்ப சொல்லுங்க'), 'repeat')
+  assert.equal(command('சொல்லுங்க'), 'resume')
+  assert.equal(command('பின்னாடி'), 'back')
+  assert.equal(command('நில்லுங்க'), 'pause')
+})
+
+test('ml and lumps of jaggery keep their unit, never spoons or cups', () => {
+  const std = (lines: string[], key: string) => run('ta', lines).s.ingredients.find(i => i.key === key)?.std
+  assert.equal(std(['konjam thanni oothunga', '200 ml'], 'water'), '200 ml')
+  assert.equal(std(['200 ml paal oothunga'], 'milk'), '200 ml')
+  assert.equal(std(['konjam vellam podunga', 'oru katti'], 'jaggery'), '1 piece')
+  assert.equal(std(['oru katti vellam podunga'], 'jaggery'), '1 piece')
+  assert.equal(std(['konjam vellam podunga', 'rendu urundai'], 'jaggery'), '2 balls')
+  assert.equal(run('hi', ['thoda gud daalo', 'ek dali']).s.ingredients.find(i => i.key === 'jaggery')?.std, '1 piece')
+})
+
+test('everyday measures keep their unit (old rice measures, bunch, sprig, drops, packet, typed short forms)', () => {
+  const cases: [Lang, string, string, string][] = [
+    ['ta', 'oru padi arisi', 'rice', '1 padi'], ['ta', 'rendu aazhakku arisi', 'rice', '2 aazhakku'], ['ta', 'oru ulakku arisi', 'rice', '1 ulakku'],
+    ['ta', 'oru kattu keerai', 'spinach', '1 bunch'], ['hi', 'do gaddi dhaniya', 'coriander', '2 bunches'], ['ta', 'oru kothu karuveppilai', 'curryleaf', '1 sprig'],
+    ['ta', 'rendu sottu ennai', 'oil', '2 drops'], ['hi', 'char boond tel', 'oil', '4 drops'], ['ta', 'oru packet paal', 'milk', '1 packet'],
+    ['ta', 'oru paakettu sambar podi', 'sambarpowder', '1 packet'], ['ta', 'rendu dumbler thanni', 'water', '2 glasses'], ['hi', 'do gilas paani', 'water', '2 glasses'],
+    ['hi', 'ek lota paani', 'water', '1 lota'], ['ta', '200 gm paneer', 'paneer', '200 g'], ['ta', '200 gms paneer', 'paneer', '200 g'],
+    ['ta', '2 kgs arisi', 'rice', '2 kg'], ['ta', '1 ltr paal', 'milk', '1 litre'], ['ta', 'oru karandi maavu', 'flour', '1 ladle'],
+    // சின்ன கரண்டி: the small ladle for ghee, oil or rasam. The size word stays on the card.
+    ['ta', 'oru chinna karandi nei', 'ghee', '1 small ladle'], ['ta', 'rendu periya karandi thanni', 'water', '2 big ladles'],
+  ]
+  for (const [lang, line, key, want] of cases) assert.equal(run(lang, [line]).s.ingredients.find(i => i.key === key)?.std, want, line)
 })

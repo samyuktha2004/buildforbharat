@@ -35,6 +35,7 @@ Each piece and the mark it borrows:
 | Reading pills | Paper pills on the card, like the postcard's language pills: the reader picks the script they read |
 | Timing note | Red pen in the margin beside a step: "3 whistles", "10 mins", read from her words, so the timing shows even when a step reads wrong. Brighter red (`--postal-lit`) on the cook screen |
 | In her words | A fold-out under tidied steps, ▸ when closed and ▾ when open: her own lines stay one tap away |
+| App mark | A paper plate from above on the counter, with five `--postmark` voice bars on it: her voice served as food. Files: `public/favicon.svg`, `public/apple-touch-icon.png` (no corner radius: iOS adds it). Bars stay blue: saffron on paper is about 1.9:1 and vanishes at 16px. A steaming bowl read clearest but said only "food" |
 
 ## Colour roles
 

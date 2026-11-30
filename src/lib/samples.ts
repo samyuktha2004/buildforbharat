@@ -3,8 +3,8 @@ import type { Lang } from './parse.ts'
 // Scripted sessions for judges with no mic. Each line is one spoken turn.
 export const SAMPLES: Record<Lang, { to: string; from: string; dish: string; lines: string[] }> = {
   ta: {
-    to: 'Paati',
-    from: 'Priya',
+    to: 'Appa',
+    from: 'Arjun',
     dish: 'manga pachadi',
     lines: [
       'Innaiku manga pachadi. Rendu maanga, thol seevi, chinna chinna thundu podanum',
