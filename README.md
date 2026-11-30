@@ -15,7 +15,7 @@ git clone https://github.com/samyuktha2004/buildforbharat && cd buildforbharat
 docker compose up --build
 ```
 
-Open http://localhost:8080 in Chrome. Without Docker, run `npm install && npm run dev` and open http://localhost:5173.
+Open http://localhost:8080 in Chrome. If port 8080 is taken, run `PORT=3000 docker compose up --build` and open http://localhost:3000. Without Docker, run `npm install && npm run dev` and open http://localhost:5173.
 
 - **With a mic:** fill in the three fields, tap **Record on this phone**, tap the green button and speak.
 - **Fastest:** tap **Try a demo call** on the first screen. It plays a scripted Hindi (or Tamil) call with no mic and no form, labelled as a sample.

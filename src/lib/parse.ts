@@ -372,7 +372,8 @@ const norm = (s: string) =>
 
 // "oru kai pidi" is "oru pidi": the "hand" word is dropped before a handful word.
 // Pav is ¼ only in "pav kilo"; elsewhere it is a unit or bread (see PAV).
-const tokens = (s: string) => norm(s).split(' ')
+// Gnani hears "சிட்டிகை" (a pinch) as "city கை".
+const tokens = (s: string) => norm(s).replace(/(^| )city (?:கை|kai)(?= |$)/g, '$1சிட்டிகை').split(' ')
   .filter((w, k, a) => w && !((w === 'kai' || w === 'கை') && SIZES[a[k + 1]] === 'handful'))
   .map((w, k, a) => (PAV.has(w) && UNITS[a[k + 1]] === 'kg' ? '0.25' : w))
 const FILLER = new Set([...YES, ...NO, 'umm', 'um', 'hmm', 'hm', 'ம்ம்', 'ம்', 'accha', 'acha', 'achha', 'अच्छा', 'हम्म', 'toh', 'तो'].flatMap(p => norm(p).split(' ')))
