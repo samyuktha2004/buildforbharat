@@ -11,7 +11,6 @@ const fit = (s: string, n = 18) => s.length <= n ? s : s.slice(0, n + 1).match(/
 export function Stamp({ top, date, size = 92, color = 'var(--postmark)' }: { top: string; date: string; size?: number; color?: string }) {
   const rot = ((hash(top + date) % 80) - 40) / 10
   const id = `pm${hash(top + date)}`
-  const circ = 2 * Math.PI * 40
   const when = new Date(date).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }).toUpperCase()
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden style={{ color, fontFamily: 'var(--serif)', opacity: 0.82, transform: `rotate(${rot}deg)`, flexShrink: 0 }}>
@@ -19,8 +18,7 @@ export function Stamp({ top, date, size = 92, color = 'var(--postmark)' }: { top
         <path id={`${id}-t`} d="M 19,50 A 31,31 0 0,1 81,50" />
         <path id={`${id}-b`} d="M 26,50 A 24,24 0 0,0 74,50" />
       </defs>
-      <circle cx={50} cy={50} r={40} fill="none" stroke="currentColor" strokeWidth={1.8}
-        strokeDasharray={`${circ * 0.92} ${circ * 0.08}`} strokeDashoffset={circ * 0.04} />
+      <circle cx={50} cy={50} r={40} fill="none" stroke="currentColor" strokeWidth={1.8} />
       <circle cx={50} cy={50} r={33} fill="none" stroke="currentColor" strokeWidth={0.6} strokeDasharray="1.5 2.5" />
       <text fill="currentColor" fontSize={8} fontWeight={600} letterSpacing={1.2} textAnchor="middle">
         <textPath href={`#${id}-t`} startOffset="50%">{fit(top.toUpperCase())}</textPath>

@@ -52,7 +52,7 @@ Cards and audio stay on the device in IndexedDB. There is no server and no accou
 | Turn cutting (with a key) | Mic volume via Web Audio `AnalyserNode` (`src/lib/speech.ts`, `turns`) | Works where browser recognition does not, such as Tamil on Safari. |
 | Recording | `MediaRecorder` | Keeps the elder's real voice on the card. |
 | Understanding | Our rule-based parser (`src/lib/parse.ts`) | Deterministic, needs no key, and asks instead of guessing. |
-| Speaking | `speechSynthesis` with Tamil and Hindi voices | Built into the browser. |
+| Speaking | Recorded Gnani Vachana TTS clips for fixed lines; `speechSynthesis` for the rest | Many phones have no Tamil voice. |
 | Storage | IndexedDB | Stores audio files on the device. |
 | Sharing | Web Share API, `wa.me` link as fallback | Sends the voice clip itself to WhatsApp on phones. |
 | Serving | nginx in Docker | Static files only. |

@@ -524,6 +524,11 @@ export const PROMPTS = {
     thanks: 'நன்றி! ரெசிபி சேமிச்சாச்சு.',
     over: 'ரெசிபி முடிஞ்சதா? ஆமான்னு சொல்லுங்க.',
     more: 'சரி, சொல்லுங்க.',
+    // Recorded once per name in COOKS, so it leaves out the asker and the dish.
+    hello: (to: string) => `வணக்கம் ${to}! உங்க ரெசிபி சொல்லுங்க.`,
+    replay: 'கடைசியா சொன்னது…',
+    micOff: 'மைக் அனுமதி இல்லை. கீழே எழுதலாம்.',
+    allow: 'ஃபோன் மைக் கேக்கும். Allow-ஐ தொடுங்க.',
   },
   hi: {
     greet: (to: string, from: string, dish: string) =>
@@ -535,7 +540,17 @@ export const PROMPTS = {
     thanks: 'धन्यवाद! रेसिपी सेव हो गई।',
     over: 'रेसिपी पूरी हो गई? हाँ बोलिए।',
     more: 'ठीक है, बोलिए।',
+    hello: (to: string) => `नमस्ते ${to}! अपनी रेसिपी बताइए।`,
+    replay: 'आपने आखिर में बताया था…',
+    micOff: 'माइक बंद है। नीचे लिख सकते हैं।',
+    allow: 'फ़ोन माइक के लिए पूछेगा। Allow दबाइए।',
   },
+}
+
+// Names suggested on the ask form, each with its native spelling: the recorded greeting speaks native script.
+export const COOKS: Record<Lang, Record<string, string>> = {
+  ta: { Amma: 'அம்மா', Appa: 'அப்பா', Paati: 'பாட்டி', Thatha: 'தாத்தா', Akka: 'அக்கா', Anna: 'அண்ணா' },
+  hi: { Maa: 'माँ', Papa: 'पापा', Dadi: 'दादी', Dada: 'दादा', Nani: 'नानी', Nana: 'नाना', Didi: 'दीदी', Bhaiya: 'भैया' },
 }
 
 export const endAsk = (lang: Lang): Reply => ({ say: PROMPTS[lang].over, show: 'Is the recipe finished? Say yes, or keep talking.' })

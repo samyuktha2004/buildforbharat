@@ -1,7 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { command, extract, pauses, handle, newSession, parseAnswer, PROMPTS, timesIn, type Lang, type Session } from './parse.ts'
+import { command, COOKS, extract, pauses, handle, newSession, parseAnswer, PROMPTS, timesIn, type Lang, type Session } from './parse.ts'
 import { SAMPLES } from './samples.ts'
+import { HEARD } from './sampleHeard.ts'
+import { CLIPS } from './promptClips.ts'
 
 const run = (lang: 'ta' | 'hi', lines: string[]) => {
   let s: Session = newSession(lang)
@@ -36,6 +38,15 @@ test('Hindi sample: thoda jeera triggers one follow-up', () => {
   assert.equal(ing(s, 'oil')?.std, '2 spoons')
   assert.equal(ing(s, 'cumin')?.std, '1 spoon')
   assert.equal(ing(s, 'turmeric')?.std, null)
+})
+
+test('the sample voice, as Gnani heard it, makes the same card as the script', () => {
+  for (const lang of ['ta', 'hi'] as const) {
+    const a = run(lang, SAMPLES[lang].lines), b = run(lang, [...HEARD[lang]])
+    assert.equal(b.done, true, lang)
+    assert.equal(b.s.steps.length, a.s.steps.length, lang)
+    assert.deepEqual(b.s.ingredients.map(i => [i.key, i.std]), a.s.ingredients.map(i => [i.key, i.std]), lang)
+  }
 })
 
 test('native script from browser speech is understood', () => {
@@ -398,4 +409,11 @@ test('pav the bread is not pav the weight', () => {
   assert.deepEqual(rows('chaar pav garam karo'), [['unlisted-pav', '4']], '4 bread rolls, a "check" row, not grams')
   assert.deepEqual(rows('vada pav ke liye do aloo'), [['potato', '2']])
   assert.equal(parseAnswer('ek pav', 'much'), '250 g', 'an answer ending in pav is the weight')
+})
+
+test('every fixed spoken line has its recorded clip (re-run sample-voice.mjs --prompts after a wording change)', () => {
+  for (const lang of ['ta', 'hi'] as const) {
+    const p = PROMPTS[lang]
+    for (const t of [p.got, p.again, p.thanks, p.over, p.more, p.replay, p.micOff, p.allow, ...Object.keys(COOKS[lang]).map(p.hello)]) assert.ok(CLIPS[t], t)
+  }
 })

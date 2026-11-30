@@ -1,5 +1,6 @@
 import type { Lang } from './parse.ts'
 import { joinWebm } from './webm.ts'
+import { CLIPS } from './promptClips.ts'
 
 const LOCALE: Record<Lang, string> = { ta: 'ta-IN', hi: 'hi-IN' }
 
@@ -15,7 +16,44 @@ const RecCtor = SR.SpeechRecognition ?? SR.webkitSpeechRecognition
 
 export const canRecognise = !!RecCtor
 
-export function say(text: string, lang: Lang): Promise<void> {
+let playing: HTMLAudioElement | null = null
+
+export const hasClip = (text: string) => text in CLIPS
+
+// Stops whatever the app is saying, recorded or synthetic.
+export function hush() {
+  playing?.pause()
+  playing = null
+  if ('speechSynthesis' in window) speechSynthesis.cancel()
+}
+
+// Fixed lines play their recorded clip: many phones have no Tamil voice. Anything else, or a blocked play(), is synthesised.
+export async function say(text: string, lang: Lang): Promise<void> {
+  hush()
+  const src = CLIPS[text]
+  if (src) {
+    const a = new Audio(src)
+    playing = a
+    const ok = await new Promise<boolean>(resolve => {
+      // A pause is hush() from a newer line or Skip: the caller moves on, as with cancel().
+      const end = () => { clearTimeout(cap); resolve(true) }
+      // A slow or stalled clip is stopped, so it cannot start late over the speaker.
+      const cap = setTimeout(() => { a.pause(); end() }, 15000)
+      a.onended = end
+      a.onpause = end
+      a.onerror = () => { clearTimeout(cap); resolve(false) }
+      a.play().catch(() => { clearTimeout(cap); resolve(false) })
+    })
+    const current = playing === a
+    if (current) playing = null
+    // A newer line took over: never fall back to speaking this old one.
+    if (ok || !current) return
+    console.warn('say: clip failed, using the browser voice')
+  }
+  return synth(text, lang)
+}
+
+function synth(text: string, lang: Lang): Promise<void> {
   return new Promise(resolve => {
     if (!('speechSynthesis' in window)) return resolve()
     const u = new SpeechSynthesisUtterance(text)
