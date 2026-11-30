@@ -55,6 +55,9 @@
 /* Display settings sit on body, not :root: cardImage reads :root, so a shared card keeps the house look. */
 /* Bigger text: each reading size moves one step up the 1.2 scale. Display sizes are big already. */
 body[data-text="big"] { --t-1: 18px; --t-2: 22px; --t-3: 26px; --t-4: 32px; --t-5: 38px; }
+/* The bigger Ring text otherwise pushes Answer below a 640px screen when a long dish name wraps. */
+body[data-text="big"] .caller-dish { font-size: var(--t-5); }
+body[data-text="big"] .answer { margin-top: 16px; }
 /* Strong colours: no faded text or borders, no texture, print letters in place of script. */
 body[data-contrast="high"] {
   --counter: #000000; --ground: var(--counter); --cream: #FFF6E5;
@@ -147,12 +150,11 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .ring { align-items: center; text-align: center; justify-content: center; }
 .caller-label { margin: 0; color: var(--cream-2); }
 /* Bold sans, not Caveat: the elder reads it first, often without glasses. The brand keeps the hand. */
-.caller { font: 700 var(--t-6)/1.1 var(--sans); margin: 0; color: var(--cream); }
-.caller-dish { font: 700 var(--t-4)/1.2 var(--sans); margin: 0; color: var(--cream); }
+.caller, .caller-dish { font: 700 var(--t-6)/1.1 var(--sans); margin: 0; color: var(--cream); }
 .caller-sub { margin: 0; color: var(--cream-2); }
 .draft-note { margin: 0; color: var(--saffron); font-weight: 600; }
 /* The word under the circle: "the green button" alone is a cue by colour, and red-green blindness is common in older men. */
-.answer { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 16px; padding: 0; border: 0; background: none; color: var(--cream); font-weight: 600; }
+.answer { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 40px; padding: 0; border: 0; background: none; color: var(--cream); font-weight: 600; }
 .answer-dot { position: relative; width: 96px; height: 96px; border-radius: 50%; background: var(--green); color: var(--on-fill); display: grid; place-items: center; box-shadow: 0 0 0 8px color-mix(in srgb, var(--green) 25%, transparent); }
 .answer-dot::before, .answer-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--green); animation: ring 2.4s ease-out infinite; pointer-events: none; }
 .answer-dot::after { animation-delay: 1.2s; }
@@ -276,7 +278,7 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 @media (max-width: 340px) {
   main { padding-inline: 12px; }
   .call-actions { margin-inline: -12px; padding-inline: 12px; grid-auto-flow: row; }
-  .brand, .card-title, .caller { font-size: var(--t-5); overflow-wrap: break-word; }
+  .brand, .card-title, .caller, .caller-dish { font-size: var(--t-5); overflow-wrap: break-word; }
   .form-head { padding-right: 0; font-size: var(--t-4); }
   .post-stamp { display: none; }
   .card { padding: 20px 12px 24px; }
