@@ -411,6 +411,22 @@ test('pav the bread is not pav the weight', () => {
   assert.equal(parseAnswer('ek pav', 'much'), '250 g', 'an answer ending in pav is the weight')
 })
 
+test('English command words work in Latin, Tamil and Devanagari script', () => {
+  const ending = (lang: Lang, word: string) => {
+    let s = handle(newSession(lang), lang === 'ta' ? 'rendu thakkali' : 'do tamatar').session
+    s = handle(s, lang === 'ta' ? 'mudinjidhu' : 'ho gaya').session
+    return handle(s, word).done
+  }
+  for (const w of ['ஓகே', 'எஸ்']) assert.ok(ending('ta', w), w)
+  for (const w of ['ओके', 'यस']) assert.ok(ending('hi', w), w)
+  for (const w of ['khatam', 'finished', 'डन']) assert.ok(handle(handle(newSession('hi'), 'do tamatar').session, w).session.ending, w)
+  for (const w of ['வெயிட்', 'वेट', 'पॉज़', 'thehro']) assert.equal(command(w), 'pause', w)
+  for (const w of ['ப்ளே', 'प्ले']) assert.equal(command(w), 'resume', w)
+  assert.equal(command('pinnadi'), 'back')
+  const s = handle(handle(newSession('ta'), 'rendu thakkali podunga').session, 'colour change aagum').session
+  assert.equal(s.ingredients.find(i => i.key === 'tomato')?.std, '2', '"colour change" is cooking talk, not a correction')
+})
+
 test('every fixed spoken line has its recorded clip (re-run sample-voice.mjs --prompts after a wording change)', () => {
   for (const lang of ['ta', 'hi'] as const) {
     const p = PROMPTS[lang]

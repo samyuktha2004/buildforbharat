@@ -148,6 +148,7 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .caller-label { margin: 0; color: var(--cream-2); }
 /* Bold sans, not Caveat: the elder reads it first, often without glasses. The brand keeps the hand. */
 .caller { font: 700 var(--t-6)/1.1 var(--sans); margin: 0; color: var(--cream); }
+.caller-dish { font: 700 var(--t-4)/1.2 var(--sans); margin: 0; color: var(--cream); }
 .caller-sub { margin: 0; color: var(--cream-2); }
 .draft-note { margin: 0; color: var(--saffron); font-weight: 600; }
 /* The word under the circle: "the green button" alone is a cue by colour, and red-green blindness is common in older men. */

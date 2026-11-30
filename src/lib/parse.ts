@@ -243,12 +243,13 @@ const SIZES: Record<string, string> = {
 
 // Cook mode commands. Tamil-script forms too, because ta-IN speech writes English words in Tamil script.
 const NEXT = ['next', 'aduthu', 'adutha', 'அடுத்து', 'அடுத்தது', 'நெக்ஸ்ட்', 'aage', 'agla', 'आगे', 'अगला', 'नेक्स्ट']
-const BACK = ['back', 'previous', 'munnadi', 'முன்னாடி', 'பின்னாடி', 'பேக்', 'peeche', 'pichla', 'पीछे', 'पिछला', 'बैक']
+const BACK = ['back', 'previous', 'munnadi', 'pinnadi', 'முன்னாடி', 'பின்னாடி', 'பேக்', 'peeche', 'pichla', 'पीछे', 'पिछला', 'बैक']
 const REPEAT = ['repeat', 'again', // திரும்பச்: the joined form of "திரும்ப சொல்லுங்க", else its சொல்லுங்க reads as carry on.
   'thirumba', 'திரும்ப', 'திரும்பச்', 'ரிப்பீட்', 'phir se', 'dobara', 'फिर से', 'दोबारा', 'रिपीट']
-const PAUSE = ['stop', 'wait', 'pause', 'ruko', 'ruk jao', 'रुको', 'रुक जाओ', 'ठहरो', 'nillu', 'nillunga', 'நில்லு', 'நில்லுங்க', 'ஸ்டாப்', 'स्टॉप']
+// Not பாஸ் for "pause": it is also "boss", and these match anywhere in a line.
+const PAUSE = ['stop', 'wait', 'pause', 'ruko', 'ruk jao', 'thehro', 'रुको', 'रुक जाओ', 'ठहरो', 'nillu', 'nillunga', 'நில்லு', 'நில்லுங்க', 'ஸ்டாப்', 'வெயிட்', 'स्टॉप', 'वेट', 'पॉज़', 'पॉज']
 // Checked last, so "thirumba sollunga" stays repeat and "chalo aage" stays next.
-const RESUME = ['continue', 'resume', 'play', 'chalo', 'चलो', 'bolo', 'बोलो', 'sollunga', 'sollu', 'சொல்லுங்க', 'சொல்லு', 'கண்டினியூ', 'कंटिन्यू']
+const RESUME = ['continue', 'resume', 'play', 'chalo', 'चलो', 'bolo', 'बोलो', 'sollunga', 'sollu', 'சொல்லுங்க', 'சொல்லு', 'கண்டினியூ', 'ப்ளே', 'कंटिन्यू', 'प्ले']
 export const command = (text: string): 'pause' | 'resume' | 'next' | 'back' | 'repeat' | null =>
   hasPhrase(text, PAUSE) ? 'pause' : hasPhrase(text, REPEAT) ? 'repeat' : hasPhrase(text, NEXT) ? 'next' : hasPhrase(text, BACK) ? 'back' : hasPhrase(text, RESUME) ? 'resume' : null
 /** How many stop words a line holds, so cook mode can tell the elder's "ruko" from the asker's. */
@@ -263,9 +264,10 @@ export const pauses = (text: string) => {
   return n
 }
 
-const DONE = ['done', 'mudinjidhu', 'mudinjathu', 'mudinchidhu', 'mudinjiduchu', 'முடிஞ்சது', 'முடிந்தது', 'முடிஞ்சிது', 'bas ho gaya', 'ho gaya', 'हो गया', 'बस हो गया', 'that is all', "that's all"]
-const YES = ['yes', 'ok', 'okay', 'aama', 'aamaa', 'aamam', 'ஆமா', 'ஆமாம்', 'sari', 'சரி', 'haan', 'haa', 'han', 'हाँ', 'हां', 'हा', 'ji', 'जी', 'theek hai', 'ठीक है']
-const NO = ['no', 'illa', 'illai', 'இல்ல', 'இல்லை', 'innum', 'இன்னும்', 'nahi', 'nahin', 'नहीं', 'नही', 'abhi nahi', 'अभी नहीं']
+// English words appear in each script too: speech engines write "ok" as ஓகே or ओके.
+const DONE = ['done', 'finish', 'finished', 'டன்', 'डन', 'mudinjidhu', 'mudinjathu', 'mudinchidhu', 'mudinjiduchu', 'முடிஞ்சது', 'முடிந்தது', 'முடிஞ்சிது', 'bas ho gaya', 'ho gaya', 'khatam', 'हो गया', 'बस हो गया', 'खत्म', 'ख़त्म', 'that is all', "that's all"]
+const YES = ['yes', 'ok', 'okay', 'எஸ்', 'ஓகே', 'यस', 'ओके', 'aama', 'aamaa', 'aamam', 'ஆமா', 'ஆமாம்', 'sari', 'சரி', 'haan', 'haa', 'han', 'हाँ', 'हां', 'हा', 'ji', 'जी', 'theek hai', 'ठीक है']
+const NO = ['no', 'நோ', 'नो', 'illa', 'illai', 'இல்ல', 'இல்லை', 'innum', 'இன்னும்', 'nahi', 'nahin', 'नहीं', 'नही', 'abhi nahi', 'अभी नहीं']
 // End words that are also common mid-recipe ("bas do minute aur"), so they count only as the whole line.
 const DONE_ALONE = ['bas', 'बस', 'bas itna hi', 'itna hi', 'बस इतना ही', 'इतना ही', 'avlo dhaan', 'avlo dhan', 'avvalavu dhaan', 'அவ்வளவு தான்', 'அவ்வளவுதான்', 'அவ்ளோ தான்', 'அவ்ளோதான்']
 // "ore oru spoon" (just one spoon): words that can sit in a line that is only an amount.
@@ -273,6 +275,7 @@ const ONLY = new Set(['ore', 'ஒரே', 'just', 'only', 'sirf', 'सिर्�
 // "oru elumichai alavu" as an answer: the size is a thing, not a spoon.
 const SIZE_NAME: Record<string, string> = { elumichai: 'lemon', 'எலுமிச்சை': 'lemon', 'எலுமிச்சம்': 'lemon', nimbu: 'lemon', neembu: 'lemon', 'नींबू': 'lemon', 'निंबू': 'lemon', nellikai: 'gooseberry', 'நெல்லிக்காய்': 'gooseberry', supari: 'betel nut', 'सुपारी': 'betel nut',
   paaku: 'betel nut', 'பாக்கு': 'betel nut', matar: 'pea', 'मटर': 'pea', pattani: 'pea', 'பட்டாணி': 'pea', akhrot: 'walnut', 'अखरोट': 'walnut' }
+// Not bare "change" or "wrong": "colour change aagum" would delete the last line.
 const CHANGE = ['change that', 'maathu', 'maattu', 'mathu', 'மாத்து', 'மாற்று', 'badlo', 'बदलो', 'badal do', 'बदल दो', 'galat', 'गलत']
 
 const norm = (s: string) =>

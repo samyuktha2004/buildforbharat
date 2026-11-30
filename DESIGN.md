@@ -80,7 +80,7 @@ Three roles, each with one job:
 
 - `--sans`: UI and live speech. System font. Indic text uses the phone's own Noto Sans Tamil or Devanagari. It is not loaded from the web: Android, the target, ships these fonts, so loading them would add weight on slow networks for no change.
 - `--serif`: paper body. Lora, then Noto Serif Tamil and Devanagari.
-- `--hand`: handwriting: brand, titles, names and dishes a person wrote. Not the Ring dish name: the elder reads it first, so it is `--sans` 700. Caveat, then Noto Serif Tamil and Devanagari. Caveat has no Indic glyphs. Without the Noto fallback, a dish typed as "ரசம்" fell to a system font.
+- `--hand`: handwriting: brand, titles, names and dishes a person wrote. Not the Ring headline: the elder reads it first, so it is `--sans` 700. The headline is the asker's name, as on a phone's call screen, because the name is why the elder answers; the dish sits under it at `--t-4`. With no asker name, the dish is the headline. Caveat, then Noto Serif Tamil and Devanagari. Caveat has no Indic glyphs. Without the Noto fallback, a dish typed as "ரசம்" fell to a system font.
 
 Loaded weights: Caveat 600; Lora 400, 600, italic 400; Noto Serif Tamil and Devanagari 400, 600. Set no other weight on a serif or hand face; 700 would be faked.
 

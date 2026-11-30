@@ -31,7 +31,7 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 // Elder-facing words. Native line first, English below for judges. Needs a native-speaker check.
 const T = {
-  asking: { ta: (f: string) => `${f} கேக்குறாங்க`, hi: (f: string) => `${f} पूछ रहे हैं`, en: (f: string) => `${f} is asking for` },
+  asking: { ta: 'கேக்குறாங்க', hi: 'पूछ रहे हैं', en: 'is asking for' },
   family: { ta: 'குடும்ப ரெசிபி அழைப்பு', hi: 'परिवार की रेसिपी कॉल', en: 'Family recipe call' },
   tap: { ta: 'பச்சை பட்டனைத் தொட்டு பேசுங்க', hi: 'हरा बटन दबाइए और बोलिए', en: 'Tap the green button and talk' },
   listening: { ta: 'கேட்கிறேன்…', hi: 'सुन रहे हैं…', en: 'Listening…' },
@@ -222,7 +222,7 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
         <datalist id="cooks">{Object.keys(COOKS[who.lang]).map(n => <option key={n} value={n} />)}</datalist>
         <label>Which dish<input value={who.dish} onChange={e => setWho({ ...who, dish: e.target.value })} placeholder="e.g. rasam" ref={dishRef} required /></label>
         <LangPills lang={who.lang} set={lang => setWho({ ...who, lang })} />
-        {!ready && <p className="form-hint">{who.dish.trim() ? 'Type who knows the recipe to start.' : 'Type the dish to start.'}</p>}
+        {!ready && <p className="form-hint">{who.to.trim() ? 'Type the dish to start.' : 'Type who knows the recipe to start.'}</p>}
       </div>
       <button className="big green" onClick={() => check() && ask()}>Ask on WhatsApp</button>
       <button className="big ghost" onClick={() => check() && onRecord(who)}>Record on this phone</button>
@@ -313,8 +313,15 @@ function Ring({ who, saved, onAnswer, onSample, onRestart }: { who: Who; saved: 
   const l = who.lang
   return (
     <section className="ring">
-      <p className="caller-label">{who.from ? <Bi n={T.asking[l](who.from)} e={T.asking.en(who.from)} /> : <Bi n={T.family[l]} e={T.family.en} />}</p>
-      <h1 className="caller">{title(who.dish)}</h1>
+      {/* The caller's name is the headline, as on a phone: it is why the elder answers. */}
+      {who.from ? <>
+        <h1 className="caller">{who.from}</h1>
+        <p className="caller-label"><Bi n={T.asking[l]} e={T.asking.en} /></p>
+        <p className="caller-dish">{title(who.dish)}</p>
+      </> : <>
+        <p className="caller-label"><Bi n={T.family[l]} e={T.family.en} /></p>
+        <h1 className="caller">{title(who.dish)}</h1>
+      </>}
       <p className="caller-sub"><Bi n={T.tap[l]} e={`${T.tap.en}, ${who.to}.`} /></p>
       {saved > 0 && <p className="draft-note" role="status"><Bi n={T.saved[l](saved)} e={T.saved.en(saved)} /></p>}
       <button className="answer" onClick={onAnswer}>
