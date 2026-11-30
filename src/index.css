@@ -103,6 +103,9 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .key-note b { color: var(--cream); font-weight: 600; }
 .settings .pill { font-size: var(--t-2); }
 .keystate { font-size: var(--t-1); color: var(--saffron); margin-left: 8px; }
+.key-hint { font-size: var(--t-1); color: var(--cream-3); }
+/* Tapped but not on yet: waits for its key. */
+.pill.pending { border-style: dashed; border-color: var(--cream-2); }
 
 /* Home ask form as a postcard: the ask travels to the elder like post. */
 .postcard { position: relative; display: flex; flex-direction: column; gap: 12px; margin-top: 8px; padding: 24px 20px; border-radius: var(--r-paper); background: var(--paper); color: var(--ink); font-family: var(--serif); box-shadow: var(--shadow-2); transform: rotate(-0.6deg); }
@@ -213,6 +216,21 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 
 /* The elder's job ends when the card is sent, so Send comes before the card. */
 .card-wrap.elder .actions { order: -1; margin: 0 0 8px; }
+
+/* Laptop and landscape tablet: pitch left, ask right, so the form and both CTAs sit above the fold.
+   Below this width the wrappers vanish and the phone column is unchanged. */
+.intro, .ask { display: contents; }
+@media (min-width: 960px) {
+  main:has(.home) { max-width: 1040px; padding: 16px 40px 24px; }
+  .home { display: grid; grid-template-columns: 1fr minmax(0, 460px); column-gap: 72px; align-content: center; }
+  /* Settings stack in the left column, so the ask column starts at the top and keeps its height. */
+  .home > * { grid-column: 1; }
+  .home > .gear, .home > .key-note { justify-self: start; text-align: left; }
+  .ask { grid-column: 2; grid-row: 1 / span 5; align-self: start; }
+  .intro, .ask { display: flex; flex-direction: column; gap: 16px; }
+  .intro { align-self: center; }
+  .home .brand { font-size: var(--t-7); }
+}
 
 /* 200% zoom on a phone is a 195px viewport. Elders zoom; nothing may clip or overlap. */
 @media (max-width: 340px) {

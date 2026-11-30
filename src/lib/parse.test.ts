@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { command, extract, pauses, handle, newSession, PROMPTS, timesIn, type Lang, type Session } from './parse.ts'
+import { command, extract, pauses, handle, newSession, parseAnswer, PROMPTS, timesIn, type Lang, type Session } from './parse.ts'
 import { SAMPLES } from './samples.ts'
 
 const run = (lang: 'ta' | 'hi', lines: string[]) => {
@@ -369,4 +369,33 @@ test('everyday measures keep their unit (old rice measures, bunch, sprig, drops,
     ['ta', 'oru chinna karandi nei', 'ghee', '1 small ladle'], ['ta', 'rendu periya karandi thanni', 'water', '2 big ladles'],
   ]
   for (const [lang, line, key, want] of cases) assert.equal(run(lang, [line]).s.ingredients.find(i => i.key === key)?.std, want, line)
+})
+
+test('more household measures: ladle and spoon synonyms, pav, rounds, tins, spelling variants', () => {
+  const cases: [Lang, string, string, string][] = [
+    ['hi', 'ek karchi ghee', 'ghee', '1 ladle'], ['hi', 'do kalchi dal', 'dal', '2 ladles'], ['hi', 'ek chamcha ghee', 'ghee', '1 big spoon'],
+    // Pav is a fixed 250 g, so it converts (padi varies by home, so it does not).
+    ['hi', 'ek pav dahi', 'curd', '250 g'], ['hi', 'aadha pav paneer', 'paneer', '125 g'], ['hi', 'dedh pav cheeni', 'sugar', '375 g'], ['hi', 'pav kilo paneer', 'paneer', '¼ kg'],
+    ['ta', 'oru suthu ennai', 'oil', '1 round'], ['ta', 'oru kai pidi kothamalli', 'coriander', '1 handful'],
+    ['ta', 'oru kuzhi karandi maavu', 'flour', '1 big ladle'], ['ta', 'oru kopai paal', 'milk', '1 cup'], ['ta', 'oru thamlar arisi', 'rice', '1 glass'],
+    ['ta', 'oru sittikai perungayam', 'hing', '1 pinch'], ['ta', 'oru tin paal', 'milk', '1 tin'], ['ta', 'oru dabba thayir', 'curd', '1 box'],
+  ]
+  for (const [lang, line, key, want] of cases) assert.equal(run(lang, [line]).s.ingredients.find(i => i.key === key)?.std, want, line)
+})
+
+test('a size or a tip is vague, and a size word is not an ingredient', () => {
+  const rows = (lang: Lang, t: string) => extract(t, lang, 0).map(i => [i.key, i.vague])
+  assert.deepEqual(rows('hi', 'matar jitna hing daalo'), [['hing', true]])
+  assert.deepEqual(rows('ta', 'pattani alavu perungayam podunga'), [['hing', true]])
+  assert.deepEqual(rows('hi', 'chammach ki nok bhar haldi daalo'), [['turmeric', true]])
+  assert.deepEqual(rows('ta', 'spoon nuni manjal podunga'), [['turmeric', true]])
+  assert.deepEqual(rows('hi', 'ek dhaar tel daalo'), [['oil', true]])
+  assert.deepEqual(rows('ta', 'paaku alavu puli podunga'), [['tamarind', true]])
+})
+
+test('pav the bread is not pav the weight', () => {
+  const rows = (t: string) => extract(t, 'hi', 0, true).map(i => [i.key, i.std])
+  assert.deepEqual(rows('chaar pav garam karo'), [['unlisted-pav', '4']], '4 bread rolls, a "check" row, not grams')
+  assert.deepEqual(rows('vada pav ke liye do aloo'), [['potato', '2']])
+  assert.equal(parseAnswer('ek pav', 'much'), '250 g', 'an answer ending in pav is the weight')
 })

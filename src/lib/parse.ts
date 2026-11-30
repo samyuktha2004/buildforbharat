@@ -97,7 +97,7 @@ const ASK_EN: Record<AskIn, (en: string) => string> = {
 }
 
 // Size words, not ingredients, when followed by "alavu" or "jitna" ("elumichai alavu", "nimbu jitna").
-const SIZE_REF = new Set(['lemon'])
+const SIZE_REF = new Set(['lemon', 'peas'])
 // "daal ke", "daal do": the Hindi verb "put in", not dal.
 const PUT = new Set(['ke', 'kar', 'kr', 'do', 'de', 'dena', 'dijiye', 'diya', 'dein', 'dete', 'deti'])
 
@@ -118,7 +118,7 @@ const NUMBERS: Record<string, number> = {
   twenty: 20, irupadhu: 20, bees: 20, 'இருபது': 20, 'बीस': 20,
   thirty: 30, muppadhu: 30, tees: 30, 'முப்பது': 30, 'तीस': 30,
   half: 0.5, arai: 0.5, aadha: 0.5, aadhi: 0.5, 'அரை': 0.5, 'आधा': 0.5, 'आधी': 0.5,
-  quarter: 0.25, kaal: 0.25, 'கால்': 0.25, pav: 0.25, paav: 0.25, 'पाव': 0.25,
+  quarter: 0.25, kaal: 0.25, 'கால்': 0.25,
   mukkal: 0.75, 'முக்கால்': 0.75, paune: 0.75, 'पौना': 0.75,
   dedh: 1.5, 'डेढ़': 1.5, dhai: 2.5, 'ढाई': 2.5, onnarai: 1.5, 'ஒன்றரை': 1.5, rendarai: 2.5, 'இரண்டரை': 2.5, 'ரெண்டரை': 2.5,
   fifty: 50, pachas: 50, 'पचास': 50, aimbadhu: 50, 'ஐம்பது': 50, hundred: 100, sau: 100, 'सौ': 100, nooru: 100, 'நூறு': 100,
@@ -145,6 +145,14 @@ const UNITS: Record<string, string> = {
   chammach: 'spoon', chamach: 'spoon', 'चम्मच': 'spoon', 'ஸ்பூன்': 'spoon', spoonu: 'spoon',
   // In cooking a karandi is a ladle (dosa batter); a spoon is ஸ்பூன். The compounds are the written spoon words.
   karandi: 'ladle', 'கரண்டி': 'ladle', 'தேக்கரண்டி': 'tsp', 'மேசைக்கரண்டி': 'tbsp',
+  karchi: 'ladle', karchhi: 'ladle', kalchi: 'ladle', 'करछी': 'ladle', 'कलछी': 'ladle', 'करछुल': 'ladle',
+  // A chamcha is the serving spoon, bigger than a chammach; no exact size, so not tbsp.
+  chamcha: 'big spoon', chamche: 'big spoon', 'चमचा': 'big spoon', 'चमचे': 'big spoon',
+  // "oru suthu ennai": one round of oil poured around a dosa.
+  suthu: 'round', sutthu: 'round', 'சுத்து': 'round', 'சுற்று': 'round',
+  kopai: 'cup', koppai: 'cup', 'கோப்பை': 'cup', thamlar: 'glass', tumlar: 'glass', 'தம்ளர்': 'glass',
+  tin: 'tin', tins: 'tin', 'டின்': 'tin', 'टिन': 'tin',
+  dabba: 'box', dabbi: 'box', dibba: 'box', dappa: 'box', 'डब्बा': 'box', 'डिब्बा': 'box', 'டப்பா': 'box',
   cup: 'cup', cups: 'cup', 'कप': 'cup', 'கப்': 'cup', glass: 'glass', tumbler: 'glass', 'டம்ளர்': 'glass', 'गिलास': 'glass',
   kg: 'kg', kilo: 'kg', 'கிலோ': 'kg', 'किलो': 'kg', gram: 'g', grams: 'g', 'கிராம்': 'g', 'ग्राम': 'g',
   litre: 'litre', liter: 'litre', 'லிட்டர்': 'litre', 'लीटर': 'litre', whistle: 'whistle', whistles: 'whistle',
@@ -168,10 +176,15 @@ const UNITS: Record<string, string> = {
   piece: 'piece', pieces: 'piece', tukda: 'piece', tukde: 'piece', 'टुकड़ा': 'piece', 'टुकड़े': 'piece', thundu: 'piece', 'துண்டு': 'piece',
 }
 // "do bada chammach" is 2 tablespoons: a size word between the number and the unit.
-const BIG = new Set(['bada', 'badi', 'bade', 'बड़ा', 'बड़ी', 'बड़े', 'periya', 'பெரிய'])
+// Kuzhi karandi: the deep ladle.
+const BIG = new Set(['bada', 'badi', 'bade', 'बड़ा', 'बड़ी', 'बड़े', 'periya', 'பெரிய', 'kuzhi', 'குழி'])
 const SMALL = new Set(['chhota', 'chota', 'chhoti', 'choti', 'छोटा', 'छोटी', 'chinna', 'சின்ன'])
 /** The unit right after a number, and how many words it takes. */
-function unitAt(toks: string[], k: number): { unit: string; len: number } | null {
+// Pav is 250 g ("ek pav dahi") but also bread ("chaar pav"): a weight only before an ingredient, or ending an answer.
+// ponytail: "do pav butter mein seko" (toast 2 pav in butter) still reads 500 g butter; add a locative check if it shows up.
+const PAV = new Set(['pav', 'paav', 'पाव'])
+function unitAt(toks: string[], k: number, answer = false): { unit: string; len: number } | null {
+  if (PAV.has(toks[k])) return matchAt(toks, k + 1) || (answer && k === toks.length - 1) ? { unit: 'pav', len: 1 } : null
   const u = UNITS[toks[k]] ?? SIZES[toks[k]]
   if (u) return { unit: u, len: 1 }
   const v = UNITS[toks[k + 1]]
@@ -189,6 +202,9 @@ const VAGUE = new Set([
   'alavu', 'அளவு', 'anusar', 'अनुसार', 'taste', 'ruchikku', 'ருசிக்கு', 'thevaikku', 'தேவைக்கு',
   'jitna', 'jitni', 'जितना', 'जितनी', 'zara', 'jara', 'ज़रा', 'जरा', 'andaaze', 'अंदाज़े', 'अंदाजे',
   'konja', 'கொஞ்ச', 'கொஞ்சமா', 'konjoondu', 'கொஞ்சூண்டு',
+  // "chammach ki nok", "spoon nuni": a spoon's tip. "ek dhaar tel": a drizzle.
+  'nok', 'नोक', 'nuni', 'நுனி', 'dhaar', 'dhar', 'धार',
+  'sittikai', 'sitikai', 'chittikai',
 ])
 const LIKE = new Set(['alavu', 'அளவு', 'jitna', 'jitni', 'जितना', 'जितनी'])
 // "thodi der pakao", "konjam neram": a little time, not a little of something. Exact pairs, because
@@ -222,6 +238,7 @@ const notName = (w?: string) => !w || num(w) !== undefined || !!UNITS[w] || !!TI
 const SIZES: Record<string, string> = {
   pidi: 'handful', 'பிடி': 'handful', mutthi: 'handful', muthi: 'handful', 'मुट्ठी': 'handful', handful: 'handful',
   chitikai: 'pinch', 'சிட்டிகை': 'pinch', chutki: 'pinch', 'चुटकी': 'pinch', pinch: 'pinch',
+  sittikai: 'pinch', sitikai: 'pinch', chittikai: 'pinch',
 }
 
 // Cook mode commands. Tamil-script forms too, because ta-IN speech writes English words in Tamil script.
@@ -254,14 +271,19 @@ const DONE_ALONE = ['bas', 'बस', 'bas itna hi', 'itna hi', 'बस इतन
 // "ore oru spoon" (just one spoon): words that can sit in a line that is only an amount.
 const ONLY = new Set(['ore', 'ஒரே', 'just', 'only', 'sirf', 'सिर्फ', 'bas', 'बस', 'mattum', 'மட்டும்'])
 // "oru elumichai alavu" as an answer: the size is a thing, not a spoon.
-const SIZE_NAME: Record<string, string> = { elumichai: 'lemon', 'எலுமிச்சை': 'lemon', 'எலுமிச்சம்': 'lemon', nimbu: 'lemon', neembu: 'lemon', 'नींबू': 'lemon', 'निंबू': 'lemon', nellikai: 'gooseberry', 'நெல்லிக்காய்': 'gooseberry', supari: 'betel nut', 'सुपारी': 'betel nut' }
+const SIZE_NAME: Record<string, string> = { elumichai: 'lemon', 'எலுமிச்சை': 'lemon', 'எலுமிச்சம்': 'lemon', nimbu: 'lemon', neembu: 'lemon', 'नींबू': 'lemon', 'निंबू': 'lemon', nellikai: 'gooseberry', 'நெல்லிக்காய்': 'gooseberry', supari: 'betel nut', 'सुपारी': 'betel nut',
+  paaku: 'betel nut', 'பாக்கு': 'betel nut', matar: 'pea', 'मटर': 'pea', pattani: 'pea', 'பட்டாணி': 'pea', akhrot: 'walnut', 'अखरोट': 'walnut' }
 const CHANGE = ['change that', 'maathu', 'maattu', 'mathu', 'மாத்து', 'மாற்று', 'badlo', 'बदलो', 'badal do', 'बदल दो', 'galat', 'गलत']
 
 const norm = (s: string) =>
   // A full stop splits words but not "1.5".
   s.normalize('NFC').toLowerCase().replace(/[,!?;:"'()।॥\-–]/g, ' ').replace(/\.(?!\d)|(?<!\d)\./g, ' ').replace(/\s+/g, ' ').trim()
 
-const tokens = (s: string) => norm(s).split(' ').filter(Boolean)
+// "oru kai pidi" is "oru pidi": the "hand" word is dropped before a handful word.
+// Pav is ¼ only in "pav kilo"; elsewhere it is a unit or bread (see PAV).
+const tokens = (s: string) => norm(s).split(' ')
+  .filter((w, k, a) => w && !((w === 'kai' || w === 'கை') && SIZES[a[k + 1]] === 'handful'))
+  .map((w, k, a) => (PAV.has(w) && UNITS[a[k + 1]] === 'kg' ? '0.25' : w))
 const FILLER = new Set([...YES, ...NO, 'umm', 'um', 'hmm', 'hm', 'ம்ம்', 'ம்', 'accha', 'acha', 'achha', 'अच्छा', 'हम्म', 'toh', 'तो'].flatMap(p => norm(p).split(' ')))
 // Not "innum": "rendu spoon innum oru spoon" adds a spoon, it does not correct one.
 const NEG = new Set(['no', 'illa', 'illai', 'இல்ல', 'இல்லை', 'nahi', 'nahin', 'नहीं', 'नही'])
@@ -325,6 +347,8 @@ function matchAt(toks: string[], i: number): { entry: Entry; len: number } | nul
 const num = (t: string) => (/^\d+(\.\d+)?$/.test(t) ? Number(t) : RANGE.test(t) ? Number(t.split('-')[1]) : NUMBERS[t])
 const showQty = (t: string, unit?: string) => {
   const r = RANGE.exec(t)
+  // A fixed weight, so it is converted: "aadha pav" is 125 g.
+  if (unit === 'pav') return r ? `${Number(r[1]) * 250}-${Number(r[2]) * 250} g` : `${num(t)! * 250} g`
   return r ? `${formatQty(Number(r[1]))}-${formatQty(Number(r[2]), unit)}` : formatQty(num(t)!, unit)
 }
 
@@ -355,6 +379,7 @@ function qtyIn(toks: string[], start: number, end: number, forward: boolean): Qt
     const t = toks[j]
     // "elumichai alavu": the word before "alavu" is the size, so the quote keeps it.
     // "do chutki": a number before a size word makes it an amount, read on the next pass.
+    // "aadha pav": a unit that is also a number word, after a number, is the unit.
     if (!forward && SIZES[t] && j > start && num(toks[j - 1]) !== undefined) continue
     if (awhile(toks, j)) continue
     if (VAGUE.has(t)) return forward && matchAt(toks, j + 1) ? null : { std: null, vague: true, from: !forward && LIKE.has(t) && j > start ? j - 1 : j }
@@ -385,7 +410,7 @@ export function formatQty(n: number, unit?: string) {
   const part = ({ 0.25: '¼', 0.5: '½', 0.75: '¾' } as Record<number, string>)[n - whole]
   const shown = part ? `${whole || ''}${part}` : String(n)
   if (!unit) return shown
-  return `${shown} ${unit}${n > 1 && !['g', 'kg', 'ml', 'tsp', 'tbsp', 'padi', 'aazhakku', 'ulakku', 'lota'].includes(unit) ? (/(ch|ss)$/.test(unit) ? 'es' : 's') : ''}`
+  return `${shown} ${unit}${n > 1 && !['g', 'kg', 'ml', 'tsp', 'tbsp', 'padi', 'aazhakku', 'ulakku', 'lota'].includes(unit) ? (/(ch|ss|x)$/.test(unit) ? 'es' : 's') : ''}`
 }
 
 export type Ingredient = {
@@ -469,7 +494,7 @@ export function parseAnswer(text: string, ask: AskIn = 'spoon'): string | null {
     const n = num(toks[j])
     // "naalu visil" is how long to cook, not how much.
     if (n !== undefined && LIKE.has(toks[j + 2]) && toks[j + 1]) return `${showQty(toks[j])} ${SIZE_NAME[toks[j + 1]] ?? toks[j + 1]}-sized`
-    if (n !== undefined && !TIME[toks[j + 1]] && !vessel(toks[j + 1])) return showQty(toks[j], unitAt(toks, j + 1)?.unit ?? ANSWER_UNIT[ask])
+    if (n !== undefined && !TIME[toks[j + 1]] && !vessel(toks[j + 1])) return showQty(toks[j], unitAt(toks, j + 1, true)?.unit ?? ANSWER_UNIT[ask])
   }
   return null
 }

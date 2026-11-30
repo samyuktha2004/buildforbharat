@@ -68,28 +68,36 @@ The demo has no payments and no logins. This section is the pitch's plan only.
 | Plan | Price (proposed, Samyu's call) | Adds |
 |---|---|---|
 | Free | ₹0, no cap | Browser speech, share by WhatsApp, cook mode in the speaker's voice, cards on the device. Every free recipe is published to the public archive. |
-| Pack of 10 | ₹299 once | Private: not published. Sarvam on our server (the speaker's phone needs no key), cleaned steps plus English, private cloud vault shared with the family. |
+| Pack of 3 | ₹99 once | Pack of 10, for 3 recipes. For an asker on a student budget who wants two or three favourite dishes. |
+| Pack of 10 | ₹249 once | Private: not published. Sarvam on our server (the speaker's phone needs no key), cleaned steps plus English, private cloud vault shared with the family. |
 | Pack of 30 | ₹699 once | Pack of 10, plus "Ask the cook" and a digital cookbook of all the family's cards with step clips. |
-| NRI | $19 / $39 once | The two packs, priced for families abroad. |
+| NRI | $7 / $19 / $39 once | The three packs, priced for families abroad. The same plan cards show dollars when the payer is outside India; no separate tab. |
 | Cuisine cookbook | ₹99 once | For readers who do not contribute: a curated public collection of one cuisine, with cook mode and offline use. Single public recipes stay free to read. |
 | Printed cookbook | Later | Printed book with a QR code per recipe that plays the voice. Needs a print quote. |
 | Cooking 101 | Later | Paid beginner courses for the asker. Needs course content; no source for it yet. |
 
 - Packs, not a yearly plan: a family records a cook's dishes in a burst, then stops. A yearly plan would charge again after the recording is done.
+- Margin per pack, at about ₹5 a recipe (₹4.90 listening for 10 minutes, three tidied readings at ₹0.04) plus an assumed 2% payment fee: Pack of 3 keeps about ₹82, Pack of 10 ₹194, Pack of 30 ₹534. Calls twice as long still leave each pack in profit.
+- Pack of 3 and Pack of 10 have the same features; only the count differs. A Pack of 3 that stays public would sell only the backup, which people value only after a lost phone. Mixed rules also make "is my recipe public?" depend on the pack.
 - Every tier keeps the speaker's own voice in cook mode, because it is the cheaper voice. A 10-minute call at 24 kbps is about 1.8 MB, about ₹0.002 a month on Cloudflare R2 ($0.015/GB-month, no egress fee). An AI voice costs ₹30 per 10k characters.
-- Generated AI audio is stored, never generated again. One full AI read of a recipe costs about ₹4 to ₹5 once; its stored audio costs about the same as the speaker's clip, under ₹0.01 a month. "Ask the cook" answers are stored per recipe and question, so a repeated question costs nothing.
+- Generated AI audio is made on the first public play, then stored and never generated again. A recipe nobody plays costs nothing, which matters because free recipes have no cap. One full AI read of a recipe costs about ₹4 to ₹5 once; its stored audio costs about the same as the speaker's clip, under ₹0.01 a month. "Ask the cook" answers are stored per recipe and question, so a repeated question costs nothing.
 - Cost: about ₹5 of Sarvam speech-to-text per 10-minute call (₹30 an hour). StoryWorth and Remento sell elders' stories with one printed book for $99.
 - No cap on free recipes: a cap cannot be enforced without accounts, saves no cost, and shrinks the archive.
 - Public archive: free and ad-free, the discovery and SEO engine. Free recipes can appear in paid cuisine cookbooks; the Ring screen notice says so. Income later from sponsored collections by spice and staple brands, not pre-roll ads.
-- Consent: the speaker owns the voice. The public copy of a free recipe has no name. Its voice goes public only after the speaker says yes, asked in their language on the call screen; without a yes, the public copy is the transcript read by an AI voice. The Ring screen must say that free recipes are public, before the speaker answers.
+- Consent: the speaker owns the voice. Its voice goes public only after the speaker says yes, asked in their language on the call screen; without a yes, the public copy is the transcript read by an AI voice. A public voice can be cloned from a few seconds of speech, and a family call also holds other people's voices. The Ring screen must say that free recipes are public, before the speaker answers. The speaker can later switch a recipe back to the AI voice or take it off the archive. Removal stops new copies; it cannot recall cookbooks already sold, and the Ring screen notice says so.
+- Free voices stay on the phone. The server gets a free recipe's audio only after the speaker's yes; the AI voice is made from the text. On payment, the app uploads the recording from the phone to the vault. Cost: a free user who loses the phone loses the voice. That gap is the paid backup.
+- Public copy scrub, run before review: drop `from` and `to`. Replace a person's name in the steps with "kanna" (ta) or "beta" (hi). Drop phone numbers, emails and street addresses. Names are not on the card as ingredients, but the spoken steps keep them ("Arjun ku pudikkum, konjam uppu"). Name detection is open: the scrub misses some names and can hit an ingredient word, so the review below decides.
+- Places: the publish screen asks for the town or city ("Thanjavur"). A place phrase in the steps ("our Thanjavur house") becomes that town. The town also tags the recipe for cuisine cookbooks.
+- Review before publish: the publisher sees the public card under "This is what gets published" and can edit any line. Nothing goes public without their OK. Text they typed and approved goes out as approved, for example a dish title with a name ("Ammu Pachiya's rasam").
+- Browser listening in Chrome sends audio to Google. The privacy notice says so, and never claims the voice stays on the phone.
 - Speakers are anyone who cooks for the family: a parent, a grandparent, the family cook or a helper. Pitch and plan names do not assume a mother.
 - "Ask the cook" never puts new words in the speaker's mouth: it plays the clip where they said it, or a plain AI voice says the recipe does not say. No voice clone in v1, because it breaks "it never guesses".
 - Video or YouTube link with voice control: not now. The IFrame API gives play, pause and seek, but no step text, so only "ruko / play / back 10 s" would work. It is a different product from the speaker's voice.
-- Language: stay with Tamil and Hindi. Tamil fails on Safari only; Hindi works there but mishears. The fix is the engine (Sarvam on a server), not the language.
+- Language: Tamil and Hindi now. Tamil fails on Safari only; Hindi works there but mishears. The fix for that is the engine (Sarvam on a server), not more languages. More Indian languages come later, one at a time, after the server engine: Marathi first, because it reuses the Devanagari handling. The deck says this on the proof slide.
 
 ## Out of scope
 
-Story mode (deck "next" slide). Languages other than Tamil and Hindi. Server sync.
+Story mode (deck "next" slide). Languages other than Tamil and Hindi, for now (see "Language" above). Server sync.
 
 ## Look
 
@@ -101,22 +109,36 @@ App, README with a judge quickstart, parser tests and CI, `.env.example`, deck P
 
 ## Open items
 
+### Before submission (30 Nov, 11:59 PM IST)
+
+Submit by afternoon: a failed automatic check returns the form to draft by email (HACKATHON.md rule 10). Do these in order.
+
+1. Live link: https://buildforbharat-pakwaani.vercel.app (Vercel, Samyu's account). The live build predates the `index.html` link-preview change: `/og.png` returns 404 and the old "Ask Amma" description serves. The working tree passes `npm test`, `npm run build` and `oxlint`. Redeploy it, then commit and push, so the public repo matches the live site (a submission rule).
+2. Link preview: `public/og.png` (1200 × 630) and its tags are in `index.html`. After deploy, check that `/og.png` returns 200 and paste the link in a WhatsApp chat to see the preview. WhatsApp caches previews per URL, so an old preview can persist.
+3. Demo phones: the IndexedDB name is now `pakwaani`, so recipes saved under the old name no longer show. Re-save demo recipes before recording.
+4. Gnani, before the video: on the live site, do one rehearsal turn with Gnani and check the caption. A headless call through the built app reached Gnani (HTTP 200) and, with Gnani mocked, sent 5.7 s of the spoken clip as WAV. A real transcript through the app is not yet seen. Each request now sends all ingredient names as `keyterms` (JSON array, Gnani allows 200). Gnani warns context can also hurt: compare one clip with and without it.
+5. Video: record and upload to YouTube per the script in SUBMIT.md (local only). The live voice segment must be a real phone recording.
+6. Deck draft: https://claude.ai/artifact/4tpFuEKfWK2hkCJkZiY4iE (15 slides, 4 required headings, cited numbers, Gnani included, one slide of app screenshots). Fill the [brackets] (links, revenue sizing and pricing: Samyu's call), then export PDF. The proof slide's accuracy line counts `src/lib/recipes.test.ts` (13 scripted calls, 144 ingredient checks, typed text, not recordings); update it if the test changes. The deck uses DESIGN.md's tokens and type roles, dark ground only. Check that Caveat, Lora and Noto Sans load in the exported PDF. Unused deck uploads: the early mark draft and the first ring and card screenshots (asset ids 9e8ca68dfa20978c3548869802e39231, a395d1d2bd0bae9f8838d0bd1e369007). Delete them only after Samyu says yes. The close slide's [YouTube link] waits for step 5; then export the PDF (15 pages, 10 MB max). Deck copy: the users, flow and moment slides use Priya and Amma as one example; every other slide says "the elder" or "they", because the speaker can be any elder or the family cook. Slides format: one plain gradient per background only (two radials turned every slide white), and a moving keyframe replaces a card's tilt.
+7. Wispr Flow use is written in README and the deck's Wispr slide: prompts dictated through Flow, the Prompt Engineer transform, and three parser rules taken from Flow (backtrack, commas end an amount, the word dictionary). Add any other real use before submitting.
+
+### After the hackathon
+
+Shortlist is 2 Dec; the finale is 13 Dec (HACKATHON.md). Keep the repo public and the live link up until results.
+
 - Pre-recorded Gnani sample (approved by Samyu): a real person records the sample lines in `src/lib/samples.ts` as one take, Tamil first, Hindi if a fluent speaker is available. Split it at the pauses, transcribe each line once with Gnani (about 100 credits a line), and store the transcripts. The sample call plays each clip, then feeds its transcript to the parser; the card keeps the whole take as its voice. Label: "Pre-recorded voice, transcribed by Gnani". No side-by-side with browser listening: headless browsers cannot run recognition, so it cannot be measured.
+- Native-speaker check of the newer measure words in `UNITS` and `VAGUE` (`src/lib/parse.ts`): Tamil kopai, thamlar, suthu, kuzhi karandi, nuni; Hindi karchi, chamcha, nok, dhaar.
+- Tested by Samyu's own family; the deck's proof slide says so. Next: a family outside it, ideally before the 2 Dec shortlist, with a real quote for the proof slide.
 - Phone test, home note: on a real iPhone, iPad and Android, check that "No Tamil without a key on this browser" shows only on the Apple devices with Tamil chosen. Headless checks used faked user agents.
 
 - Safari `hi-IN` is verified to ask, answer and save. Its words are often wrong ("do aloo kaat" → "2 अलका", "jeera" → "देर"). The parser cannot fix that; the Sarvam key path is the fix.
 - Test in Chrome (not installed) and on a phone (via `npx localtunnel --port 5173`).
 - Native-speaker check of `PROMPTS` in `src/lib/parse.ts`.
-- Wispr Flow use is written in README and the deck's Wispr slide: prompts dictated through Flow, the Prompt Engineer transform, and three parser rules taken from Flow (backtrack, commas end an amount, the word dictionary). Add any other real use before submitting.
-- Live link: Vercel or Netlify on Samyu's account.
 - Sarvam path: test with Samyu's key on Safari Tamil and Hindi. Tune `VAD` in `src/lib/speech.ts` if turns cut too early or late. Open the call with `?debug`: each "clip:" log line shows seconds sent against seconds of voice. If silence is still a large share, trim clips before upload (cost: WAV is about 8 times the upload size of Opus). Also check that `idleMs: 2000` never cuts her first syllable.
 - Card PNG for sharing (adapt `exportCard.ts` from Postmarked Kitchen).
 - Native-speaker check of the elder strings `T` in `src/App.tsx`.
 - Persona walk, deferred: a preview of what the elder will see, for the asker; test the ask link inside WhatsApp's in-app browser on a real Android phone; a spoken "got it" after each line (risk: talks over the elder); the asker's phone number in the ask link so Send opens their chat (Samyu's call: a number in a URL); a "how many people?" question.
 - Native-speaker check of the new words: `DONE_ALONE` ("avlo dhaan", "bas itna hi"), `ONLY` ("ore", "mattum"), `YES`, `NO`, "galat", "mutthi" and the `over` / `more` prompts in `src/lib/parse.ts`.
 - Samyu: record one real Tamil sample voice clip so the demo card has a voice.
-- Deck draft: https://claude.ai/artifact/4tpFuEKfWK2hkCJkZiY4iE (15 slides, 4 required headings, cited numbers, Gnani included, one slide of app screenshots). Fill the [brackets] (links, revenue sizing and pricing: Samyu's call), then export PDF. The proof slide's accuracy line counts `src/lib/recipes.test.ts` (13 scripted calls, 144 ingredient checks, typed text, not recordings); update it if the test changes. Video script: SUBMIT.md (local only). The deck uses DESIGN.md's tokens and type roles, dark ground only. Check that Caveat, Lora and Noto Sans load in the exported PDF. The deck holds one unused upload (an early mark draft); delete it from the deck's assets. Deck copy: the users, flow and moment slides use Priya and Amma as one example; every other slide says "the elder" or "they", because the speaker can be any elder or the family cook. Slides format: one plain gradient per background only (two radials turned every slide white), and a moving keyframe replaces a card's tilt.
-- Link preview: add `og:image` to `index.html` once the live host gives an absolute URL.
 - Voice quality (Vani, Lekha): later. Voice provider, Samyu's call: Sarvam Bulbul v3 fits best (Tamil and Hindi, same key, ₹30 per 10k characters after signup credit). Navana Bodhi is cheaper (₹12 per 10k, ₹1,000 signup credit) but is a new account and its browser CORS is unchecked. ElevenLabs and Cartesia free tiers forbid commercial use; Kalpa has no Tamil; Soniox has no free tier; Maya 2 Native is free only self-hosted.
 - Native-speaker check of the no-name ask message in `src/App.tsx` (`ask`) and `T.micOff`.
 - Parser: "aloo do gobhi ek" is ambiguous without commas. The number-before-noun reading wins.
@@ -136,7 +158,6 @@ App, README with a judge quickstart, parser tests and CI, `.env.example`, deck P
 - Accessibility: the Ring copy says "tap the green button". That is a cue by colour only, and red-green colour blindness is common in older men. Add a visible label under Answer once the native-speaker check covers it.
 - Accessibility: the card's voice player is the browser's `<audio>`, with a small play icon. An elder may want to replay it. One large "Play their voice" button would fix that.
 - Name: check "Pakwaani" on the Play Store, `.in`/`.app` domains and the hackathon entry list. A web search found no app with that name; that is not a trademark search.
-- Demo phones: the IndexedDB name is now `pakwaani`, so recipes saved under the old name no longer show. Re-save demo recipes before recording.
 - Home form: on a phone, check that a tap on Ask with an empty dish focuses the field and shows the "required" bubble.
 - Phone test: after "Send", check that WhatsApp delivers the text and link together with the audio file. If the text is dropped, the asker gets a voice note and no card.
 - Phone test, interruptions: on Chrome Android and iPhone Safari, take a real phone call mid-call. Check that the call shows paused on return, that Carry on brings listening back, and that the voice clip skips the paused time. Headless walks only fake the hide and mic-mute events.
@@ -144,7 +165,6 @@ App, README with a judge quickstart, parser tests and CI, `.env.example`, deck P
 - Drafts, deferred: deleting old drafts. One draft per recipe request is small, and End deletes it.
 - Call pause, deferred: pause and continue by voice ("oru nimisham" is also a cooking time, and continuing by voice needs the mic open while paused); tap a caption line to remove stray chatter ("galat" removes only the last line).
 - Phone test: the speech `network` restart is tested with a fake recogniser only. On Chrome Android, switch to flight mode for 2 s mid-call and check that listening comes back.
-- Gnani, before the video: on the live site, do one rehearsal turn with Gnani and check the caption. A headless call through the built app reached Gnani (HTTP 200) and, with Gnani mocked, sent 5.7 s of the spoken clip as WAV. A real transcript through the app is not yet seen. Each request now sends all ingredient names as `keyterms` (JSON array, Gnani allows 200). Gnani warns context can also hurt: compare one clip with and without it.
 - Gnani credits: unknown whether they are charged per second or per request. Send a 2 s and a 10 s clip and compare the dashboard. Per second: silence trimming saves credits directly. Per request: fewer, longer turns save more.
 - Gnani, later experiments: `topic` (one line: "a home cook dictating a recipe") and `previous_text` (the last turn) are context hints. `substitution_map` (10 rules) can fix a word it always mishears. Safari's MP4 clips could go to Gnani as `.m4a` with no WAV step (8 times smaller); untested.
 - Spelling hints from edits, deferred (a Wispr Flow idea): an ingredient name the asker corrects on the card could join `vocab()` for the next call's `keyterms`. Cost: names saved in localStorage, and a wrong edit then biases every later call.
@@ -159,7 +179,7 @@ App, README with a judge quickstart, parser tests and CI, `.env.example`, deck P
 - Cook mode gaps, not fixed: the mic listens for the whole wait, so a TV can say "next"; no timer for a timed step; a linked card with no Tamil or Hindi voice on the phone shows the step and says nothing.
 - Break audit, limits: cook mode and resume decode the whole recording (about 11 MB of memory per minute at 48 kHz); abandoned drafts are never removed; no line tells the elder that the voice is recorded.
 
-- Pricing: the plan table under "Business model" holds proposed prices. Samyu confirms them before the deck's [Pricing] and [Revenue sizing] brackets are filled.
+- Pricing: the deck's pricing slide shows the plan table under "Business model", marked proposed. The market slide's year-1 target (10,000 paying families × about ₹400 ≈ ₹40 L) assumes a 40/30/20/10 mix of Pack of 3, Pack of 10, Pack of 30 and abroad (at $19, about ₹1,600) and a 2% paid share; neither is measured. Only Samyu's own family has tested the app.
 - Tidied steps: not yet run against the real Sarvam API (no key in this session). On the first real run, check that `reasoning_effort: null` turns reasoning off (Sarvam's docs give both `null` and `none`), and read the steps against the spoken lines.
 
 ## Insights
@@ -173,10 +193,11 @@ App, README with a judge quickstart, parser tests and CI, `.env.example`, deck P
 - Romanised Tamil words take "in" endings: "neyyila" (in ghee), "ennaila" (in oil). Only these endings match, after an alias of 3 letters or more.
 - Two rising numbers in a row are a range: "rendu moonu thakkali" is "2-3", not 3. The second number is at most double the first, so "do sau gram" is not a range. After a word that is no ingredient, Hindi "do" is the verb ("bhigo do teen ghanta" is 3 hours). Limits: a silent self-correction ("rendu, moonu") also shows 2-3, and "tamatar do teen pyaaz" reads as 2-3 onions.
 - Cook mode hints are in Tamil and Hindi (native-speaker checked for Tamil). A hint that quotes a spoken command must name a word in the command lists in `src/lib/parse.ts`. "திரும்பச் சொல்லுங்க" read as carry on until திரும்பச் joined the repeat words, because its சொல்லுங்க is a resume word.
-- Answers in her own unit win over the unit the question named: "konjam vellam" asks for spoons, and "arai cup" gives ½ cup. ml was missing, so "200 ml" of water became 200 cups. Jaggery lumps ("katti", "achu", "dali") are pieces and "urundai" is a ball. Other everyday units: old rice measures (padi, aazhakku, ulakku, kept as said, never converted), bunch (kattu, gaddi), sprig (kothu), drops (sottu, boond), packet, lota, and typed short forms (gm, kgs, ltr). A karandi is a ladle, and a chinna karandi a small ladle (for ghee, oil, rasam). A size word before any unit but a spoon stays on the card ("2 big glasses"); before a spoon it gives tsp or tbsp. All count as units only right after a number, so "aachu" (done) or "kattu" (tie) elsewhere is safe. Limits: "ek pav" alone stays ¼ with no unit (250 g in the north, a bread bun in Mumbai); "moonu padi" read as 3 steps would show as 3 padi.
+- Answers in her own unit win over the unit the question named: "konjam vellam" asks for spoons, and "arai cup" gives ½ cup. ml was missing, so "200 ml" of water became 200 cups. Jaggery lumps ("katti", "achu", "dali") are pieces and "urundai" is a ball. Other everyday units: old rice measures (padi, aazhakku, ulakku, kept as said, never converted), bunch (kattu, gaddi), sprig (kothu), drops (sottu, boond), packet, lota, and typed short forms (gm, kgs, ltr). A karandi, karchi or kalchi is a ladle; a chinna karandi a small ladle (for ghee, oil, rasam), a kuzhi karandi a big one. A chamcha is a big spoon, not tbsp. Also: suthu (a round of oil on a dosa), kopai (cup), thamlar (glass), tin, dabba (box), and "kai pidi" as a handful. A size word before any unit but a spoon stays on the card ("2 big glasses"); before a spoon it gives tsp or tbsp. All count as units only right after a number, so "aachu" (done) or "kattu" (tie) elsewhere is safe. Pav is a fixed 250 g, so it converts ("aadha pav paneer" is 125 g), but only before an ingredient or at the end of an answer; "chaar pav" is 4 bread rolls, a "check" row. "pav kilo" is ¼ kg. Size comparisons (matar jitna, paaku alavu) and a spoon's tip (nok, nuni) or a drizzle (dhaar) are vague and get asked about. Limits: "do pav butter mein seko" still reads 500 g butter; "moonu padi" read as 3 steps would show as 3 padi.
 - "der" is feminine, so "थोड़ी देर" is a while and is not asked about. Masculine "थोड़ा देर" is Safari mishearing "thoda jeera" and is asked about.
 
 - "Who knows the recipe" starts empty, with "e.g. Appa, Paati, Amma" as the placeholder. A default of "Amma" assumed the cook is a mother and hid Chrome's other suggestions. The Tamil demo is Appa's recipe for Arjun, the deck's story.
+- The main demo button plays the Hindi sample; Tamil is the smaller "or in Tamil" link. Hindi browser listening works on Chrome and Safari; Tamil fails on Safari.
 - The home screen opens on the brand, not a warning. The keyless accuracy note shows only with Settings open; the Safari "no Tamil" warning always shows. The demo button names no duration, because the scripted call runs about 40 s.
 
 - Safari speech never marks a result final, and can resend a line after `abort()` with a word in front. `src/lib/speech.ts` commits a draft after 1.5 s of silence and drops repeats inside 20 s.

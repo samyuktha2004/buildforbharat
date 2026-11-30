@@ -99,6 +99,7 @@ The English line under a native line is `max(0.7em, --t-1)`, at 75% opacity, or 
 - Spacing steps: 4, 8, 12, 16, 20, 24, 32. 20 is the phone side gutter.
 - Radii: `--r-paper` 4px for anything paper, `--r-field` 12px, `--r-pill` 999px for buttons and pills, bubble 20px with one 4px corner (speech tail).
 - Column: 430px on phones and for Ring and Call; 640px for the card.
+- Home from 960px wide: two columns in 1040px. Pitch, demo and settings on the left; the postcard and both CTAs on the right, so they sit above the fold at 1280 x 720.
 
 ## State matrix
 
@@ -107,7 +108,7 @@ The English line under a native line is `max(0.7em, --t-1)`, at 75% opacity, or 
 | `.big` button | fill token, white or counter text | brightness 1.08 | scale 0.98 | 3px saffron outline, 2px offset | 40% opacity, hint text says why | Form submit buttons never disable. A tap on an incomplete form focuses the empty field and shows the browser's "required" bubble |
 | `.red` End | `--red` | as `.big` | as `.big` | as `.big` | | Armed (`.armed`): 3px cream inset ring, label "tap again" |
 | `.answer` | `--green` circle, 96px | brightness 1.08 | scale 0.96 | as `.big` | | Ring pulse comes from this button |
-| `.pill` | `--line` border | border `--cream-2` | scale 0.98 | as `.big` | 40% | On: cream fill, counter text (on paper: ink fill) |
+| `.pill` | `--line` border | border `--cream-2` | scale 0.98 | as `.big` | 40% | On: cream fill, counter text (on paper: ink fill). Pending (engine tapped, no key yet): dashed `--cream-2` border, its one key box shows below |
 | field on ground | `--counter-2`, `--line` border | | | as `.big` | | |
 | field on paper | `--ink-line` dashed underline | | | as `.big` | | Placeholder `--ink-soft`, weight 400 |
 | `.saved-row` | paper, shadow | lifts 2px | scale 0.98 | as `.big` | | |

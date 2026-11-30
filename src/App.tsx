@@ -175,12 +175,15 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
   return (
     <section className="home">
       <Settings lang={who.lang} />
+      <div className="intro">
       <h1 className="brand">Pakwaani</h1>
       <p className="lede">Ask Amma, Appa, Paati, Thatha or your cook for a recipe. They just talk. You get a recipe card in their voice.</p>
       <div className="demo-row">
-        <button className="big saffron" onClick={() => onDemo('ta')}><Bi n="Try a demo call" e="in தமிழ் Tamil" /></button>
-        <button className="demo-alt" onClick={() => onDemo('hi')}>or in हिंदी Hindi</button>
+        <button className="big saffron" onClick={() => onDemo('hi')}><Bi n="Try a demo call" e="in हिंदी Hindi" /></button>
+        <button className="demo-alt" onClick={() => onDemo('ta')}>or in தமிழ் Tamil</button>
       </div>
+      </div>
+      <div className="ask">
       <div className="postcard">
         <span className="post-stamp" aria-hidden lang={who.lang}>{who.lang === 'ta' ? 'த' : 'हि'}</span>
         <h2 className="form-head">Ask someone in your family</h2>
@@ -193,6 +196,7 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
       </div>
       <button className="big green" onClick={() => check() && ask()}>Ask on WhatsApp</button>
       <button className="big ghost" onClick={() => check() && onRecord(who)}>Record on this phone</button>
+      </div>
       {cards.length > 0 && (
         <div className="saved">
           <h2>Saved recipes</h2>
@@ -214,12 +218,17 @@ function Settings({ lang }: { lang: Lang }) {
   const [open, setOpen] = useState(false)
   const [engine, setEng] = useState<EngineId>(getEngine())
   const [keys, setKeys] = useState(() => Object.fromEntries(KEYED.map(e => [e, getKey(e)])) as Record<Keyed, string>)
+  // One key box at a time: the tapped engine's. A keyless engine turns on when its key is saved.
+  const [shown, setShown] = useState<EngineId>(engine)
   const pick = (e: EngineId) => { setEngine(e); setEng(e) }
+  const tap = (e: EngineId) => { setShown(e); if (e === 'browser' || keys[e]) pick(e) }
   const save = (e: Keyed, v: string) => {
     setKey(e, v)
     setKeys(k => ({ ...k, [e]: v.trim() }))
-    if (!v.trim() && engine === e) pick('browser')
+    if (v.trim()) pick(e)
+    else if (engine === e) pick('browser')
   }
+  const box = shown === 'browser' ? null : shown
   return (
     <>
       <button className="gear" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Close settings' : `Listening: ${ENGINE_NAME[engine]}`}</button>
@@ -232,15 +241,16 @@ function Settings({ lang }: { lang: Lang }) {
           <p className="settings-note">Browser listening is free and needs no key. A key gives more accurate Tamil and Hindi. Each spoken turn is then sent to that service. Keys stay in this browser only.</p>
           <div className="pills" role="radiogroup" aria-label="Listening engine">
             {(['browser', ...KEYED] as EngineId[]).map(e => (
-              <button key={e} role="radio" aria-checked={engine === e} disabled={e !== 'browser' && !keys[e]} className={engine === e ? 'pill on' : 'pill'} onClick={() => pick(e)}>{ENGINE_NAME[e]}</button>
+              <button key={e} role="radio" aria-checked={engine === e} className={engine === e ? 'pill on' : shown === e ? 'pill pending' : 'pill'} onClick={() => tap(e)}>{ENGINE_NAME[e]}</button>
             ))}
           </div>
-          {KEYED.map(e => (
-            <label key={e}>
-              {ENGINE_NAME[e]} key <span className="keystate">{keys[e] ? 'key saved' : 'key not set'}</span>
-              <input type="password" autoComplete="off" defaultValue={keys[e]} onBlur={ev => save(e, ev.target.value)} placeholder={KEY_HINT[e]} />
+          {box && (
+            <label key={box}>
+              <span>{ENGINE_NAME[box]} key{keys[box] && <span className="keystate">saved</span>}</span>
+              {!keys[box] && <span className="key-hint">{KEY_HINT[box]}. Paste the key to switch.</span>}
+              <input type="password" autoComplete="off" defaultValue={keys[box]} onBlur={ev => save(box, ev.target.value)} placeholder="Paste key" />
             </label>
-          ))}
+          )}
         </div>
       )}
     </>
