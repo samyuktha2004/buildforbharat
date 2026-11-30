@@ -17,7 +17,7 @@ const INGREDIENTS: Entry[] = [
   { key: 'chillipowder', en: 'chilli powder', ta: 'மிளகாய்த்தூள்', hi: 'लाल मिर्च पाउडर', aliases: ['chilli powder', 'chili powder', 'mirch powder', 'mirchi powder', 'milagai thool', 'milagai podi', 'மிளகாய்த்தூள்', 'மிளகாய் தூள்', 'மிளகாய்ப்பொடி', 'மிளகாய் பொடி', 'मिर्च पाउडर', 'मिर्ची पाउडर'] },
   { key: 'chilli', en: 'chilli', ta: 'மிளகாய்', hi: 'मिर्च', aliases: ['chilli', 'chili', 'milagai', 'மிளகாய்', 'mirch', 'mirchi', 'मिर्च', 'मिर्ची'] },
   { key: 'pepper', en: 'black pepper', ta: 'மிளகு', hi: 'काली मिर्च', aliases: ['pepper', 'milagu', 'மிளகு', 'kali mirch', 'काली मिर्च'] },
-  { key: 'turmeric', en: 'turmeric', ta: 'மஞ்சள்', hi: 'हल्दी', aliases: ['turmeric', 'manjal', 'மஞ்சள்', 'haldi', 'हल्दी'] },
+  { key: 'turmeric', en: 'turmeric', ta: 'மஞ்சள்', hi: 'हल्दी', aliases: ['turmeric', 'manjal', 'மஞ்சள்', 'haldi', 'हल्दी', 'manja podi', 'manjal podi', 'manjal thool', 'மஞ்சப்பொடி', 'மஞ்ச பொடி', 'மஞ்சத்தூள்', 'மஞ்சள்பொடி'] },
   { key: 'oil', en: 'oil', ta: 'எண்ணெய்', hi: 'तेल', aliases: ['oil', 'ennai', 'ennei', 'எண்ணெய்', 'எண்ணை', 'நல்லெண்ணெய்', 'நல்லெண்ணை', 'nallennai', 'sesame oil', 'tel', 'तेल'] },
   { key: 'ghee', en: 'ghee', ta: 'நெய்', hi: 'घी', aliases: ['ghee', 'nei', 'ney', 'நெய்', 'घी'] },
   { key: 'onion', en: 'onion', ta: 'வெங்காயம்', hi: 'प्याज़', aliases: ['onion', 'onions', 'vengayam', 'வெங்காயம்', 'வெங்காயத்தாள்', 'pyaz', 'pyaaz', 'प्याज', 'प्याज़', 'kanda'] },
@@ -170,7 +170,8 @@ const NUMBERS: Record<string, number> = {
   thousand: 1000, aayiram: 1000, 'ஆயிரம்': 1000, hazaar: 1000, hazar: 1000, 'हज़ार': 1000, 'हजार': 1000,
 }
 // "do sau" is 200 and "dhai sau" 250: a hundred or thousand multiplies the number before it. A smaller
-// number after a round hundred adds on (200 50 → 250). "oru irunooru" is "about 200": that "one" is dropped.
+// number after a round hundred adds on (200 50 → 250). "oru irunooru", "oru 5 nimisham": "about", so that "one" is dropped.
+// Not before 2: "oru rendu" and "ek do" are "one or two".
 const ABOUT = new Set(['oru', 'ஒரு', 'ek', 'एक'])
 const combine = (toks: string[]) =>
   toks.reduce<string[]>((out, t) => {
@@ -178,7 +179,7 @@ const combine = (toks: string[]) =>
     if (p === undefined || n === undefined || RANGE.test(prev) || RANGE.test(t)) out.push(t)
     else if ((n === 100 || n === 1000) && NUMBERS[t] !== undefined && p < n) out[out.length - 1] = String(p * n)
     else if (p >= 100 && p % 100 === 0 && n < p) out[out.length - 1] = String(p + n)
-    else if (ABOUT.has(prev) && n >= 10) out[out.length - 1] = t
+    else if (ABOUT.has(prev) && n >= 3) out[out.length - 1] = t
     else out.push(t)
     return out
   }, [])
@@ -189,12 +190,16 @@ const joinNums = (toks: string[]) => combine(
 // "rendu moonu thakkali" is 2 to 3 tomatoes, not 3: two rising numbers in a row become one "2-3" word.
 // Up to double only, so "do sau gram" is not a range. Cost: a silent self-correction ("rendu, moonu") also shows 2-3.
 const RANGE = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/
+const JOIN = new Set(['to', 'or', 'ya', 'या', 'se', 'से', 'அல்லது'])
 const ranges = (toks: string[]) =>
   toks.reduce<string[]>((out, t, k) => {
     const prev = out[out.length - 1] ?? '', a = RANGE.test(prev) ? undefined : num(prev), b = RANGE.test(t) ? undefined : num(t)
     // "bhigo do teen ghante": after a word that is no ingredient, Hindi "do" is the verb "give", not 2.
     const verb = ['do', 'दो'].includes(prev) && k > 1 && !matchAt(toks, k - 2)
-    if (a !== undefined && b !== undefined && a < b && b <= a * 2 && !verb) out[out.length - 1] = `${a}-${b}`
+    // "2 to 3", "do ya teen", "do se teen": a joining word between two rising numbers makes a range of any width.
+    const a2 = out.length > 1 && JOIN.has(prev) && !RANGE.test(out[out.length - 2]) ? num(out[out.length - 2]) : undefined
+    if (a2 !== undefined && b !== undefined && a2 < b) out.splice(-2, 2, `${a2}-${b}`)
+    else if (a !== undefined && b !== undefined && a < b && b <= a * 2 && !verb) out[out.length - 1] = `${a}-${b}`
     else out.push(t)
     return out
   }, [])
@@ -352,8 +357,14 @@ const SIZE_NAME: Record<string, string> = { elumichai: 'lemon', 'எலுமி
 const CHANGE = ['change that', 'maathu', 'maattu', 'mathu', 'மாத்து', 'மாற்று', 'badlo', 'बदलो', 'badal do', 'बदल दो', 'galat', 'गलत']
 
 const norm = (s: string) =>
-  // A full stop splits words but not "1.5".
-  s.normalize('NFC').toLowerCase().replace(/[,!?;:"'()।॥\-–]/g, ' ').replace(/\.(?!\d)|(?<!\d)\./g, ' ').replace(/\s+/g, ' ').trim()
+  // A full stop splits words but not "1.5". Engines and typing write amounts many ways: Devanagari and Tamil
+  // digits, "2tsp", "1/2", "½", "1 1/2". All become plain digits ("1 1/2" is 1.5, not ½).
+  s.normalize('NFC').toLowerCase()
+    .replace(/[०-९]/g, d => String(d.charCodeAt(0) - 0x0966)).replace(/[௦-௯]/g, d => String(d.charCodeAt(0) - 0x0be6))
+    .replace(/(\d)(tsp|tbsp|gms?|g|kgs?|ml|ltrs?|cups?|spoons?)\b/g, '$1 $2')
+    .replace(/(\d+)\/(\d+)/g, (m, a: string, b: string) => (+b ? String(+a / +b) : m))
+    .replace(/(\d*)([¼½¾])/g, (_, d: string, f: string) => ` ${(d ? +d : 0) + ({ '¼': 0.25, '½': 0.5, '¾': 0.75 } as Record<string, number>)[f]} `)
+    .replace(/\b(\d+)\s+(0\.\d+)\b/g, (_, a: string, b: string) => String(+a + +b)).replace(/[,!?;:"'()।॥\-–]/g, ' ').replace(/\.(?!\d)|(?<!\d)\./g, ' ').replace(/\s+/g, ' ').trim()
 
 // "oru kai pidi" is "oru pidi": the "hand" word is dropped before a handful word.
 // Pav is ¼ only in "pav kilo"; elsewhere it is a unit or bread (see PAV).
@@ -494,6 +505,12 @@ export function timesIn(text: string): { n: number; label: string }[] {
   })
 }
 
+/** A typed amount in the card's style: "1/2 spoon" → "½ spoon", "1 1/2 cup" → "1½ cup". Other fractions stay as typed. */
+const GLYPH: Record<string, string> = { '1/2': '½', '1/4': '¼', '3/4': '¾' }
+export const typedQty = (s: string) =>
+  s.replace(/(?:\b(\d+)\s+)?\b(1\/2|1\/4|3\/4)\b/g, (_, whole: string | undefined, f: string) => `${whole ?? ''}${GLYPH[f]}`)
+    .replace(/\b(\d+)\.(5|25|75)\b/g, (_, whole: string, f: string) => `${whole === '0' ? '' : whole}${GLYPH[{ 5: '1/2', 25: '1/4', 75: '3/4' }[f as '5' | '25' | '75']]}`)
+
 export function formatQty(n: number, unit?: string) {
   const whole = Math.floor(n)
   const part = ({ 0.25: '¼', 0.5: '½', 0.75: '¾' } as Record<number, string>)[n - whole]
@@ -598,6 +615,8 @@ export type Session = {
   ending: boolean
   // How many steps the last spoken line became, so "change that" removes the whole line.
   parts?: number
+  // The last line was a bare "illa": a cook who pauses after it gives the right amount in the next line.
+  oops?: boolean
 }
 
 // One breath can hold the whole recipe. A long line becomes steps at sentence ends and at the words
@@ -699,7 +718,8 @@ function amend(w: string[], at: number, said: string[]): string[] | null {
   while (a > 0 && !clauseEnd(w[a - 1]) && num(norm(w[a - 1])) !== undefined) a--
   while (e < w.length - 1 && !clauseEnd(w[e]) && num(norm(w[e + 1])) !== undefined) e++
   const oldUnit = !clauseEnd(w[e]) && !!UNITS[norm(w[e + 1] ?? '')]
-  const end = units.length && oldUnit ? e + 1 : e
+  // The old unit is re-put (or replaced), so it is always cut from the rest of the line.
+  const end = oldUnit ? e + 1 : e
   const trail = w[end].match(/[.,!?;:।]+$/)?.[0] ?? ''
   const put = [...nums, ...(units.length ? units : oldUnit ? [w[e + 1].replace(/[.,!?;:।]+$/, '')] : [])]
   put[put.length - 1] += trail
@@ -729,12 +749,12 @@ function resay(text: string): string {
 }
 
 /** "illa, rendu" or "maathu, anju cup thanni" on its own line: fixes that amount in the last spoken line. */
-function amendLast(s: Session, text: string): { session: Session; reply: Reply; done: boolean } | null {
+function amendLast(s: Session, text: string, afterNo = false): { session: Session; reply: Reply; done: boolean } | null {
   const cw = text.trim().split(/\s+/)
   let j = 0
   while (j < cw.length && (OOPS.has(norm(cw[j])) || FILLER.has(norm(cw[j])) || CHANGE_WORDS.has(norm(cw[j])))) j++
   const lead = cw.slice(0, j).map(norm), rest = cw.slice(j)
-  if (!lead.some(x => NEG.has(x) || CHANGE_WORDS.has(x) || OOPS.has(x)) || !s.steps.length) return null
+  if (!(afterNo || lead.some(x => NEG.has(x) || CHANGE_WORDS.has(x) || OOPS.has(x))) || !s.steps.length) return null
   if (!rest.some(x => num(norm(x)) !== undefined) || !rest.every(x => amountWord(norm(x)) || keyOf(x) || NOT_NAMES.has(norm(x)) || FILLER.has(norm(x)))) return null
   const key = rest.map(keyOf).find(Boolean)
   const first = s.steps.length - (s.parts ?? 1)
@@ -747,7 +767,11 @@ function amendLast(s: Session, text: string): { session: Session; reply: Reply; 
     }
     if (t < 0) return null
   }
-  const fixed = amend(s.steps[t].split(/\s+/), at, rest)
+  // A trailing "illa" from the line before is part of this correction, so it leaves the step.
+  const words = s.steps[t].split(/\s+/)
+  while (afterNo && words.length > 1 && OOPS.has(norm(words[words.length - 1]))) words.pop()
+  if (afterNo) words[words.length - 1] = words[words.length - 1].replace(/[,;:]$/, '')
+  const fixed = amend(words, Math.min(at, words.length), rest)
   if (!fixed) return null
   const steps = s.steps.map((x, k) => (k === t ? fixed.join(' ') : x))
   const changed: string[] = []
@@ -774,12 +798,14 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
     if (isCommand(text, NO)) return { session: s, reply: { say: p.more, show: 'Not finished. Keep talking.' }, done: false }
   }
   // "Aama", "haan ji" on their own are listening noises, not recipe steps.
-  if (tokens(text).every(w => FILLER.has(w))) return { session: s, reply: null, done: false }
+  if (tokens(text).every(w => FILLER.has(w))) return { session: { ...s, oops: tokens(text).some(w => OOPS.has(w)) }, reply: null, done: false }
+  const afterNo = !!s.oops
+  if (afterNo) s = { ...s, oops: false }
   // Speech engines often send the same final line twice.
   if (s.steps.length && norm(s.steps.slice(-(s.parts ?? 1)).join(' ')) === norm(text)) return { session: s, reply: null, done: false }
   if (isCommand(text, DONE) || isAlone(text, DONE_ALONE)) return { session: { ...s, ending: true }, reply: endAsk(s.lang), done: false }
   // After "is it finished?", "illa, moonu thakkali" is more recipe, not a correction.
-  const amended = wasEnding ? null : amendLast(s, text)
+  const amended = wasEnding ? null : amendLast(s, text, afterNo)
   if (amended) return amended
 
   // "illa illa, maathu, ...": leading fillers do not hide a change word.
@@ -917,5 +943,7 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
     }
   }
   const asksEnd = over && !reply
-  return { session: { ...s, steps: [...s.steps, ...parts], ingredients, pending, unclear, parts: parts.length, ending: asksEnd }, reply: asksEnd ? endAsk(s.lang) : reply, done: false }
+  // "...arai spoon seeragam, illa" then a pause: the next line can carry the right amount.
+  const oops = OOPS.has(toks[toks.length - 1] ?? '')
+  return { session: { ...s, steps: [...s.steps, ...parts], ingredients, pending, unclear, parts: parts.length, ending: asksEnd, oops }, reply: asksEnd ? endAsk(s.lang) : reply, done: false }
 }

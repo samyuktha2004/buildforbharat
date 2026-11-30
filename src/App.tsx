@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { askIn, command, COOKS, endAsk, mentions, pauses, handle, newSession, PROMPTS, thanks, timesIn, type Lang, type Session } from './lib/parse.ts'
+import { askIn, command, COOKS, endAsk, mentions, pauses, handle, newSession, PROMPTS, thanks, timesIn, typedQty, type Lang, type Session } from './lib/parse.ts'
 import { canRecognise, hasClip, hush, joinAudio, listener, recorder, say, turns } from './lib/speech.ts'
 import { webmSeconds } from './lib/webm.ts'
 import { ENGINE_NAME, EngineError, KEYED, getEngine, getKey, setEngine, setKey, transcribe, type EngineId, type Keyed } from './lib/engines.ts'
@@ -830,7 +830,7 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
     const c: Card = {
       ...edit,
       // An added row left empty is dropped; one typed only in English shows that name.
-      ingredients: edit.ingredients.map(i => ({ ...i, native: i.native.trim() || i.spoken || i.en.trim(), en: i.en.trim(), std: i.std?.trim() || null })).filter(i => i.native),
+      ingredients: edit.ingredients.map(i => ({ ...i, native: i.native.trim() || i.spoken || i.en.trim(), en: i.en.trim(), std: typedQty(i.std?.trim() ?? '') || null })).filter(i => i.native),
       steps: edit.steps.map((t, n) => t.trim() || card.steps[n]),
       // Tidied readings were made from the old words.
       method: undefined,

@@ -1,4 +1,4 @@
-import { vocab, type Lang } from './parse.ts'
+import { typedQty, vocab, type Lang } from './parse.ts'
 
 export type EngineId = 'browser' | 'sarvam' | 'gnani' | 'wispr'
 export type Keyed = Exclude<EngineId, 'browser'>
@@ -74,8 +74,9 @@ async function gnani(clip: Blob, lang: Lang): Promise<string> {
   return ((await res.json()) as { transcript?: string }).transcript ?? ''
 }
 
+// Sarvam writes "1/2 spoon" and "0.5 spoon": captions and steps take the card's ½ style.
 export const transcribe = (engine: Keyed, clip: Blob, lang: Lang) =>
-  engine === 'sarvam' ? sarvam(clip, lang) : engine === 'gnani' ? gnani(clip, lang) : wispr(clip, lang)
+  (engine === 'sarvam' ? sarvam(clip, lang) : engine === 'gnani' ? gnani(clip, lang) : wispr(clip, lang)).then(typedQty)
 
 async function toWav16k(clip: Blob): Promise<string> {
   const bytes = new Uint8Array(await wav16k(clip))

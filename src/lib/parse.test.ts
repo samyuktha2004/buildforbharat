@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { command, COOKS, extract, pauses, handle, newSession, parseAnswer, PROMPTS, timesIn, type Lang, type Session } from './parse.ts'
+import { command, COOKS, extract, pauses, handle, newSession, parseAnswer, PROMPTS, timesIn, typedQty, type Lang, type Session } from './parse.ts'
 import { SAMPLES } from './samples.ts'
 import { HEARD } from './sampleHeard.ts'
 import { CLIPS } from './promptClips.ts'
@@ -553,6 +553,11 @@ test('a correction rewrites the amount in place: the step says it once, and the 
   assert.deepEqual(two.s.steps, ['rendu spoon uppu, rendu thakkali'], 'the named food\'s amount, not the nearest one')
   assert.equal(ing(two.s, 'salt')?.std, '2 spoons')
   assert.deepEqual(run('ta', ['oru spoon uppu podu', 'illa rendu spoon']).s.steps, ['rendu spoon uppu podu'])
+  const half = run('ta', ['oru spoon uppu podu, illa arai'])
+  assert.deepEqual(half.s.steps, ['arai spoon uppu podu'], 'a correction with no unit keeps the old unit once')
+  assert.equal(ing(half.s, 'salt')?.std, '½ spoon')
+  assert.equal(ing(run('ta', ['oru spoon uppu podu', 'illa 1/2 spoon']).s, 'salt')?.std, '½ spoon', 'typed fractions are numbers')
+  assert.equal(extract('½ spoon uppu', 'ta', 0)[0]?.std, '½ spoon')
 })
 
 test('everyday kitchen words land on the right food: the longest prefix wins, and look-alikes are not food', () => {
@@ -564,4 +569,37 @@ test('everyday kitchen words land on the right food: the longest prefix wins, an
     ['நல்லெண்ணெய்', 'ta', 'oil'], ['கோஸ் அரை', 'ta', 'cabbage'], ['மைதா', 'ta', 'maida'], ['mooli', 'hi', 'radish'], ['மோர்', 'ta', 'buttermilk'], ['badam', 'hi', 'almond'],
   ]
   for (const [t, lang, want] of cases) assert.equal(extract(t, lang, 0)[0]?.key ?? '', want, t)
+})
+
+test('an amount typed on the edit screen takes the card\'s fraction style', () => {
+  assert.equal(typedQty('1/2 spoon'), '½ spoon')
+  assert.equal(typedQty('1 1/2 cup'), '1½ cup')
+  assert.equal(typedQty('3/4'), '¾')
+  assert.equal(typedQty('1/3 cup'), '1/3 cup', 'no glyph style for thirds: kept as typed')
+  assert.equal(typedQty('11/2 spoon'), '11/2 spoon', 'not inside a bigger number')
+  assert.equal(typedQty('2 spoons'), '2 spoons')
+})
+
+test('amounts written in other ways: mixed fractions, Indian-script digits, a glued unit, "2 to 3"', () => {
+  const std = (t: string, lang: Lang = 'ta') => extract(t, lang, 0)[0]?.std
+  assert.equal(std('1 1/2 spoon uppu'), '1½ spoons', 'not ½')
+  assert.equal(std('1 ½ spoon uppu'), '1½ spoons')
+  assert.equal(std('२ चम्मच तेल', 'hi'), '2 spoons')
+  assert.equal(std('௨ spoon எண்ணெய்'), '2 spoons')
+  assert.equal(std('2tsp oil'), '2 tsp')
+  for (const t of ['2 to 3 spoon tel', 'do ya teen chammach tel', 'do se teen chammach tel']) assert.equal(std(t, 'hi'), '2-3 spoons', t)
+  assert.equal(std('ரெண்டு அல்லது மூணு தக்காளி'), '2-3')
+  assert.deepEqual(timesIn('5 to 10 minutes').map(x => x.label), ['5-10 mins'])
+  assert.equal(std('upar se aadha chammach garam masala', 'hi'), '½ spoon', '"se" without a number on both sides is not a range')
+  assert.equal(typedQty('0.5 spoon'), '½ spoon')
+})
+
+test('a cook who pauses after "illa" still corrects: the next line carries the amount', () => {
+  const a = run('ta', ['அரை spoon சீரகம். இல்ல,', 'கால் spoon சீரகம்'])
+  assert.deepEqual(a.s.steps, ['கால் spoon சீரகம்.'], 'the trailing இல்ல leaves the step')
+  assert.equal(ing(a.s, 'cumin')?.std, '¼ spoon')
+  assert.equal(ing(run('ta', ['arai spoon seeragam', 'illa', 'kaal spoon seeragam']).s, 'cumin')?.std, '¼ spoon')
+  assert.equal(ing(run('ta', ['arai spoon seeragam', 'aama', 'kaal spoon kadugu']).s, 'cumin')?.std, '½ spoon', '"aama" is no correction')
+  assert.deepEqual(run('ta', ['பாத்திரத்தை மூடிட்டு ஒரு 5 நிமிஷம் கழிச்சு open பண்ணு']).s.ingredients, [], '"oru 5 nimisham" is about 5 minutes, not 1 of something')
+  assert.equal(ing(run('ta', ['arai spoon மஞ்சப்பொடி']).s, 'turmeric')?.std, '½ spoon')
 })
