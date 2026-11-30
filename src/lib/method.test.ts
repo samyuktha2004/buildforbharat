@@ -91,3 +91,40 @@ test('a tidied method that drops a spoken time fails', () => {
   assert.ok(checkMethod([{ t: 'Pressure cook for 3 whistles', from: [0] }], timed, 'en'))
   assert.equal(checkMethod([{ t: 'Pressure cook it', from: [0] }], timed, 'en'), null)
 })
+
+// A real Sarvam call wrote "1/4 spoon cumin" for "kaal spoon", and the check read it as 1 and 4.
+test('numbersIn reads written fractions as one number', () => {
+  assert.deepEqual([...numbersIn('Add 1/4 spoon cumin')], [0.25])
+  assert.ok(numbersIn('1 1/2 cup rice').has(1.5))
+})
+
+test('a line that only lists a food and its amount may be left out; a line with an action may not', () => {
+  let s: Session = newSession('ta')
+  for (const l of ['5 உருளைக்கிழங்கு.', 'தோலை நல்லா உரிச்சிட்டு பொடி பொடியா நறுக்கிக்கோ.', 'அரை spoon கடுகு போடு.']) s = handle(s, l).session
+  const two: Source = { lang: 'ta', steps: s.steps, ingredients: s.ingredients }
+  assert.ok(checkMethod([{ t: 'Peel and chop the potatoes', from: [1] }, { t: 'Add ½ spoon mustard', from: [2] }], two, 'en'), '"5 potatoes" is in the ingredient list')
+  assert.equal(checkMethod([{ t: 'Peel and chop the potatoes', from: [0, 1] }], two, 'en'), null, '"add mustard" is an action and was dropped')
+})
+
+test('tidy tries once more when a reply fails the checks, never after a network error', async () => {
+  const real = globalThis.fetch
+  const ok = JSON.stringify({ steps: good().map(s => ({ t: s.t, from: s.from.map(f => f + 1) })) })
+  const bad = JSON.stringify({ steps: good().map(s => ({ t: 'Add 7 spoons of oil', from: s.from.map(f => f + 1) })) })
+  const answer = (content: string) => new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content } }] }))
+  let calls = 0
+  try {
+    globalThis.fetch = (async () => answer(++calls === 1 ? bad : ok)) as typeof fetch
+    assert.ok(await tidy(src, 'en', 'k'), 'second try passes')
+    assert.equal(calls, 2)
+    calls = 0
+    globalThis.fetch = (async () => { calls++; return answer(bad) }) as typeof fetch
+    assert.equal(await tidy(src, 'en', 'k'), null)
+    assert.equal(calls, 2, 'two tries, not more')
+    calls = 0
+    globalThis.fetch = (async () => { calls++; throw new TypeError('offline') }) as typeof fetch
+    assert.equal(await tidy(src, 'en', 'k'), null)
+    assert.equal(calls, 1, 'no retry after a network error')
+  } finally {
+    globalThis.fetch = real
+  }
+})

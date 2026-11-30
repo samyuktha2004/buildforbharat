@@ -603,3 +603,10 @@ test('a cook who pauses after "illa" still corrects: the next line carries the a
   assert.deepEqual(run('ta', ['பாத்திரத்தை மூடிட்டு ஒரு 5 நிமிஷம் கழிச்சு open பண்ணு']).s.ingredients, [], '"oru 5 nimisham" is about 5 minutes, not 1 of something')
   assert.equal(ing(run('ta', ['arai spoon மஞ்சப்பொடி']).s, 'turmeric')?.std, '½ spoon')
 })
+
+test('"that\'s all" in any common spelling asks "finished?"; the same words about an amount do not', () => {
+  const s0 = handle(newSession('ta'), 'rendu spoon ennai oothu').session
+  for (const t of ['avlo thaan', 'avlo thaa', 'avlothaan', 'அவ்ளோ தா', 'அவ்வளவு தா', 'அவ்ளோ தான் பா', 'சரி அவ்ளோ தான்']) assert.equal(handle(s0, t).session.ending, true, t)
+  for (const t of ['avlo uppu podu', 'avlo dhaan uppu venum', 'thaan']) assert.equal(handle(s0, t).session.ending, false, t)
+  assert.equal(handle(s0, 'kothamalli thoovu. avlo thaan, ready').session.ending, true, 'after a step, in the same line')
+})

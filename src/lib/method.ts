@@ -1,4 +1,4 @@
-import { numbersIn, timesIn, type Ingredient, type Lang } from './parse.ts'
+import { listOnly, numbersIn, timesIn, typedQty, type Ingredient, type Lang } from './parse.ts'
 
 // Tidied method steps, made by Sarvam from the spoken turns. The spoken turns stay the
 // source of truth: any doubt about the tidied version and the card shows her words instead.
@@ -34,7 +34,7 @@ export function checkMethod(raw: unknown, src: Source, reading: Reading): Step[]
   const out: Step[] = []
   for (const r of raw as { t?: unknown; from?: unknown }[]) {
     if (!r || typeof r.t !== 'string' || !Array.isArray(r.from)) return null
-    const t = tidyText(r.t)
+    const t = typedQty(tidyText(r.t))
     const from = [...new Set(r.from)].filter((f): f is number => Number.isInteger(f) && f >= 0 && f < n)
     if (!t || t.length > MAX_STEP || !from.length || from.length !== new Set(r.from).size) return null
     if (OTHER_DIGIT.test(t)) return null
@@ -48,9 +48,10 @@ export function checkMethod(raw: unknown, src: Source, reading: Reading): Step[]
     out.push({ t, from })
   }
   if (reading === 'native' && out.filter(s => SCRIPT[src.lang].test(s.t)).length * 2 < out.length) return null
-  // A turn that named an ingredient must survive tidying.
+  // A turn that named an ingredient must survive tidying, unless it only lists foods and
+  // amounts ("5 potatoes"): the ingredient list shows all of that line.
   const cited = new Set(out.flatMap(s => s.from))
-  if (src.ingredients.some(i => i.step >= 0 && i.step < n && !cited.has(i.step))) return null
+  if (src.ingredients.some(i => i.step >= 0 && i.step < n && !cited.has(i.step) && !listOnly(src.steps[i.step]))) return null
   // So does every timing: "teen seeti" must reach a step that cites its line.
   for (let f = 0; f < n; f++) {
     for (const { n: x } of timesIn(src.steps[f])) if (!out.some(s => s.from.includes(f) && numbersIn(s.t).has(x))) return null
@@ -61,7 +62,8 @@ export function checkMethod(raw: unknown, src: Source, reading: Reading): Step[]
 const LANG_NAME: Record<Lang, string> = { ta: 'Tamil', hi: 'Hindi' }
 const TARGET: Record<Reading, (l: Lang) => string> = {
   native: l => `${LANG_NAME[l]} in ${l === 'ta' ? 'Tamil' : 'Devanagari'} script. Keep English cooking words that were said in English.`,
-  roman: l => `${LANG_NAME[l]} written in English letters, the way people type it on WhatsApp.`,
+  // The model kept Tamil script for this reading until told the letters outright.
+  roman: l => `${LANG_NAME[l]} written in English letters (a to z) only, the way people type it on WhatsApp. Never use ${l === 'ta' ? 'Tamil' : 'Devanagari'} script; spell each word out, e.g. "${l === 'ta' ? 'rendu spoon ennai' : 'do chammach tel'}".`,
   en: () => 'simple English.',
 }
 
@@ -82,13 +84,21 @@ const SCHEMA = {
   },
 }
 
-/** One Sarvam call for one reading. Null on any failure: the caller keeps her words. */
+/** Sarvam tidying for one reading. Null on any failure: the caller keeps her words. */
 export async function tidy(src: Source, reading: Reading, key: string, timeoutMs = 20_000): Promise<Step[] | null> {
+  // The model varies run to run (it once wrote ½ for a corrected ¼): a reply that fails the checks gets one more try.
+  const first = await tidyOnce(src, reading, key, timeoutMs)
+  const out = first === 'retry' ? await tidyOnce(src, reading, key, timeoutMs) : first
+  return out === 'retry' ? null : out
+}
+
+async function tidyOnce(src: Source, reading: Reading, key: string, timeoutMs: number): Promise<Step[] | null | 'retry'> {
   const lines = src.steps.map((s, i) => `${i + 1}|${s.replace(/\s+/g, ' ').trim()}`).join('\n')
   if (!key || !src.steps.length || lines.length > MAX_INPUT) return null
   const system = `You turn a home recipe, spoken aloud, into short cooking steps.
 Use only what was said. Never add an ingredient, amount, time or step. Keep every amount and time as said.
 Drop greetings and chatter. One action per step. "from" lists the line numbers each step comes from.
+Every line that names an ingredient or an amount must be in some step's "from", even a short line like "5 potatoes".
 Write the steps in ${TARGET[reading](src.lang)}`
   try {
     const res = await fetch('https://api.sarvam.ai/v1/chat/completions', {
@@ -112,7 +122,7 @@ Write the steps in ${TARGET[reading](src.lang)}`
     const parsed = JSON.parse(choice.message.content) as { steps?: { t?: unknown; from?: unknown }[] }
     if (!Array.isArray(parsed.steps)) return null
     const zeroBased = parsed.steps.map(s => ({ t: s?.t, from: Array.isArray(s?.from) ? s.from.map(f => (typeof f === 'number' ? f - 1 : f)) : s?.from }))
-    return checkMethod(zeroBased, src, reading)
+    return checkMethod(zeroBased, src, reading) ?? 'retry'
   } catch {
     return null
   }

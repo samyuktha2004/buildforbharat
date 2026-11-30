@@ -348,6 +348,10 @@ const NO = ['no', 'நோ', 'नो', 'illa', 'illai', 'இல்ல', 'இல�
 const DONE_ALONE = ['bas', 'बस', 'bas itna hi', 'itna hi', 'बस इतना ही', 'इतना ही', 'avlo dhaan', 'avlo dhan', 'avvalavu dhaan', 'அவ்வளவு தான்', 'அவ்வளவுதான்', 'அவ்ளோ தான்', 'அவ்ளோதான்', 'அவ்வளோ தான்', 'அவ்வளோதான்', 'avvalo dhaan']
 // Can also open a sentence after the last step. Not "bas" or "itna hi": "itna hi namak" is "this much salt".
 const DONE_END = DONE_ALONE.filter(d => !['bas', 'बस', 'itna hi', 'इतना ही'].includes(d))
+// "That's all" is said many ways: அவ்ளோ தா, அவ்வளவு தான், avlo thaan, avalo dha. The shape is matched, not each spelling,
+// and a word to the asker may follow ("avlo thaan pa").
+const THATS_ALL = /^(அவ்(ள|வள)(ோ|வு) ?தா(ன்)?|avv?a?l(o|avu) ?(dh|th)aa?n?)( (pa|da|di|ma|thambi|kanna|பா|டா|டி|மா|தம்பி|கண்ணா))?$/
+const thatsAll = (text: string) => THATS_ALL.test(tokens(text).filter(w => !FILLER.has(w)).join(' '))
 // "ore oru spoon" (just one spoon): words that can sit in a line that is only an amount.
 const ONLY = new Set(['ore', 'ஒரே', 'just', 'only', 'sirf', 'सिर्फ', 'bas', 'बस', 'mattum', 'மட்டும்'])
 // "oru elumichai alavu" as an answer: the size is a thing, not a spoon.
@@ -452,18 +456,24 @@ const showQty = (t: string, unit?: string) => {
   return r ? `${formatQty(Number(r[1]))}-${formatQty(Number(r[2]), unit)}` : formatQty(num(t)!, unit)
 }
 
-const FRACTION: Record<string, number> = { '¼': 0.25, '½': 0.5, '¾': 0.75 }
 /** Every number in a line: digits in any of our scripts, fractions, and spoken number words. */
+/** A line that only lists foods and amounts ("5 urulaikizhangu"): the ingredient list already holds all of it. */
+export function listOnly(text: string): boolean {
+  const t = ranges(joinNums(tokens(text)))
+  for (let k = 0; k < t.length; k++) {
+    const m = matchAt(t, k)
+    if (m) { k += m.len - 1; continue }
+    if (num(t[k]) === undefined && !UNITS[t[k]] && !FILLER.has(t[k]) && !ONLY.has(t[k])) return false
+  }
+  return t.length > 0
+}
+
 export function numbersIn(text: string): Set<number> {
-  const t = text
-    .replace(/[௦-௯]/g, d => String(d.charCodeAt(0) - 0x0be6))
-    .replace(/[०-९]/g, d => String(d.charCodeAt(0) - 0x0966))
-    // "3½" is one number, 3.5, as "saade teen" is.
-    .replace(/(\d*)([¼½¾])/g, (_, d: string, f: string) => ` ${(d ? Number(d) : 0) + FRACTION[f]} `)
+  // norm() reads digits the way the parser does: "1/4" is 0.25, not 1 and 4, so a tidied "1/4 spoon" matches "kaal spoon".
   const out = new Set<number>()
-  for (const m of t.matchAll(/\d+(\.\d+)?/g)) out.add(Number(m[0]))
+  for (const m of norm(text).matchAll(/\d+(\.\d+)?/g)) out.add(Number(m[0]))
   // Words, and "saade teen" joined into 3.5; plain digits came from the line above.
-  for (const w of joinNums(tokens(t))) if (NUMBERS[w] !== undefined) out.add(NUMBERS[w]); else if (/^\d+(\.\d+)?$/.test(w)) out.add(Number(w))
+  for (const w of joinNums(tokens(text))) if (NUMBERS[w] !== undefined) out.add(NUMBERS[w]); else if (/^\d+(\.\d+)?$/.test(w)) out.add(Number(w))
   return out
 }
 
@@ -793,7 +803,7 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
   // Ending loses nothing said later but cannot be undone, so it is confirmed out loud first.
   const wasEnding = s.ending
   if (s.ending) {
-    if (isCommand(text, YES) || isCommand(text, DONE) || isAlone(text, DONE_ALONE)) return { session: s, reply: thanks(s), done: true }
+    if (isCommand(text, YES) || isCommand(text, DONE) || isAlone(text, DONE_ALONE) || thatsAll(text)) return { session: s, reply: thanks(s), done: true }
     s = { ...s, ending: false }
     if (isCommand(text, NO)) return { session: s, reply: { say: p.more, show: 'Not finished. Keep talking.' }, done: false }
   }
@@ -803,7 +813,7 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
   if (afterNo) s = { ...s, oops: false }
   // Speech engines often send the same final line twice.
   if (s.steps.length && norm(s.steps.slice(-(s.parts ?? 1)).join(' ')) === norm(text)) return { session: s, reply: null, done: false }
-  if (isCommand(text, DONE) || isAlone(text, DONE_ALONE)) return { session: { ...s, ending: true }, reply: endAsk(s.lang), done: false }
+  if (isCommand(text, DONE) || isAlone(text, DONE_ALONE) || thatsAll(text)) return { session: { ...s, ending: true }, reply: endAsk(s.lang), done: false }
   // After "is it finished?", "illa, moonu thakkali" is more recipe, not a correction.
   const amended = wasEnding ? null : amendLast(s, text, afterNo)
   if (amended) return amended
@@ -911,7 +921,7 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
     else if (f.std && !ingredients[at].std) ingredients[at] = { ...f, asked: ingredients[at].asked }
   }
   // "...thoovidu. Avlo dhaan, paneer ready": the end words open a sentence after a step. The step stays, and the end is asked.
-  const over = text.split(/[.,!?।]/).slice(1).some(c => DONE_END.some(d => ` ${norm(c)} `.startsWith(` ${norm(d)} `)))
+  const over = text.split(/[.,!?।]/).slice(1).some(c => DONE_END.some(d => ` ${norm(c)} `.startsWith(` ${norm(d)} `)) || [1, 2].some(n => thatsAll(tokens(c).slice(0, n).join(' '))))
   let pending: string | null = null
   let unclear: string | null = null
   let reply: Reply = null

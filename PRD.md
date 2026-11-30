@@ -196,6 +196,9 @@ Shortlist is 2 Dec; the finale is 13 Dec (HACKATHON.md). Keep the repo public an
 
 ## Insights
 
+- Tidied steps failed on a real card in all three readings, for three causes. The number check read the model's "1/4 spoon" as 1 and 4 (`numbersIn` now reads digits through `norm`). The model kept Tamil script for Tanglish until the prompt named the letters (a to z). The model drops a bare "5 potatoes" line, so a line that only lists foods and amounts may be left out (`listOnly`); a line with an action may not. The model also once wrote ½ for a corrected ¼, so a reply that fails the checks gets one retry; a network error gets none. After the fixes, 7 of 9 real calls passed, and both misses were changed amounts the check caught.
+- "That's all" is matched by its shape, not a list: அவ்ளோ/அவ்வளவு/அவ்வளோ + தா/தான், avlo/avalo/avvalavu + dhaan/thaan/thaa/dha, and a word to the asker after it ("avlo thaan pa"). Before, "avlo thaan" and "அவ்ளோ தா" never asked "finished?".
+
 - Speech engines spell words as people say them. A test set typed in textbook spelling checks the word list against itself and cannot find this. One real voice note, through Gnani, missed 4 of 13 ingredients: ஜீரகம் (list had சீரகம்), பன்னீர் (பனீர்), மிளகாத்தூள் (மிளகாய்த்தூள்), கொடமிளகாய் (குடைமிளகாய்). Gnani's `keyterms` hint held சீரகம் and it still wrote ஜீரகம். Fix: both sides fold to one spelling before matching (ஜ/ஸ/ஷ→ச, ண/ந→ன, ள/ழ→ல, ற→ர, doubled consonant→one, ய் before a consonant dropped). Vowels stay, so a vowel change (கொட/குடை) still needs an alias. A folded prefix needs 4 letters: "வெல" from வெல்லம் would catch வெள்ளை (white). Keep every real transcript as a test.
 - When two ingredients match a word by prefix, the longest alias wins, not the first in the list. Before, முட்டைகோஸ் (cabbage) read as egg and பாலக்கீரை (palak) as milk. `NOT_FOOD` lists words that start like a food and are not one (புளிப்பு sour, உப்புமா upma).
 
