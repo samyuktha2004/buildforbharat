@@ -526,6 +526,9 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
       from += t.length
     }
     if (r.session.steps.length < before) marks.current.length = r.session.steps.length
+    // "illa, rendu" rewrote the last step in place: its voice runs on through the correction, as said.
+    const lastMark = marks.current[before - 1]
+    if (m && lastMark && r.session.steps.length === before && r.session.steps[before - 1] !== s.current.steps[before - 1]) marks.current[before - 1] = [lastMark[0], m[1]]
     dbg(`heard: "${text}" → reply: ${r.reply?.show ?? 'none'}${r.done ? ' (done)' : ''}`)
     s.current = r.session
     setSession(r.session)

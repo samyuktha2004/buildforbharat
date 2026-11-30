@@ -28,7 +28,7 @@ const RECIPES: { name: string; lang: Lang; lines: string[]; expect: Record<strin
     'Do pyaaz baarik kaat ke bhuno, phir teen tamatar ki puree',
     'Ek chammach lal mirch, aadha chammach haldi, do chammach dhaniya powder, ek chammach garam masala',
     'Rajma daal ke bees minute dhimi aanch pe pakao',
-  ], expect: { rajma: '2 bowls', salt: '', oil: '3 spoons', bayleaf: '1', cumin: '1 spoon', onion: '2', tomato: '3', chilli: '1 spoon', turmeric: '½ spoon', coriander: '2 spoons', masala: '1 spoon' } },
+  ], expect: { rajma: '2 bowls', salt: '', oil: '3 spoons', bayleaf: '1', cumin: '1 spoon', onion: '2', tomato: '3', chilli: '1 spoon', turmeric: '½ spoon', corianderpowder: '2 spoons', masala: '1 spoon' } },
   { name: 'rajma (script)', lang: 'hi', lines: [
     'दो कटोरी राजमा रात भर भिगो दो',
     'सुबह कुकर में पांच सीटी लगाओ नमक डाल के',
@@ -36,7 +36,7 @@ const RECIPES: { name: string; lang: Lang; lines: string[]; expect: Record<strin
     'दो प्याज बारीक काट के भूनो फिर तीन टमाटर की प्यूरी',
     'एक चम्मच लाल मिर्च आधा चम्मच हल्दी दो चम्मच धनिया पाउडर एक चम्मच गरम मसाला',
     'राजमा डाल के बीस मिनट धीमी आंच पे पकाओ',
-  ], expect: { rajma: '2 bowls', salt: '', oil: '3 spoons', bayleaf: '1', cumin: '1 spoon', onion: '2', tomato: '3', chilli: '1 spoon', turmeric: '½ spoon', coriander: '2 spoons', masala: '1 spoon' } },
+  ], expect: { rajma: '2 bowls', salt: '', oil: '3 spoons', bayleaf: '1', cumin: '1 spoon', onion: '2', tomato: '3', chilli: '1 spoon', turmeric: '½ spoon', corianderpowder: '2 spoons', masala: '1 spoon' } },
   { name: 'aloo paratha (roman)', lang: 'hi', lines: [
     'Do katori atta, thoda namak, paani daal ke naram aata goondh lo',
     'Chaar aloo ubaal ke mash karo',

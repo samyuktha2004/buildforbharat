@@ -26,7 +26,7 @@ Open http://localhost:8080 in Chrome. Without Docker, run `npm install && npm ru
 1. The app greets the speaker in their language and listens.
 2. It picks out ingredients and amounts from a word list. The list has Tamil script, Devanagari and romanised forms. An amount beside a word the list does not know still becomes a row, marked "not in our list: check".
 3. Vague amount (konjam, thoda, pidi, pinch): it asks one question, "roughly how many spoons?". It never guesses.
-4. "Change that" / "maathu" / "badlo" / "galat" removes the last line.
+4. "Illa, rendu" or "maathu, rendu" changes the last amount in place. The card says it once, and the voice keeps both. "Change that" / "maathu" / "badlo" / "galat" with a new full line replaces the last line.
 5. "Done" / "mudinjidhu" / "bas ho gaya" makes the app ask aloud "Is the recipe finished?". "Aama" or "haan" saves the card; anything else carries on. "Ho gaya" inside a sentence ("pyaaz ho gaya, ab tamatar daalo") stays part of the recipe.
 6. The card keeps the spoken words beside each standard amount, and the full recording.
 7. **Send to Arjun** shares the recipe with a link. The link carries the whole card (compressed, after `#card=`), so opening it saves the card in the asker's own recipe box with no server. The voice goes as a separate WhatsApp audio file.

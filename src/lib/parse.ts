@@ -13,15 +13,19 @@ const INGREDIENTS: Entry[] = [
   { key: 'potato', en: 'potato', ta: 'உருளைக்கிழங்கு', hi: 'आलू', aliases: ['potato', 'potatoes', 'aloo', 'alu', 'आलू', 'urulai', 'உருளைக்கிழங்கு', 'உருளை'] },
   { key: 'cauliflower', en: 'cauliflower', ta: 'காலிஃபிளவர்', hi: 'गोभी', aliases: ['cauliflower', 'gobhi', 'gobi', 'गोभी', 'காலிஃபிளவர்'] },
   { key: 'salt', en: 'salt', ta: 'உப்பு', hi: 'नमक', aliases: ['salt', 'uppu', 'உப்பு', 'namak', 'नमक'] },
+  // Before chilli, so "milagai thool" is the powder. Not "lal mirch": "do sookhi lal mirch" is 2 whole chillies.
+  { key: 'chillipowder', en: 'chilli powder', ta: 'மிளகாய்த்தூள்', hi: 'लाल मिर्च पाउडर', aliases: ['chilli powder', 'chili powder', 'mirch powder', 'mirchi powder', 'milagai thool', 'milagai podi', 'மிளகாய்த்தூள்', 'மிளகாய் தூள்', 'மிளகாய்ப்பொடி', 'மிளகாய் பொடி', 'मिर्च पाउडर', 'मिर्ची पाउडर'] },
   { key: 'chilli', en: 'chilli', ta: 'மிளகாய்', hi: 'मिर्च', aliases: ['chilli', 'chili', 'milagai', 'மிளகாய்', 'mirch', 'mirchi', 'मिर्च', 'मिर्ची'] },
   { key: 'pepper', en: 'black pepper', ta: 'மிளகு', hi: 'काली मिर्च', aliases: ['pepper', 'milagu', 'மிளகு', 'kali mirch', 'काली मिर्च'] },
   { key: 'turmeric', en: 'turmeric', ta: 'மஞ்சள்', hi: 'हल्दी', aliases: ['turmeric', 'manjal', 'மஞ்சள்', 'haldi', 'हल्दी'] },
-  { key: 'oil', en: 'oil', ta: 'எண்ணெய்', hi: 'तेल', aliases: ['oil', 'ennai', 'ennei', 'எண்ணெய்', 'எண்ணை', 'tel', 'तेल'] },
+  { key: 'oil', en: 'oil', ta: 'எண்ணெய்', hi: 'तेल', aliases: ['oil', 'ennai', 'ennei', 'எண்ணெய்', 'எண்ணை', 'நல்லெண்ணெய்', 'நல்லெண்ணை', 'nallennai', 'sesame oil', 'tel', 'तेल'] },
   { key: 'ghee', en: 'ghee', ta: 'நெய்', hi: 'घी', aliases: ['ghee', 'nei', 'ney', 'நெய்', 'घी'] },
-  { key: 'onion', en: 'onion', ta: 'வெங்காயம்', hi: 'प्याज़', aliases: ['onion', 'onions', 'vengayam', 'வெங்காயம்', 'pyaz', 'pyaaz', 'प्याज', 'प्याज़', 'kanda'] },
+  { key: 'onion', en: 'onion', ta: 'வெங்காயம்', hi: 'प्याज़', aliases: ['onion', 'onions', 'vengayam', 'வெங்காயம்', 'வெங்காயத்தாள்', 'pyaz', 'pyaaz', 'प्याज', 'प्याज़', 'kanda'] },
   { key: 'tomato', en: 'tomato', ta: 'தக்காளி', hi: 'टमाटर', aliases: ['tomato', 'tomatoes', 'thakkali', 'தக்காளி', 'tamatar', 'टमाटर'] },
   { key: 'tamarind', en: 'tamarind', ta: 'புளி', hi: 'इमली', aliases: ['tamarind', 'puli', 'புளி', 'imli', 'इमली'] },
-  { key: 'curryleaf', en: 'curry leaves', ta: 'கறிவேப்பிலை', hi: 'करी पत्ता', aliases: ['curry leaves', 'karuveppilai', 'kariveppilai', 'கறிவேப்பிலை', 'கருவேப்பிலை', 'kadi patta', 'curry patta', 'करी पत्ता', 'कड़ी पत्ता'] },
+  { key: 'curryleaf', en: 'curry leaves', ta: 'கறிவேப்பிலை', hi: 'करी पत्ता', aliases: ['curry leaves', 'karuveppilai', 'kariveppilai', 'கறிவேப்பிலை', 'கருவேப்பிலை', 'கறிவேப்பில', 'கருவேப்பில', 'kadi patta', 'curry patta', 'करी पत्ता', 'कड़ी पत्ता'] },
+  // Before coriander, so "dhaniya powder" is the powder and "hara dhaniya" the leaves.
+  { key: 'corianderpowder', en: 'coriander powder', ta: 'மல்லித்தூள்', hi: 'धनिया पाउडर', aliases: ['coriander powder', 'dhaniya powder', 'dhania powder', 'malli thool', 'malli podi', 'மல்லித்தூள்', 'மல்லி தூள்', 'மல்லிப்பொடி', 'மல்லி பொடி', 'கொத்தமல்லித்தூள்', 'கொத்தமல்லி தூள்', 'धनिया पाउडर'] },
   { key: 'coriander', en: 'coriander', ta: 'கொத்தமல்லி', hi: 'धनिया', aliases: ['coriander', 'kothamalli', 'கொத்தமல்லி', 'dhaniya', 'धनिया'] },
   { key: 'garlic', en: 'garlic', ta: 'பூண்டு', hi: 'लहसुन', aliases: ['garlic', 'poondu', 'பூண்டு', 'lehsun', 'lahsun', 'लहसुन'] },
   { key: 'ginger', en: 'ginger', ta: 'இஞ்சி', hi: 'अदरक', aliases: ['ginger', 'inji', 'இஞ்சி', 'adrak', 'अदरक'] },
@@ -33,7 +37,7 @@ const INGREDIENTS: Entry[] = [
   { key: 'dal', en: 'dal', ta: 'பருப்பு', hi: 'दाल', aliases: ['dal', 'daal', 'paruppu', 'பருப்பு', 'दाल'] },
   { key: 'water', en: 'water', ta: 'தண்ணீர்', hi: 'पानी', aliases: ['water', 'thanni', 'thanneer', 'தண்ணீர்', 'தண்ணி', 'pani', 'paani', 'पानी'] },
   { key: 'milk', en: 'milk', ta: 'பால்', hi: 'दूध', aliases: ['milk', 'paal', 'பால்', 'doodh', 'दूध'] },
-  { key: 'sugar', en: 'sugar', ta: 'சர்க்கரை', hi: 'चीनी', aliases: ['sugar', 'sakkarai', 'சர்க்கரை', 'cheeni', 'चीनी'] },
+  { key: 'sugar', en: 'sugar', ta: 'சர்க்கரை', hi: 'चीनी', aliases: ['sugar', 'sakkarai', 'சர்க்கரை', 'cheeni', 'चीनी', 'chini', 'shakkar', 'शक्कर', 'seeni', 'சீனி', 'சக்கரை'] },
   { key: 'coconut', en: 'coconut', ta: 'தேங்காய்', hi: 'नारियल', aliases: ['coconut', 'thengai', 'thenga', 'தேங்காய்', 'nariyal', 'नारियल'] },
   { key: 'hing', en: 'asafoetida', ta: 'பெருங்காயம்', hi: 'हींग', aliases: ['asafoetida', 'hing', 'perungayam', 'பெருங்காயம்', 'हींग'] },
   { key: 'flour', en: 'wheat flour', ta: 'கோதுமை மாவு', hi: 'आटा', aliases: ['flour', 'atta', 'aata', 'आटा', 'maavu', 'மாவு'] },
@@ -44,6 +48,8 @@ const INGREDIENTS: Entry[] = [
   { key: 'paneer', en: 'paneer', ta: 'பனீர்', hi: 'पनीर', aliases: ['paneer', 'पनीर', 'பனீர்'] },
   { key: 'curd', en: 'curd', ta: 'தயிர்', hi: 'दही', aliases: ['curd', 'yogurt', 'thayir', 'தயிர்', 'dahi', 'दही'] },
   { key: 'peas', en: 'green peas', ta: 'பட்டாணி', hi: 'मटर', aliases: ['peas', 'matar', 'mattar', 'मटर', 'pattani', 'பட்டாணி'] },
+  // Before egg: முட்டைகோஸ் starts with முட்டை.
+  { key: 'cabbage', en: 'cabbage', ta: 'முட்டைக்கோஸ்', hi: 'पत्ता गोभी', aliases: ['cabbage', 'muttaikose', 'muttaikos', 'muttakose', 'muttagose', 'muttaikosu', 'முட்டைக்கோஸ்', 'முட்டைகோஸ்', 'முட்டகோஸ்', 'கோஸ்', 'கேபேஜ்', 'patta gobhi', 'patta gobi', 'band gobhi', 'bandh gobhi', 'पत्ता गोभी', 'बंद गोभी', 'पत्तागोभी', 'बंदगोभी'] },
   { key: 'egg', en: 'egg', ta: 'முட்டை', hi: 'अंडा', aliases: ['egg', 'muttai', 'முட்டை', 'anda', 'ande', 'अंडा', 'अंडे'] },
   { key: 'chicken', en: 'chicken', ta: 'கோழி', hi: 'चिकन', aliases: ['chicken', 'kozhi', 'கோழி', 'சிக்கன்', 'चिकन', 'murga', 'murgi', 'मुर्गा', 'मुर्गी'] },
   { key: 'mutton', en: 'mutton', ta: 'ஆட்டுக்கறி', hi: 'मटन', aliases: ['mutton', 'attukari', 'ஆட்டுக்கறி', 'மட்டன்', 'मटन', 'gosht', 'गोश्त'] },
@@ -67,13 +73,22 @@ const INGREDIENTS: Entry[] = [
   { key: 'clove', en: 'cloves', ta: 'கிராம்பு', hi: 'लौंग', aliases: ['laung', 'लौंग', 'krambu', 'kirambu', 'கிராம்பு'] },
   { key: 'fennel', en: 'fennel seeds', ta: 'சோம்பு', hi: 'सौंफ', aliases: ['fennel', 'saunf', 'सौंफ', 'sombu', 'சோம்பு'] },
   { key: 'mint', en: 'mint', ta: 'புதினா', hi: 'पुदीना', aliases: ['mint', 'pudina', 'पुदीना', 'புதினா'] },
-  { key: 'spinach', en: 'spinach', ta: 'கீரை', hi: 'पालक', aliases: ['spinach', 'palak', 'पालक', 'keerai', 'கீரை'] },
+  { key: 'spinach', en: 'spinach', ta: 'கீரை', hi: 'पालक', aliases: ['spinach', 'palak', 'पालक', 'keerai', 'கீரை', 'பாலக்', 'பாலக்கீரை'] },
   { key: 'okra', en: 'okra', ta: 'வெண்டைக்காய்', hi: 'भिंडी', aliases: ['okra', 'ladies finger', 'bhindi', 'भिंडी', 'vendakkai', 'வெண்டைக்காய்'] },
   { key: 'carrot', en: 'carrot', ta: 'கேரட்', hi: 'गाजर', aliases: ['carrot', 'carrots', 'gajar', 'गाजर', 'கேரட்'] },
-  { key: 'capsicum', en: 'capsicum', ta: 'குடைமிளகாய்', hi: 'शिमला मिर्च', aliases: ['capsicum', 'shimla mirch', 'शिमला मिर्च', 'kudaimilagai', 'குடைமிளகாய்'] },
+  { key: 'capsicum', en: 'capsicum', ta: 'குடைமிளகாய்', hi: 'शिमला मिर्च', aliases: ['capsicum', 'shimla mirch', 'शिमला मिर्च', 'kudaimilagai', 'kudamilagai', 'kodamilagai', 'குடைமிளகாய்', 'குடமிளகாய்', 'கொடமிளகாய்'] },
   { key: 'butter', en: 'butter', ta: 'வெண்ணெய்', hi: 'मक्खन', aliases: ['butter', 'makhan', 'makkhan', 'मक्खन', 'vennai', 'வெண்ணெய்'] },
   { key: 'poha', en: 'flattened rice', ta: 'அவல்', hi: 'पोहा', aliases: ['poha', 'पोहा', 'aval', 'அவல்'] },
+  // Found missing by running 50 everyday kitchen words in both languages through the parser.
+  { key: 'maida', en: 'maida (refined flour)', ta: 'மைதா', hi: 'मैदा', aliases: ['maida', 'மைதா', 'मैदा'] },
+  { key: 'beans', en: 'beans', ta: 'பீன்ஸ்', hi: 'बीन्स', aliases: ['beans', 'பீன்ஸ்', 'बीन्स'] },
+  { key: 'radish', en: 'radish', ta: 'முள்ளங்கி', hi: 'मूली', aliases: ['radish', 'mooli', 'mullangi', 'முள்ளங்கி', 'मूली'] },
+  { key: 'buttermilk', en: 'buttermilk', ta: 'மோர்', hi: 'छाछ', aliases: ['buttermilk', 'mor', 'moru', 'மோர்', 'chaas', 'chhaas', 'छाछ', 'mattha', 'मट्ठा'] },
+  { key: 'cream', en: 'cream', ta: 'க்ரீம்', hi: 'मलाई', aliases: ['cream', 'malai', 'मलाई', 'க்ரீம்', 'கிரீம்'] },
+  { key: 'almond', en: 'almonds', ta: 'பாதாம்', hi: 'बादाम', aliases: ['almond', 'almonds', 'badam', 'பாதாம்', 'बादाम'] },
 ]
+// Words that start like a food and are not one: புளிப்பு is sour, உப்புமா is upma (not salt).
+const NOT_FOOD = ['புளிப', 'pulippu', 'உப்புமா', 'upma']
 // Tanglish and Hinglish: the speaker says the English name, and speech recognition writes it in the
 // language's script. Script aliases match as prefixes, so short or double-meaning words stay out ("பீஸ்" is also pieces).
 const LOAN: Record<string, string[]> = {
@@ -103,10 +118,10 @@ for (const e of INGREDIENTS) e.aliases.push(...(LOAN[e.key] ?? []))
 export type AskIn = 'spoon' | 'count' | 'cup' | 'handful' | 'much'
 const ASK_IN: Record<string, AskIn> = {
   mango: 'count', potato: 'count', cauliflower: 'count', onion: 'count', tomato: 'count', chilli: 'count', egg: 'count', lemon: 'count',
-  drumstick: 'count', brinjal: 'count', carrot: 'count', capsicum: 'count', cardamom: 'count', clove: 'count', bayleaf: 'count', cashew: 'count', okra: 'count',
-  water: 'cup', milk: 'cup', curd: 'cup', rice: 'cup', dal: 'cup', moong: 'cup', flour: 'cup', sooji: 'cup', besan: 'cup', rajma: 'cup', poha: 'cup',
+  drumstick: 'count', brinjal: 'count', cabbage: 'count', radish: 'count', almond: 'count', carrot: 'count', capsicum: 'count', cardamom: 'count', clove: 'count', bayleaf: 'count', cashew: 'count', okra: 'count',
+  water: 'cup', milk: 'cup', curd: 'cup', rice: 'cup', dal: 'cup', moong: 'cup', flour: 'cup', sooji: 'cup', besan: 'cup', rajma: 'cup', poha: 'cup', maida: 'cup', buttermilk: 'cup',
   coriander: 'handful', curryleaf: 'handful', mint: 'handful', spinach: 'handful', peanut: 'handful', raisin: 'handful',
-  tamarind: 'much', ginger: 'much', garlic: 'much', chicken: 'much', mutton: 'much', fish: 'much', paneer: 'much', butter: 'much', coconut: 'much',
+  tamarind: 'much', ginger: 'much', garlic: 'much', chicken: 'much', mutton: 'much', fish: 'much', paneer: 'much', butter: 'much', coconut: 'much', beans: 'much',
 }
 // An ingredient we do not know could be counted or measured, so it gets "how much".
 export const askIn = (key: string): AskIn => ASK_IN[key] ?? (key.startsWith('unlisted-') ? 'much' : 'spoon')
@@ -148,11 +163,29 @@ const NUMBERS: Record<string, number> = {
   mukkal: 0.75, 'முக்கால்': 0.75, paune: 0.75, 'पौना': 0.75,
   dedh: 1.5, 'डेढ़': 1.5, dhai: 2.5, 'ढाई': 2.5, onnarai: 1.5, 'ஒன்றரை': 1.5, rendarai: 2.5, 'இரண்டரை': 2.5, 'ரெண்டரை': 2.5,
   fifty: 50, pachas: 50, 'पचास': 50, aimbadhu: 50, 'ஐம்பது': 50, hundred: 100, sau: 100, 'सौ': 100, nooru: 100, 'நூறு': 100,
+  pachees: 25, 'पच्चीस': 25, 'இருபத்தஞ்சு': 25, 'இருபத்தைந்து': 25, chalis: 40, 'चालीस': 40, 'நாப்பது': 40, 'நாற்பது': 40, 'அம்பது': 50,
+  // Gram amounts. Spoken Tamil joins a hundred to the next number: இரநூத்தி ஐம்பது is 250.
+  'நூத்தி': 100, 'நூற்று': 100, irunooru: 200, 'இருநூறு': 200, 'இருநூத்தி': 200, 'இரநூத்தி': 200, 'இருநூற்று': 200,
+  munnooru: 300, 'முன்னூறு': 300, 'முன்னூத்தி': 300, 'நானூறு': 400, 'நானூத்தி': 400, ainooru: 500, 'ஐநூறு': 500, 'ஐநூத்தி': 500,
+  thousand: 1000, aayiram: 1000, 'ஆயிரம்': 1000, hazaar: 1000, hazar: 1000, 'हज़ार': 1000, 'हजार': 1000,
 }
+// "do sau" is 200 and "dhai sau" 250: a hundred or thousand multiplies the number before it. A smaller
+// number after a round hundred adds on (200 50 → 250). "oru irunooru" is "about 200": that "one" is dropped.
+const ABOUT = new Set(['oru', 'ஒரு', 'ek', 'एक'])
+const combine = (toks: string[]) =>
+  toks.reduce<string[]>((out, t) => {
+    const prev = out[out.length - 1], p = prev === undefined ? undefined : num(prev), n = num(t)
+    if (p === undefined || n === undefined || RANGE.test(prev) || RANGE.test(t)) out.push(t)
+    else if ((n === 100 || n === 1000) && NUMBERS[t] !== undefined && p < n) out[out.length - 1] = String(p * n)
+    else if (p >= 100 && p % 100 === 0 && n < p) out[out.length - 1] = String(p + n)
+    else if (ABOUT.has(prev) && n >= 10) out[out.length - 1] = t
+    else out.push(t)
+    return out
+  }, [])
 // "saade teen" is 3½, "sava do" 2¼, "paune do" 1¾: a word that changes the number after it.
 const PLUS: Record<string, number> = { saade: 0.5, sade: 0.5, saadhe: 0.5, 'साढ़े': 0.5, 'साढे': 0.5, sava: 0.25, sawa: 0.25, 'सवा': 0.25, paune: -0.25, 'पौने': -0.25 }
-const joinNums = (toks: string[]) =>
-  toks.flatMap((t, k) => (PLUS[toks[k - 1]] !== undefined && num(t) !== undefined ? [String(num(t)! + PLUS[toks[k - 1]])] : PLUS[t] !== undefined && num(toks[k + 1]) !== undefined ? [] : [t]))
+const joinNums = (toks: string[]) => combine(
+  toks.flatMap((t, k) => (PLUS[toks[k - 1]] !== undefined && num(t) !== undefined ? [String(num(t)! + PLUS[toks[k - 1]])] : PLUS[t] !== undefined && num(toks[k + 1]) !== undefined ? [] : [t])))
 // "rendu moonu thakkali" is 2 to 3 tomatoes, not 3: two rising numbers in a row become one "2-3" word.
 // Up to double only, so "do sau gram" is not a range. Cost: a silent self-correction ("rendu, moonu") also shows 2-3.
 const RANGE = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/
@@ -307,7 +340,9 @@ const DONE = ['done', 'finish', 'finished', 'டன்', 'डन', 'mudinjidhu',
 const YES = ['yes', 'ok', 'okay', 'எஸ்', 'ஓகே', 'यस', 'ओके', 'aama', 'aamaa', 'aamam', 'ஆமா', 'ஆமாம்', 'sari', 'சரி', 'haan', 'haa', 'han', 'हाँ', 'हां', 'हा', 'ji', 'जी', 'theek hai', 'ठीक है']
 const NO = ['no', 'நோ', 'नो', 'illa', 'illai', 'இல்ல', 'இல்லை', 'innum', 'இன்னும்', 'nahi', 'nahin', 'नहीं', 'नही', 'abhi nahi', 'अभी नहीं']
 // End words that are also common mid-recipe ("bas do minute aur"), so they count only as the whole line.
-const DONE_ALONE = ['bas', 'बस', 'bas itna hi', 'itna hi', 'बस इतना ही', 'इतना ही', 'avlo dhaan', 'avlo dhan', 'avvalavu dhaan', 'அவ்வளவு தான்', 'அவ்வளவுதான்', 'அவ்ளோ தான்', 'அவ்ளோதான்']
+const DONE_ALONE = ['bas', 'बस', 'bas itna hi', 'itna hi', 'बस इतना ही', 'इतना ही', 'avlo dhaan', 'avlo dhan', 'avvalavu dhaan', 'அவ்வளவு தான்', 'அவ்வளவுதான்', 'அவ்ளோ தான்', 'அவ்ளோதான்', 'அவ்வளோ தான்', 'அவ்வளோதான்', 'avvalo dhaan']
+// Can also open a sentence after the last step. Not "bas" or "itna hi": "itna hi namak" is "this much salt".
+const DONE_END = DONE_ALONE.filter(d => !['bas', 'बस', 'itna hi', 'इतना ही'].includes(d))
 // "ore oru spoon" (just one spoon): words that can sit in a line that is only an amount.
 const ONLY = new Set(['ore', 'ஒரே', 'just', 'only', 'sirf', 'सिर्फ', 'bas', 'बस', 'mattum', 'மட்டும்'])
 // "oru elumichai alavu" as an answer: the size is a thing, not a spoon.
@@ -357,31 +392,44 @@ const isCommand = (text: string, list: string[]) => {
 }
 const isAlone = (text: string, list: string[]) => list.map(norm).includes(tokens(text).filter(w => !FILLER.has(w)).join(' '))
 
+// Speech engines spell a word as it is said: Gnani wrote ஜீரகம் for சீரகம், பன்னீர் for பனீர், மிளகாத்தூள் for மிளகாய்த்தூள்.
+// Both sides fold to one spelling before they are compared. Vowels stay, so கொடமிளகாய் still needs its own alias.
+const fold = (w: string) => w
+  .replace(/[ஜஸஷ]/g, 'ச').replace(/[ணந]/g, 'ன').replace(/[ளழ]/g, 'ல').replace(/ற/g, 'ர')
+  .replace(/ய்(?=[க-ஹ])/g, '').replace(/([க-ஹ])்\1/g, '$1')
+  .replace(/़/g, '').replace(/ँ/g, 'ं')
+
 // Tamil script inflects (வெல்லத்தை), so script aliases of 3+ letters match as prefixes.
 function matchAt(toks: string[], i: number): { entry: Entry; len: number } | null {
   const tok = toks[i]
   if (!tok) return null
   if ((tok === 'daal' || tok === 'dal') && PUT.has(toks[i + 1])) return null
+  const ftok = fold(tok)
+  if (NOT_FOOD.some(w => ftok.startsWith(fold(w)))) return null
   // Exact and two-word matches beat prefixes, so "दालचीनी" is cinnamon, not "दाल".
   for (const entry of INGREDIENTS) {
     for (const alias of entry.aliases) {
-      const a = alias.normalize('NFC').split(' ')
-      if (a.length === 2 ? tok === a[0] && toks[i + 1] === a[1] : tok === a[0]) return { entry, len: a.length }
+      const a = fold(alias.normalize('NFC')).split(' ')
+      if (a.length === 2 ? ftok === a[0] && fold(toks[i + 1] ?? '') === a[1] : ftok === a[0]) return { entry, len: a.length }
     }
   }
+  // The longest prefix wins, so பாலக்கீரை is palak (பாலக்), not milk (பால்), whatever the list order.
+  let best: { entry: Entry; len: number } | null = null, bestLen = 0
   for (const entry of INGREDIENTS) {
     for (const alias of entry.aliases) {
       const a = alias.normalize('NFC')
-      if (a.includes(' ')) continue
+      if (a.includes(' ') || a.length <= bestLen) continue
       // Romanised: plurals only, so "daalo" (put in) is not "daal".
       const isScript = /[^a-z0-9 ]/.test(a)
       // Plus Tamil "in" endings: "neyyila" is in ghee, "ennaila" in oil.
       // Tamil drops the final ் before an ending (எண்ணெய் → எண்ணெயில), so the prefix leaves it off.
       const stem = isScript && a.endsWith('்') ? a.slice(0, -1) : a
-      if (isScript ? stem.length >= 3 && tok.startsWith(stem) : tok === a + 's' || tok === a + 'es' || (a.length >= 3 && /^(y?ila|la|le|il|yil)$/.test(tok.slice(a.length)) && tok.startsWith(a))) return { entry, len: 1 }
+      // A folded stem is shorter, so it needs 4 letters: "வெல" (from வெல்ல) would catch வெள்ளை (white).
+      const fstem = fold(stem)
+      if (isScript ? (stem.length >= 3 && tok.startsWith(stem)) || (fstem.length >= 4 && ftok.startsWith(fstem)) :tok === a + 's' || tok === a + 'es' || (a.length >= 3 && /^(y?ila|la|le|il|yil)$/.test(tok.slice(a.length)) && tok.startsWith(a))) { best = { entry, len: 1 }; bestLen = a.length }
     }
   }
-  return null
+  return best
 }
 
 // A range counts as its upper number, so plurals and "is this an amount?" checks still work.
@@ -404,7 +452,7 @@ export function numbersIn(text: string): Set<number> {
   const out = new Set<number>()
   for (const m of t.matchAll(/\d+(\.\d+)?/g)) out.add(Number(m[0]))
   // Words, and "saade teen" joined into 3.5; plain digits came from the line above.
-  for (const w of joinNums(tokens(t))) if (NUMBERS[w] !== undefined) out.add(NUMBERS[w]); else if (/^\d+\.\d+$/.test(w)) out.add(Number(w))
+  for (const w of joinNums(tokens(t))) if (NUMBERS[w] !== undefined) out.add(NUMBERS[w]); else if (/^\d+(\.\d+)?$/.test(w)) out.add(Number(w))
   return out
 }
 
@@ -628,9 +676,96 @@ export const thanks = (s: Session): NonNullable<Reply> =>
 
 export const endAsk = (lang: Lang): Reply => ({ say: PROMPTS[lang].over, show: 'Is the recipe finished? Say yes, or keep talking.' })
 
+// A corrected amount replaces the old one in the step's own words, so the card and cook mode say it once.
+// The step's voice still plays both, as the cook said it.
+const CHANGE_WORDS = new Set(CHANGE.filter(c => !c.includes(' ')).map(norm))
+const amountWord = (w: string) => num(w) !== undefined || !!UNITS[w] || ONLY.has(w) || BIG.has(w) || SMALL.has(w)
+const clauseEnd = (w?: string) => !!w && /[.,!?;:।]$/.test(w)
+const keyOf = (w: string) => matchAt([norm(w)], 0)?.entry.key
+
+/** Puts the amount in `said` in place of the number nearest word `at`, or the last number when `at` is the end. */
+function amend(w: string[], at: number, said: string[]): string[] | null {
+  const isNum = (k: number) => num(norm(w[k] ?? '')) !== undefined && !TIME[norm(w[k + 1] ?? '')]
+  let b = -1
+  if (at >= w.length) for (let k = w.length - 1; k >= 0 && b < 0; k--) b = isNum(k) ? k : -1
+  else {
+    // Near an ingredient: its own clause only, and never past another ingredient.
+    for (let k = at - 1; k >= 0 && b < 0 && !clauseEnd(w[k]) && (k === at || !keyOf(w[k])); k--) b = isNum(k) ? k : -1
+    for (let k = at + 1; k < w.length && b < 0 && !clauseEnd(w[k - 1]) && !keyOf(w[k]); k++) b = isNum(k) ? k : -1
+  }
+  const nums = said.filter(x => num(norm(x)) !== undefined), units = said.filter(x => UNITS[norm(x)])
+  if (b < 0 || !nums.length) return null
+  let a = b, e = b
+  while (a > 0 && !clauseEnd(w[a - 1]) && num(norm(w[a - 1])) !== undefined) a--
+  while (e < w.length - 1 && !clauseEnd(w[e]) && num(norm(w[e + 1])) !== undefined) e++
+  const oldUnit = !clauseEnd(w[e]) && !!UNITS[norm(w[e + 1] ?? '')]
+  const end = units.length && oldUnit ? e + 1 : e
+  const trail = w[end].match(/[.,!?;:।]+$/)?.[0] ?? ''
+  const put = [...nums, ...(units.length ? units : oldUnit ? [w[e + 1].replace(/[.,!?;:।]+$/, '')] : [])]
+  put[put.length - 1] += trail
+  return [...w.slice(0, a), ...put, ...w.slice(end + 1)]
+}
+
+/** "oru milagai podu, illa rendu": a no-word, then only an amount to the end of the clause, corrects the amount before it. */
+function resay(text: string): string {
+  const w = text.trim().split(/\s+/)
+  for (let i = 1; i < w.length; i++) {
+    if (!OOPS.has(norm(w[i]))) continue
+    let k = i
+    while (k < w.length && OOPS.has(norm(w[k]))) k++
+    const from = k
+    while (k < w.length && (amountWord(norm(w[k])) || keyOf(w[k]))) if (clauseEnd(w[k++])) break
+    const tail = w.slice(from, k)
+    if (!tail.some(x => num(norm(x)) !== undefined) || (k < w.length && !clauseEnd(w[k - 1]))) continue
+    const key = tail.map(keyOf).find(Boolean)
+    const prefix = w.slice(0, i)
+    const anchor = key ? prefix.findLastIndex(x => keyOf(x) === key) : -1
+    // "do teen chammach nahi chaar chammach tel": the food comes after, so unsay() reads it.
+    if (key && anchor < 0) continue
+    const fixed = amend(prefix, anchor < 0 ? prefix.length : anchor, tail)
+    if (fixed) return resay([...fixed, ...w.slice(k)].join(' ').replace(/[,;:]$/, ''))
+  }
+  return text
+}
+
+/** "illa, rendu" or "maathu, anju cup thanni" on its own line: fixes that amount in the last spoken line. */
+function amendLast(s: Session, text: string): { session: Session; reply: Reply; done: boolean } | null {
+  const cw = text.trim().split(/\s+/)
+  let j = 0
+  while (j < cw.length && (OOPS.has(norm(cw[j])) || FILLER.has(norm(cw[j])) || CHANGE_WORDS.has(norm(cw[j])))) j++
+  const lead = cw.slice(0, j).map(norm), rest = cw.slice(j)
+  if (!lead.some(x => NEG.has(x) || CHANGE_WORDS.has(x) || OOPS.has(x)) || !s.steps.length) return null
+  if (!rest.some(x => num(norm(x)) !== undefined) || !rest.every(x => amountWord(norm(x)) || keyOf(x) || NOT_NAMES.has(norm(x)) || FILLER.has(norm(x)))) return null
+  const key = rest.map(keyOf).find(Boolean)
+  const first = s.steps.length - (s.parts ?? 1)
+  let t = s.steps.length - 1, at = Infinity
+  if (key) {
+    t = -1
+    for (let k = s.steps.length - 1; k >= first && t < 0; k--) {
+      const i = s.steps[k].split(/\s+/).findLastIndex(x => keyOf(x) === key)
+      if (i >= 0) { t = k; at = i }
+    }
+    if (t < 0) return null
+  }
+  const fixed = amend(s.steps[t].split(/\s+/), at, rest)
+  if (!fixed) return null
+  const steps = s.steps.map((x, k) => (k === t ? fixed.join(' ') : x))
+  const changed: string[] = []
+  // A named food takes the amount from the correction itself, in case the step never tied one to it.
+  const said = key ? extract(rest.join(' '), s.lang, t, true).find(x => x.key === key && x.std) : undefined
+  const ingredients = s.ingredients.map(i => {
+    const f = key ? i.key === key && said : i.step === t && extract(steps[t], s.lang, t, true).find(x => x.key === i.key && x.std)
+    if (!f || f.std === i.std) return i
+    changed.push(`${f.en}, ${f.std}`)
+    return { ...i, std: f.std, spoken: f.spoken, vague: false }
+  })
+  return { session: { ...s, steps, ingredients, pending: null, unclear: null }, reply: { say: PROMPTS[s.lang].got, show: changed.length ? `Changed: ${changed.join('; ')}` : 'Changed the last line.' }, done: false }
+}
+
 export function handle(s: Session, text: string): { session: Session; reply: Reply; done: boolean } {
   const p = PROMPTS[s.lang]
   if (!norm(text)) return { session: s, reply: null, done: false }
+  text = resay(text)
   // Ending loses nothing said later but cannot be undone, so it is confirmed out loud first.
   const wasEnding = s.ending
   if (s.ending) {
@@ -643,6 +778,9 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
   // Speech engines often send the same final line twice.
   if (s.steps.length && norm(s.steps.slice(-(s.parts ?? 1)).join(' ')) === norm(text)) return { session: s, reply: null, done: false }
   if (isCommand(text, DONE) || isAlone(text, DONE_ALONE)) return { session: { ...s, ending: true }, reply: endAsk(s.lang), done: false }
+  // After "is it finished?", "illa, moonu thakkali" is more recipe, not a correction.
+  const amended = wasEnding ? null : amendLast(s, text)
+  if (amended) return amended
 
   // "illa illa, maathu, ...": leading fillers do not hide a change word.
   const toks = tokens(text)
@@ -746,6 +884,8 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
     if (at < 0) ingredients.push(f)
     else if (f.std && !ingredients[at].std) ingredients[at] = { ...f, asked: ingredients[at].asked }
   }
+  // "...thoovidu. Avlo dhaan, paneer ready": the end words open a sentence after a step. The step stays, and the end is asked.
+  const over = text.split(/[.,!?।]/).slice(1).some(c => DONE_END.some(d => ` ${norm(c)} `.startsWith(` ${norm(d)} `)))
   let pending: string | null = null
   let unclear: string | null = null
   let reply: Reply = null
@@ -776,5 +916,6 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
       reply = { say: p.what(orphan), show: `"${orphan}": a little of what, and how much?` }
     }
   }
-  return { session: { ...s, steps: [...s.steps, ...parts], ingredients, pending, unclear, parts: parts.length }, reply, done: false }
+  const asksEnd = over && !reply
+  return { session: { ...s, steps: [...s.steps, ...parts], ingredients, pending, unclear, parts: parts.length, ending: asksEnd }, reply: asksEnd ? endAsk(s.lang) : reply, done: false }
 }

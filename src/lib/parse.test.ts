@@ -167,7 +167,7 @@ test('messy call: a comma ends an amount ("vengayam rendu, thakkali moonu")', ()
 
 test('messy call: "illa illa, maathu" is a correction', () => {
   const { s } = run('ta', ['kadugu moonu spoon podunga', 'illa illa, maathu, kadugu rendu spoon'])
-  assert.deepEqual(s.steps, ['kadugu rendu spoon'])
+  assert.deepEqual(s.steps, ['kadugu rendu spoon podunga'], 'only the amount changes; the rest of the line stays')
   assert.equal(ing(s, 'mustard')?.std, '2 spoons')
 })
 
@@ -268,8 +268,8 @@ test('two rising numbers in a row are a range, not the second number', () => {
   assert.equal(std('hi', ['tamatar do teen'], 'tomato'), '2-3')
   assert.equal(std('hi', ['do teen chammach tel'], 'oil'), '2-3 spoons')
   assert.equal(std('ta', ['konjam vengayam podunga', 'rendu moonu'], 'onion'), '2-3')
-  // Not ranges: "do sau gram" is 200-odd grams said badly, and a correction still wins.
-  assert.equal(std('hi', ['do sau gram paneer'], 'paneer'), '100 g')
+  // Not ranges: "do sau" is 200, and a correction still wins.
+  assert.equal(std('hi', ['do sau gram paneer'], 'paneer'), '200 g')
   assert.equal(std('hi', ['do teen chammach nahi chaar chammach tel'], 'oil'), '4 spoons')
   assert.deepEqual(timesIn('do teen seeti aane do').map(x => x.label), ['2-3 whistles'])
   assert.deepEqual(timesIn('chawal bhigo do teen ghanta').map(x => x.label), ['3 hours'])
@@ -501,4 +501,67 @@ test('the unknown food can come before "a little" (Tamil order) or after it (Hin
   assert.deepEqual(rows('ta', 'பீட்ரூட் கொஞ்சம் நறுக்கி போடு'), ['பீட்ரூட்'])
   assert.deepEqual(rows('hi', 'तोरई थोड़ा डालो'), ['तोरई'])
   assert.deepEqual(rows('ta', 'கொஞ்சம் நறுக்கி போடு'), [])
+})
+
+// A real WhatsApp voice note (Appa, paneer bhurji, 70 s), cut at his pauses and transcribed by Gnani
+// with the app's settings. Speech engines spell words as they are said, so this guards the spelling fold.
+const APPA = [
+  'ஒரு வெங்காயம், ஒரு தக்காளி.',
+  'ரெண்டு பச்சை மிளகாய், ஒரு துண்டு கொடமிளகாய், எல்லாத்தையும் பொடி பொடியாக நறுக்கிக்கோ. பன்னீர் ஒரு இரநூத்தி ஐம்பது கிராம் எடுத்துக்கிட்டு, நல்லா அதையும் பொடி பொடியாக ஆக்கிடு.',
+  'கடாயம் எடுத்து அடுப்பில் வை. ரெண்டு spoon எண்ணெய், அரை spoon ஜீரகம். அரை spoon கடுகு.',
+  'பொடி பொடியாக நறுக்கின கொடமிளகாய், வெங்காயம், பச்சை மிளகாய் மூணுத்தையும் எடுத்து கடாயில் போடு.',
+  'நல்லா வதக்கு. ரெண்டு நிமிஷத்துக்கு அப்புறமா பொடி பொடியான இருக்குன்னா, தக்காளியும் போடு. ரெண்டு நிமிஷம் கழிச்சுட்டு. ஒரு spoon உப்பு, அரை spoon மிளகாத்தூள், கால் spoon மஞ்சள் பொடி.',
+  'அரை spoon கரம் மசாலா powder போட்டு நல்லா இளக்கிக்கோ. பொடி பொடியாக ஆக்கினா பன்னீரையும் போடு. போட்டு நல்லா mix பண்ணி, மஞ்சள் color-ஆ இருக்கும். mix பண்ணு முடித்ததுக்கப்புறமா அடுப்பை off பண்ணிவிட்டு.',
+  'கொத்தமல்லியை பொடி பொடியாக நறுக்கி மேலே தூவிடு. அவ்வளோதான், பன்னீர் பொரிஞ்சு ready.',
+]
+test('a real voice note, as Gnani spelled it, gives every ingredient and asks "finished?"', () => {
+  const { s, replies } = run('ta', APPA)
+  assert.deepEqual(s.ingredients.map(i => [i.key, i.std]), [
+    ['onion', '1'], ['tomato', '1'], ['chilli', '2'], ['capsicum', '1 piece'], ['paneer', '250 g'], ['oil', '2 spoons'], ['cumin', '½ spoon'],
+    ['mustard', '½ spoon'], ['salt', '1 spoon'], ['chillipowder', '½ spoon'], ['turmeric', '¼ spoon'], ['masala', '½ spoon'], ['coriander', null],
+  ])
+  assert.equal(s.ending, true)
+  assert.match(replies.at(-1) ?? '', /finished/)
+})
+
+test('spoken spellings fold to the listed one, without new false matches', () => {
+  const key = (t: string) => extract(t, 'ta', 0)[0]?.key
+  assert.equal(key('ஜீரகம்'), 'cumin')
+  assert.equal(key('பன்னீர்'), 'paneer')
+  assert.equal(key('மிளகாத்தூள்'), 'chillipowder')
+  assert.equal(key('வெள்ளை உளுந்து'), 'urad', 'வெள்ளை (white) is not வெல்லம் (jaggery)')
+  for (const t of ['அரை முட்டைகோஸ்', 'muttagose', 'முட்டைகோஸை']) assert.equal(key(t), 'cabbage', t)
+  assert.equal(key('rendu muttai'), 'egg')
+  assert.equal(extract('aadhi patta gobhi', 'hi', 0)[0]?.key, 'cabbage')
+})
+
+test('number words combine: hundreds multiply, a smaller number adds, "oru" before a big number is "about"', () => {
+  const std = (lang: Lang, t: string) => extract(t, lang, 0)[0]?.std
+  assert.equal(std('hi', 'dhai sau gram paneer'), '250 g')
+  assert.equal(std('ta', 'பனீர் ஒரு இருநூறு கிராம்'), '200 g')
+  assert.equal(std('ta', 'ரெண்டு நூறு கிராம் பனீர்'), '200 g')
+  assert.equal(std('hi', 'ek do mirch'), '1-2', 'a small range stays a range')
+})
+
+test('a correction rewrites the amount in place: the step says it once, and the rest of the line stays', () => {
+  assert.deepEqual(run('ta', ['ஒரு மிளகாய் போடு. இல்ல ரெண்டு']).s.steps, ['ரெண்டு மிளகாய் போடு.'])
+  const next = run('ta', ['oru milagai podu', 'illa rendu'])
+  assert.deepEqual(next.s.steps, ['rendu milagai podu'])
+  assert.equal(ing(next.s, 'chilli')?.std, '2')
+  assert.deepEqual(run('ta', ['oru milagai podu', 'maathu, rendu']).s.steps, ['rendu milagai podu'], '"maathu" with only an amount keeps the line')
+  const two = run('ta', ['rendu spoon uppu, moonu thakkali', 'illa, rendu thakkali'])
+  assert.deepEqual(two.s.steps, ['rendu spoon uppu, rendu thakkali'], 'the named food\'s amount, not the nearest one')
+  assert.equal(ing(two.s, 'salt')?.std, '2 spoons')
+  assert.deepEqual(run('ta', ['oru spoon uppu podu', 'illa rendu spoon']).s.steps, ['rendu spoon uppu podu'])
+})
+
+test('everyday kitchen words land on the right food: the longest prefix wins, and look-alikes are not food', () => {
+  const cases: [string, Lang, string][] = [
+    ['பாலக்கீரையை நறுக்கு', 'ta', 'spinach'], ['பால் ஒரு கப்', 'ta', 'milk'], ['புளிப்பா இருக்கும்', 'ta', ''], ['upma', 'ta', ''],
+    ['மல்லித்தூள் ஒரு spoon', 'ta', 'corianderpowder'], ['கொத்தமல்லி தூள்', 'ta', 'corianderpowder'], ['கொத்தமல்லி', 'ta', 'coriander'],
+    ['ek chammach dhaniya powder', 'hi', 'corianderpowder'], ['hara dhaniya', 'hi', 'coriander'], ['lal mirch powder', 'hi', 'chillipowder'],
+    ['கருவேப்பில கொஞ்சம்', 'ta', 'curryleaf'], ['சக்கரை', 'ta', 'sugar'], ['ஜீனி', 'ta', 'sugar'], ['shakkar', 'hi', 'sugar'],
+    ['நல்லெண்ணெய்', 'ta', 'oil'], ['கோஸ் அரை', 'ta', 'cabbage'], ['மைதா', 'ta', 'maida'], ['mooli', 'hi', 'radish'], ['மோர்', 'ta', 'buttermilk'], ['badam', 'hi', 'almond'],
+  ]
+  for (const [t, lang, want] of cases) assert.equal(extract(t, lang, 0)[0]?.key ?? '', want, t)
 })
