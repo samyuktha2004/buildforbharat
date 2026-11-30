@@ -48,8 +48,21 @@
   background: var(--counter);
   -webkit-font-smoothing: antialiased;
 }
+/* Display settings sit on body, not :root: cardImage reads :root, so a shared card keeps the house look. */
+/* Bigger text: each reading size moves one step up the 1.2 scale. Display sizes are big already. */
+body[data-text="big"] { --t-1: 18px; --t-2: 22px; --t-3: 26px; --t-4: 32px; --t-5: 38px; }
+/* Strong colours: no faded text or borders, no texture, print letters in place of script. */
+body[data-contrast="high"] {
+  --counter: #000000; --ground: var(--counter); --cream: #FFF6E5;
+  --cream-2: var(--cream); --cream-3: var(--cream); --line: var(--cream);
+  --paper: #FFFDF7; --ink-soft: var(--ink); --ink-line: var(--ink);
+  --hand: var(--serif);
+}
+body[data-contrast="high"] .en-line { opacity: 1; }
+body[data-contrast="high"] .card::after, body[data-contrast="high"] .stain { display: none; }
+
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100dvh;
+body { margin: 0; min-height: 100dvh; font-size: var(--t-3); color: var(--cream);
   background: var(--ground); }
 h1, h2 { text-wrap: balance; }
 p, li { text-wrap: pretty; }
@@ -65,11 +78,19 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--saffron); o
   .postcard .pill:hover:not(.on), .card .pill:hover:not(.on):not(:disabled) { border-color: var(--ink-soft); }
   .saved-row:hover { translate: 0 -2px; }
   .demo-alt:hover, .judge:hover { color: var(--cream); }
+  .a11y button:hover:not([aria-pressed="true"]) { border-color: var(--cream-2); }
 }
 
 main { max-width: 430px; margin: 0 auto; padding: 24px 20px 40px; min-height: 100dvh; display: flex; flex-direction: column; }
 main.desk { max-width: 640px; }
+/* Every screen but Home names the app, so any screenshot does. Home has the big brand. */
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font: 600 var(--t-4)/1 var(--hand); color: var(--saffron); }
 section { display: flex; flex-direction: column; gap: 16px; flex: 1; }
+/* Text size and colour toggles: quiet chrome, so each screen's one action stays dominant. */
+.a11y { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; font: 600 var(--t-2)/1 var(--sans); }
+main > .a11y { align-self: flex-end; }
+.a11y button { min-height: 44px; padding: 0 12px; border-radius: var(--r-pill); border: 2px solid var(--line); background: transparent; color: var(--cream); white-space: nowrap; }
+.a11y button[aria-pressed="true"] { background: var(--cream); color: var(--counter); border-color: var(--cream); }
 
 .big { min-height: 64px; border-radius: var(--r-pill); border: 0; padding: 0 24px; font-weight: 600; }
 .green { background: var(--green); color: var(--on-fill); }
@@ -165,9 +186,11 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .type input { flex: 1; min-width: 0; min-height: 64px; }
 .type button { min-height: 64px; padding: 0 20px; border-radius: var(--r-field); border: 2px solid var(--line); background: transparent; color: var(--cream); font-weight: 600; }
 /* Cook mode: one step at a time, hands busy. */
-.cook-step { flex: 1; margin: 8px 0 0; font-size: var(--t-4); line-height: 1.4; }
-.cook-nav { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-.cook-nav .big { padding: 0 8px; }
+/* The card propped up on the counter: her step is paper, like the card it came from. */
+.cook-step { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 24px 20px; border-radius: var(--r-paper); background: var(--paper); color: var(--ink); box-shadow: var(--shadow-2); transform: rotate(-0.6deg); font: var(--t-5)/var(--lh-body) var(--serif); }
+/* Wraps instead of clipping: large text or 200% zoom drops Next, then Stop, to rows of their own. */
+.cook-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.cook-nav .big { flex: 1 1 0; min-width: max-content; padding: 0 12px; }
 .cook-close { margin-left: auto; align-self: center; }
 @media (prefers-reduced-motion: reduce) {
   .answer::before, .answer::after, .chips li { animation: none; }
@@ -197,12 +220,15 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .ing .amt .unsaid, .ing .amt em { font-weight: 400; font-size: var(--t-2); font-style: italic; color: var(--ink-soft); }
 .ing .amt em { display: block; }
 .steps { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 12px; }
+.card .editing input, .card .editing textarea { width: 100%; min-height: 48px; background: var(--cream); color: var(--ink); border-color: var(--ink-soft); }
+.card .editing textarea { font: inherit; padding: 8px 12px; border-radius: var(--r-field); border: 2px solid var(--ink-soft); resize: vertical; }
+.ing.editing li { display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; border-bottom: 1px dashed var(--ink-soft); }
+.ing.editing .demo-alt { align-self: flex-start; color: var(--ink-soft); }
 .card .pills { margin-bottom: 16px; }
 .card .pill { font-size: var(--t-2); }
 .times { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 8px; vertical-align: 2px; }
 /* Red pen in the margin: a timing read from her words, visible even when a step reads wrong. */
 .time { font: 600 var(--t-1)/1.4 var(--sans); color: var(--postal); border: 1.5px solid currentColor; border-radius: var(--r-paper); padding: 0 6px; white-space: nowrap; }
-.cook .time { color: var(--postal-lit); }
 .tidy-note { margin: 12px 0 0; font-size: var(--t-2); font-style: italic; color: var(--ink-soft); }
 .said { margin-top: 16px; }
 .said summary { min-height: 44px; display: flex; gap: 8px; list-style: none; align-items: center; cursor: pointer; font-size: var(--t-2); font-style: italic; color: var(--ink-soft); }
@@ -238,7 +264,6 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
   .brand, .card-title, .caller { font-size: var(--t-5); overflow-wrap: break-word; }
   .form-head { padding-right: 0; font-size: var(--t-4); }
   .post-stamp { display: none; }
-  .cook-nav { grid-template-columns: 1fr; }
   .card { padding: 20px 12px 24px; }
   .card-head { flex-wrap: wrap; }
   .ing li { grid-template-columns: minmax(0, 1fr); }

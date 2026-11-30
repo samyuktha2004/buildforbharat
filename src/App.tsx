@@ -7,6 +7,7 @@ import { READING_NAME, READINGS, tidy, type Reading } from './lib/method.ts'
 import { decodeCard, deleteCard, draftId, encodeCard, getDraft, listCards, saveCard, type Card } from './lib/store.ts'
 import { SAMPLES } from './lib/samples.ts'
 import { Stamp } from './Stamp.tsx'
+import { cardImage } from './cardImage.ts'
 import stain from './assets/stain.png'
 
 type Screen = 'home' | 'ring' | 'call' | 'card' | 'cook'
@@ -71,6 +72,8 @@ const cardInLink = location.hash.startsWith('#card=') ? location.hash.slice(6) :
 const LOG: string[] = []
 const dbg = (m: string) => { LOG.push(`${(performance.now() / 1000).toFixed(1)}s ${m}`); console.log(m) }
 const title = (s: string) => s.replace(/\b\w/g, c => c.toUpperCase())
+// Her words beside the amount, only when they add something: a quote that repeats the name or the amount is noise.
+const saidOf = (i: Card['ingredients'][number]) => (i.spoken && i.spoken !== i.std && i.spoken !== i.native ? i.spoken : null)
 
 export default function App() {
   const [screen, setScreenRaw] = useState<Screen>(fromUrl ? 'ring' : 'home')
@@ -83,7 +86,8 @@ export default function App() {
   useEffect(() => { screenRef.current = screen }, [screen])
 
   // The card replaces the call in history: Back must never restart a finished call.
-  const setScreen = (next: Screen, replace = false) => { history[replace ? 'replaceState' : 'pushState']({ screen: next }, ''); setScreenRaw(next) }
+  // Each screen opens at its top: a call scrolled down to End must not hide the card's Send above the fold.
+  const setScreen = (next: Screen, replace = false) => { history[replace ? 'replaceState' : 'pushState']({ screen: next }, ''); setScreenRaw(next); scrollTo(0, 0) }
   useEffect(() => {
     history.replaceState({ screen: fromUrl ? 'ring' : 'home' }, '')
     // Back mid-call would drop the recipe, so the call asks "is it finished?" and stays.
@@ -125,6 +129,9 @@ export default function App() {
 
   return (
     <main className={screen === 'card' ? 'desk' : 'phone'}>
+      {/* Not a link: a tap mid-call must never leave the call. Home has the big brand instead. */}
+      {screen !== 'home' && <header className="topbar"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={28} height={28} />Pakwaani<Display /></header>}
+      {screen === 'home' && <Display />}
       {screen === 'home' && badLink && <p className="banner" role="alert">This recipe link is broken or cut short. Ask them to send it again.</p>}
       {screen === 'home' && <Home who={who} setWho={setWho} onDemo={demo} onRecord={w => { setWho(w); setScreen('ring') }} onOpen={c => { setCard(c); setSaved(true); setScreen('card') }} />}
       {screen === 'ring' && <Ring who={who} saved={draft?.steps.length ?? 0} onAnswer={() => startCall(who, false)} onSample={fromUrl ? null : () => demo(who.lang)}
@@ -174,7 +181,6 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
 
   return (
     <section className="home">
-      <Settings lang={who.lang} />
       <div className="intro">
       <h1 className="brand">Pakwaani</h1>
       <p className="lede">Ask Amma, Appa, Paati, Thatha or your cook for a recipe. They just talk. You get a recipe card in their voice.</p>
@@ -197,6 +203,7 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
       <button className="big green" onClick={() => check() && ask()}>Ask on WhatsApp</button>
       <button className="big ghost" onClick={() => check() && onRecord(who)}>Record on this phone</button>
       </div>
+      <Settings lang={who.lang} />
       {cards.length > 0 && (
         <div className="saved">
           <h2>Saved recipes</h2>
@@ -213,6 +220,27 @@ const KEY_HINT: Record<Keyed, string> = { sarvam: 'Free ₹100 credit at dashboa
 const ua = navigator.userAgent
 const SAFARI_ENGINE = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
   || (/Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/.test(ua))
+
+// Set before the first paint, so a saved choice never flashes the default look. The phone's "more contrast" setting is the default.
+const DISPLAY = { text: 'pk.text', contrast: 'pk.contrast' } as const
+document.body.dataset.text = localStorage.getItem(DISPLAY.text) ?? 'normal'
+document.body.dataset.contrast = localStorage.getItem(DISPLAY.contrast) ?? (matchMedia('(prefers-contrast: more)').matches ? 'high' : 'normal')
+
+function Display() {
+  const [d, setD] = useState({ ...document.body.dataset })
+  const flip = (k: keyof typeof DISPLAY, on: string) => {
+    const v = d[k] === on ? 'normal' : on
+    document.body.dataset[k] = v
+    try { localStorage.setItem(DISPLAY[k], v) } catch { /* storage full: lasts this visit */ }
+    setD({ ...document.body.dataset })
+  }
+  return (
+    <div className="a11y">
+      <button aria-pressed={d.text === 'big'} onClick={() => flip('text', 'big')}>A+ Text</button>
+      <button aria-pressed={d.contrast === 'high'} onClick={() => flip('contrast', 'high')}>◐ Colour</button>
+    </div>
+  )
+}
 
 function Settings({ lang }: { lang: Lang }) {
   const [open, setOpen] = useState(false)
@@ -669,24 +697,68 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [card.id, reading, !!shown])
 
+  // The asker fixes a misheard amount or a family name before sharing. Steps keep their count, so voice marks stay aligned.
+  const [edit, setEdit] = useState<Card | null>(null)
+  // One step back after Save: a removed row cannot be added again, and an edited step replaces what was said.
+  const [undo, setUndo] = useState<Card | null>(null)
+  const put = (c: Card, fail: string) => {
+    READINGS.forEach(r => TIDY.delete(c.id + r))
+    saveCard(c).then(() => setVoiceNote(null), () => setVoiceNote(fail))
+    onChange(c)
+  }
+  const setIng = (n: number, p: Partial<Card['ingredients'][number]>) => edit && setEdit({ ...edit, ingredients: edit.ingredients.map((i, k) => (k === n ? { ...i, ...p } : i)) })
+  const saveEdit = () => {
+    if (!edit) return
+    const c: Card = {
+      ...edit,
+      ingredients: edit.ingredients.map(i => ({ ...i, native: i.native.trim() || i.spoken, en: i.en.trim(), std: i.std?.trim() || null })),
+      steps: edit.steps.map((t, n) => t.trim() || card.steps[n]),
+      // Tidied readings were made from the old words.
+      method: undefined,
+    }
+    setEdit(null)
+    setUndo(card)
+    put(c, 'Changed for now, but this browser would not save it.')
+  }
+
   // The elder's task ends only when the card reaches the asker, so say what to tap.
   useEffect(() => { if (elder && card.from) void say(T.send[card.lang](card.from), card.lang) }, [elder, card])
 
   // Built ahead of the tap: Safari refuses to open the share sheet after an await.
   const shareReady = useRef<string | null>(null)
+  const pngReady = useRef<File | null>(null)
+  const art = useRef<HTMLElement>(null)
   useEffect(() => {
     let on = true
     shareReady.current = null
+    pngReady.current = null
     void shareText(card, shown ? reading : undefined).then(t => { if (on) shareReady.current = t })
+    void cardImage({
+      name: `${card.dish}-${card.to}.png`,
+      title: title(card.dish),
+      byline: `${card.to}'s recipe${card.from ? ` for ${card.from}` : ''}`,
+      ingredients: card.ingredients.map(i => ({ native: i.native, en: i.en, amt: i.std, said: saidOf(i) })),
+      method: shown ? 'Method' : `Method, in ${card.to}'s words`,
+      steps: shown ? shown.map(s => ({ t: s.t, times: s.from.flatMap(f => timesIn(card.steps[f])).map(x => x.label) })) : card.steps.map(t => ({ t, times: timesIn(t).map(x => x.label) })),
+      stamp: art.current?.querySelector('.card-head svg') ?? null,
+      stain,
+      mark: `${import.meta.env.BASE_URL}favicon.svg`,
+      home: `${location.host}${location.pathname}`.replace(/\/$/, ''),
+    }).then(f => { if (on) pngReady.current = f })
     return () => { on = false }
   }, [card, reading, shown])
 
   const share = async () => {
     const text = shareReady.current ?? await shareText(card, shown ? reading : undefined)
     const ext = card.audio?.type.includes('mp4') ? 'm4a' : 'webm'
-    const files = card.audio ? [new File([card.audio], `${card.dish}-${card.to}.${ext}`, { type: card.audio.type })] : []
+    const voice = card.audio ? new File([card.audio], `${card.dish}-${card.to}.${ext}`, { type: card.audio.type }) : null
+    // Not awaited: Safari drops the share sheet after an await. A tap before the image is drawn shares without it.
+    const png = pngReady.current
+    // Some share targets refuse image and audio together, so the image alone is the next try.
+    const tries = [[png, voice], [png], [voice]].map(f => f.filter((x): x is File => !!x)).filter(f => f.length)
     try {
-      if (files.length && navigator.canShare?.({ files })) return await navigator.share({ files, text, title: title(card.dish) })
+      const files = tries.find(f => navigator.canShare?.({ files: f }))
+      if (files) return await navigator.share({ files, text, title: title(card.dish) })
     } catch (e) { if ((e as Error).name === 'AbortError') return }
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
   }
@@ -694,18 +766,37 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
   return (
     <section className={elder ? 'card-wrap elder' : 'card-wrap'}>
       {!saved && <p className="banner" role="status">This browser would not save the card (Private window?). Share or copy it now.</p>}
-      <article className="card">
+      <article className="card" ref={art}>
         <img src={stain} alt="" className="stain" />
         <header className="card-head">
           <div>
             <h1 className="card-title">{title(card.dish)}</h1>
-            <p className="byline">{card.to}'s recipe{card.from ? `, for ${card.from}` : ''}<span>{LANG_NAME[card.lang]}</span></p>
+            <p className="byline">{card.to}'s recipe{card.from ? ` for ${card.from}` : ''}<span>{LANG_NAME[card.lang]}</span></p>
           </div>
           <Stamp top={`${card.to}'s kitchen`} date={card.date} />
         </header>
         {url
           ? <div className="voice"><p className="voice-label">{card.to}'s voice</p><audio controls src={url} /></div>
           : <p className="voice-label">{card.sample ? 'Sample call: no voice was recorded.' : `${card.to}'s voice comes as a separate WhatsApp audio message.${elder ? '' : ` Add it below to hear each step in ${card.to}'s voice.`}`}</p>}
+        {edit ? <>
+          <h2>Ingredients</h2>
+          <ul className="ing editing">
+            {edit.ingredients.map((i, n) => (
+              <li key={i.key}>
+                <input lang={card.lang} aria-label={`Name in ${LANG_NAME[card.lang]}`} value={i.native} onChange={e => setIng(n, { native: e.target.value })} />
+                <input aria-label="Name in English" value={i.en} onChange={e => setIng(n, { en: e.target.value })} />
+                <input aria-label={`Amount of ${i.en}`} placeholder="amount not said" value={i.std ?? ''} onChange={e => setIng(n, { std: e.target.value })} />
+                <button type="button" className="demo-alt" onClick={() => setEdit({ ...edit, ingredients: edit.ingredients.filter((_, k) => k !== n) })}>Remove {i.en || i.native}</button>
+              </li>
+            ))}
+          </ul>
+          <h2>Method, in {card.to}'s words</h2>
+          <ol className="steps editing">
+            {edit.steps.map((t, n) => (
+              <li key={n}><textarea lang={card.lang} aria-label={`Step ${n + 1}`} rows={3} value={t} onChange={e => setEdit({ ...edit, steps: edit.steps.map((s, k) => (k === n ? e.target.value : s)) })} /></li>
+            ))}
+          </ol>
+        </> : <>
         <h2>Ingredients</h2>
         {card.ingredients.length === 0 && <p className="muted">No ingredients were recognised.</p>}
         <ul className="ing">
@@ -713,7 +804,7 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
             <li key={i.key}>
               <span className="native" lang={card.lang}>{i.native}</span>
               <span className="en">{i.en}</span>
-              <span className="amt">{i.std ?? <span className="unsaid">amount not said</span>}{i.spoken && i.spoken !== i.std && <em>“{i.spoken}”</em>}</span>
+              <span className="amt">{i.std ?? <span className="unsaid">amount not said</span>}{saidOf(i) && <em>“{saidOf(i)}”</em>}</span>
             </li>
           ))}
         </ul>
@@ -736,22 +827,30 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
             <ol className="steps">{card.steps.map((t, i) => <li key={i}>{t}<Times said={[t]} /></li>)}</ol>
           </details>
         </> : <ol className="steps">{card.steps.map((t, i) => <li key={i}>{t}<Times said={[t]} /></li>)}</ol>}
+        </>}
       </article>
-      <div className="actions">
+      {edit ? <div className="actions">
+        <p className="lede">Fix a name, an amount or a step. Clear an amount if it was not said.</p>
+        <button className="big green" onClick={saveEdit}>Save changes</button>
+        <button className="big ghost" onClick={() => setEdit(null)}>Cancel</button>
+      </div> : <div className="actions">
         {voiceNote && <p className="banner" role="alert">{voiceNote}</p>}
+        {undo?.id === card.id && <p className="lede" role="status">Changes saved. <button className="demo-alt" onClick={() => { put(undo, 'Undone for now, but this browser would not save it.'); setUndo(null) }}>Undo</button></p>}
+        {!elder && <button className="big ghost" disabled={busy} onClick={() => setEdit(card)}>{busy ? 'Edit card (after tidying)' : 'Edit card'}</button>}
         {!elder && !url && !card.sample && <>
           <button className="big ghost" onClick={() => pick.current?.click()}>Add {card.to}'s voice from WhatsApp</button>
           <input ref={pick} type="file" accept="audio/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void attach(f) }} />
         </>}
         {!elder && card.steps.length > 0 && <button className="big saffron" onClick={onCook}><Bi n={T.cook[card.lang]} e={T.cook.en} /></button>}
-        <button className="big green" onClick={share}>{elder && card.from ? <Bi n={T.send[card.lang](card.from)} e={T.send.en(card.from)} /> : 'Share on WhatsApp'}</button>
+        {/* One fill per view: the asker's job here is to cook; the elder's is to send. */}
+        <button className={elder || !card.steps.length ? 'big green' : 'big ghost'} onClick={share}>{elder && card.from ? <Bi n={T.send[card.lang](card.from)} e={T.send.en(card.from)} /> : 'Share on WhatsApp'}</button>
         {!elder && <button className="big ghost" onClick={() => shareText(card, shown ? reading : undefined).then(t => navigator.clipboard.writeText(t)).then(() => setNote('Copied'), () => setNote('Copy failed. Use Share.'))}>{note ?? 'Copy text'}</button>}
         {!elder && <button className="big ghost" onClick={onAgain}>Record another</button>}
         {/* A hard delete with no undo, so it asks first. */}
         {!elder && saved && <button className="demo-alt" onClick={() => {
           if (confirm(`Remove ${title(card.dish)} and its voice recording from this phone? This cannot be undone.`)) deleteCard(card.id).then(onAgain, () => alert('Could not remove it. Try again.'))
         }}>Remove from this phone</button>}
-      </div>
+      </div>}
     </section>
   )
 }
@@ -896,8 +995,8 @@ function Cook({ card, onExit }: { card: Card; onExit: () => void }) {
         <span className="who">{title(card.dish)} · {i + 1} / {n}</span>
         <button className="cook-close" onClick={onExit}>Close</button>
       </header>
-      <p className="cook-step" lang={l}>{card.steps[i]}{tidied && <small className="en-line" lang="en">{tidied}</small>}<Times said={[card.steps[i]]} /></p>
       {here.length > 0 && <ul className="chips">{here.map(x => <li key={x.key}>{x.native} <b>{x.std ?? ''}</b></li>)}</ul>}
+      <p className="cook-step" lang={l}>{card.steps[i]}{tidied && <small className="en-line" lang="en">{tidied}</small>}<Times said={[card.steps[i]]} /></p>
       <p className="hint">{playing ? <Bi n={`${playing === 'voice' ? T.voiceOf[l](card.to) : T.reading[l]}${hears ? ` · ${T.sayStop[l]}` : ''}`}
           e={`${playing === 'voice' ? T.voiceOf.en(card.to) : T.reading.en}${hears ? `. ${en(T.sayStop)}` : ''}`} />
         : stoppedAt !== null ? <Bi n={`${T.stopped[l]} ${hears ? T.sayGo[l] : T.tapGo[l]}`} e={`${T.stopped.en} ${hears ? en(T.sayGo) : T.tapGo.en}`} />

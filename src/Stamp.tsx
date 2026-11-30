@@ -28,8 +28,10 @@ export function Stamp({ top, date, size = 92, color = 'var(--postmark)' }: { top
       <text fill="currentColor" fontSize={7} letterSpacing={0.8} textAnchor="middle">
         <textPath href={`#${id}-b`} startOffset="50%">{when}</textPath>
       </text>
-      {[44, 50, 56].map(y => (
-        <path key={y} d={`M 30,${y} q 3,-2.4 6,0 t 6,0 t 6,0 t 6,0`} fill="none" stroke="currentColor" strokeWidth={0.9} strokeLinecap="round" />
+      {/* The post office's name: a screenshot of any card carries the app name. */}
+      <text x={50} y={53.2} fill="currentColor" fontSize={9} fontWeight={600} letterSpacing={1} textAnchor="middle">PAKWAANI</text>
+      {[41, 61].map(y => (
+        <path key={y} d={`M 32,${y} q 3,-2.4 6,0 t 6,0 t 6,0 t 6,0 t 6,0 t 6,0`} fill="none" stroke="currentColor" strokeWidth={0.9} strokeLinecap="round" />
       ))}
     </svg>
   )

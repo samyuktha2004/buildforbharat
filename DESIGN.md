@@ -1,6 +1,6 @@
 # Pakwaani: design system
 
-Product rules live in [PRD.md](PRD.md). This file holds the look. Tokens live in `src/index.css` `:root`. A value outside `:root` is a defect.
+Product rules live in [PRD.md](PRD.md). This file holds the look. Tokens live in `src/index.css` `:root`, plus the two display blocks under it (bigger text, strong colours). A value anywhere else is a defect.
 
 ## Product, in one view
 
@@ -27,14 +27,17 @@ Each piece and the mark it borrows:
 | Heard ingredient | Paper slip dropped on the counter |
 | Vague ingredient | Slip circled in red pen (dashed) |
 | Sample-call tag | Red rubber stamp |
-| Recipe card | Kitchen recipe card: grain, turmeric stain, postmark |
+| Recipe card | Kitchen recipe card: grain, turmeric stain, postmark. The postmark's centre line is PAKWAANI, the post office, so any screenshot of a card names the app |
+| Shared card image | The same card on paper, 1080px wide, drawn on a canvas in `src/cardImage.ts`: title, byline, postmark, ingredients, method, stain, and a footer with the app mark, "Pakwaani" and the home link. Colours and fonts come from the tokens. The postmark is drawn as an SVG image, which cannot load web fonts, so its letters fall back to Georgia |
+| Top bar | The app mark and "Pakwaani" in `--hand` saffron, on every screen but Home (Home has the big brand). Not a link: a tap mid-call must never leave the call |
 | Saved recipe | Card edge in a recipe box |
 | Question | Speech bubble from the caller, with a speaker icon in its own ink: tap to hear it again |
 | Elder's card | Send comes first, above the card: the elder's job ends when the card is sent |
-| Cook screen | The card propped up on the counter: one step large, the elder's voice for that step |
+| Cook screen | The card propped up on the counter: that step's ingredient slips first, then the step on paper at `--t-5`, the elder's voice for that step |
 | Reading pills | Paper pills on the card, like the postcard's language pills: the reader picks the script they read |
-| Timing note | Red pen in the margin beside a step: "3 whistles", "10 mins", read from her words, so the timing shows even when a step reads wrong. Brighter red (`--postal-lit`) on the cook screen |
+| Timing note | Red pen in the margin beside a step: "3 whistles", "10 mins", read from her words, so the timing shows even when a step reads wrong |
 | In her words | A fold-out under tidied steps, ▸ when closed and ▾ when open: her own lines stay one tap away |
+| Spoken amount | Her phrase in quotes under the amount ("ஒரு கப் துவரம் பருப்பு"), on the card and the shared image. Hidden when it only repeats the name or the amount: a one-word quote beside a long Tamil name ran off the card's edge at 390px |
 | App mark | A paper plate from above on the counter, with five `--postmark` voice bars on it: her voice served as food. Files: `public/favicon.svg`, `public/apple-touch-icon.png` (no corner radius: iOS adds it). Bars stay blue: saffron on paper is about 1.9:1 and vanishes at 16px. A steaming bowl read clearest but said only "food" |
 
 ## Colour roles
@@ -53,8 +56,8 @@ Ground is 80% of a screen, paper 15%, accents 5%. Green and red appear only on b
 | `--ink` | #2A1E0E | Text on paper | Ground | 14:1 |
 | `--ink-soft` | #6A5A3A | Secondary text and placeholders on paper | | 5.63:1 |
 | `--ink-line` | ink-brown 60% | Field underlines and rules on paper | Text | 3.10:1 |
-| `--saffron` | #E8A33D | Voice: brand, ring, question bubble, hearing orb, demo button | Error | 8.5:1 both ways with counter |
-| `--green` | #1E7E48 | Go: Answer, Ask, Share | Text on the ground | 5.08:1 with white |
+| `--saffron` | #E8A33D | Voice: brand, ring, question bubble, hearing orb, demo button, Cook (it plays her voice) | Error | 8.5:1 both ways with counter |
+| `--green` | #1E7E48 | Go: Answer, Ask, the elder's Send. On the asker's card, Share is a ghost button: Cook is the one fill | Text on the ground | 5.08:1 with white |
 | `--red` | #B3261E | End the call | Errors in forms | 6.54:1 with white |
 | `--postal` | #8B3A2A | Red pen on paper: stamp, vague slip, form hint, timing note | On the ground | 6.45:1 on paper |
 | `--postal-lit` | #D2634F | Rubber stamp on the ground (sample tag) | On paper | 4.92:1 |
@@ -117,14 +120,21 @@ The English line under a native line is `max(0.7em, --t-1)`, at 75% opacity, or 
 | `.type` button | transparent, `--line` border, 64px | brightness 1.08 | scale 0.98 | as `.big` | | |
 | `.gear`, `.cook-close` | `--line` border, `--cream-2` text | border `--cream-2` | | as `.big` | | |
 | link button (`.demo-alt`, `.judge`) | `--cream-2`, underline | `--cream` | | as `.big` | | |
+| Display toggle (`.a11y button`) | `--line` border, `--cream` text, 44px, sans `--t-2` | border `--cream-2` | | as `.big` | | On (`aria-pressed`): cream fill, counter text |
 
 ## Accessibility for elders
 
 Checked per screen with a script: computed contrast with opacity, rendered text size, target size, and 200% zoom (a 195px viewport).
 
+- **Display toggles:** "A+ Text" and "◐ Colour" sit in the top bar on every screen, and top right on Home. Each choice is saved in `localStorage` (`pk.text`, `pk.contrast`) and set on `<body>` before the first paint.
+  - *Bigger text* moves each reading size one step up the scale: `--t-1` to `--t-5` become 18, 22, 26, 32, 38. Display sizes stay.
+  - *Strong colours* sets a black ground, full cream for every text and border on the ground, whiter paper, full ink for every text and rule on paper, no grain or stain, and Lora in place of Caveat. It is on by default when the phone asks for more contrast (`prefers-contrast: more`). Cream on black is 19.6:1. Green stays: a darker green fails 3:1 on black.
+  - Both live on `<body>`, not `:root`, because `cardImage.ts` reads tokens from `:root`. A shared card image keeps the house look.
+  - The top bar wraps, so the toggles drop to a second line with bigger text or a narrow phone.
+
 - **Targets:** 64px or larger on Ring, Call and the elder's card. Asker screens keep 44px or larger.
 - **English line:** never under 15px. Faded white on green and red failed (3.6:1, 4.27:1).
-- **Zoom:** below 340px, side padding drops to 12px, display type (brand, caller, card title) drops to `--t-5`, the postcard stamp hides, the card header wraps, amounts stack under ingredient names, and cook buttons stack. Nothing scrolls sideways at 195px.
+- **Zoom:** below 340px, side padding drops to 12px, display type (brand, caller, card title) drops to `--t-5`, the postcard stamp hides, the card header wraps, and amounts stack under ingredient names. Cook buttons and the display toggles wrap to new rows at any width where their labels do not fit, so large text never clips Next. Nothing scrolls sideways at 195px, with either display toggle on.
 - **Ingredient rows:** the name column never shrinks below its longest word, so a long Tamil name never runs under its amount.
 - **Speech:** `say()` speaks at rate 0.9. Older listeners follow synthetic speech better when it is a little slower.
 - **Captions follow the speaker:** the captions box scrolls to the newest line on each turn. Without this, the newest words fell below the fold after about 5 lines.

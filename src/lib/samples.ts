@@ -7,11 +7,11 @@ export const SAMPLES: Record<Lang, { to: string; from: string; dish: string; lin
     from: 'Arjun',
     dish: 'manga pachadi',
     lines: [
-      'Innaiku manga pachadi. Rendu maanga, thol seevi, chinna chinna thundu podanum',
+      'Innaikku manga pachadi. Rendu maanga, thol seevi, chinna chinna thundu podanum',
       'Kadaila oru spoon ennai, kadugu thaalichu, maanga pottu thanni vittu vegavidanum',
       'Appuram konjam vellam podanum',
       'Moonu spoon',
-      'Konjam uppu, kothichathum irakkidunga',
+      'Konjam uppu pottu, kothichathum irakkidunga',
       'Arai spoon',
       'Mudinjidhu',
       'Aama',
