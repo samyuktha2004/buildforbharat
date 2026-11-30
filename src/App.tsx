@@ -206,7 +206,7 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
     <section className="home">
       <div className="intro">
       <h1 className="brand">Pakwaani</h1>
-      <p className="lede">Ask Amma, Appa, Paati, Thatha or your cook for a recipe. They just talk. You get a recipe card in their voice.</p>
+      <p className="lede">Ask Amma, Appa, Paati, Thatha or your cook for a recipe. They open your WhatsApp link, tap one button and talk. You get a recipe card in their voice.</p>
       <div className="demo-row">
         <button className="big saffron" onClick={() => onDemo('hi')}><Bi n="Try a demo call" e="in हिंदी Hindi" /></button>
         <button className="demo-alt" onClick={() => onDemo('ta')}>or in தமிழ் Tamil</button>
@@ -674,7 +674,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
         <span className="who">{title(who.dish)}</span>
         {sample && <span className="tag">Sample call</span>}
       </header>
-      {sample && <p className="hint sample-credit">{who.to}'s voice demo: Sarvam Bulbul (AI). Pakwaani speaks and listens with Gnani.</p>}
+      {sample && <p className="hint sample-credit">{who.to}'s voice here is AI (Sarvam Bulbul). Pakwaani talks and listens with Gnani.</p>}
       {banner && <p className="banner" role="status">{banner}</p>}
       {question && <button className="question" aria-live="polite" onClick={() => void speak(question.say)}><Bi n={question.say} e={question.show} /><svg className="replay" viewBox="0 0 24 24" aria-hidden><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>}
       {!sample && !session.ending && session.pending && session.pending !== '?' && askIn(session.pending) !== 'much' && (() => {

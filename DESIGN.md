@@ -26,7 +26,7 @@ Each piece and the mark it borrows:
 | Ring screen | Phone incoming-call screen |
 | Heard ingredient | Paper slip dropped on the counter |
 | Vague ingredient | Slip circled in red pen (dashed), "?" for its amount. While the question about it is open, the slip turns saffron like the bubble. An answer makes it a plain slip with the amount; "go on" or no answer leaves the red pen |
-| Sample-call tag | Red rubber stamp. Under it, a `.hint` line credits the voice: "Appa's voice demo: Sarvam Bulbul (AI). Pakwaani speaks and listens with Gnani." Sample calls only: a real call has the real voice and the browser or keyed engine. |
+| Sample-call tag | Red rubber stamp. Under it, a `.hint` line credits the voice: "Appa's voice here is AI (Sarvam Bulbul). Pakwaani talks and listens with Gnani." Plain words first: a newbie does not know the vendor names. Sample calls only: a real call has the real voice and the browser or keyed engine. |
 | Recipe card | Kitchen recipe card: grain, turmeric stain, postmark. The postmark's centre line is PAKWAANI, the post office, so any screenshot of a card names the app |
 | Shared card image | The same card on paper, 1080px wide, drawn on a canvas in `src/cardImage.ts`: title, byline, postmark, ingredients, method, stain, and a footer with the app mark, "Pakwaani" and the home link. Colours and fonts come from the tokens. The postmark is drawn as an SVG image, which cannot load web fonts, so its letters fall back to Georgia |
 | Top bar | The app mark and "Pakwaani" in `--hand` saffron, on every screen but Home (Home has the big brand). Not a link: a tap mid-call must never leave the call |
