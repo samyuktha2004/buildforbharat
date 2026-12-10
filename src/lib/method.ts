@@ -56,7 +56,8 @@ export function checkMethod(raw: unknown, src: Source, reading: Reading): Step[]
   for (let f = 0; f < n; f++) {
     for (const { n: x } of timesIn(src.steps[f])) if (!out.some(s => s.from.includes(f) && numbersIn(s.t).has(x))) return null
   }
-  return out
+  // Steps follow the spoken order: the model returns the Tamil Tanglish reading backwards. Sort is stable.
+  return out.sort((a, b) => Math.min(...a.from) - Math.min(...b.from))
 }
 
 const LANG_NAME: Record<Lang, string> = { ta: 'Tamil', hi: 'Hindi' }
@@ -95,11 +96,13 @@ export async function tidy(src: Source, reading: Reading, key: string, timeoutMs
 async function tidyOnce(src: Source, reading: Reading, key: string, timeoutMs: number): Promise<Step[] | null | 'retry'> {
   const lines = src.steps.map((s, i) => `${i + 1}|${s.replace(/\s+/g, ' ').trim()}`).join('\n')
   if (!key || !src.steps.length || lines.length > MAX_INPUT) return null
+  // The card already knows them; without them the model once wrote "cabbage" for gobhi.
+  const names = src.ingredients.filter(i => i.en && !i.key.startsWith('unlisted-')).map(i => `${i.native} = ${i.en}`).join(', ')
   const system = `You turn a home recipe, spoken aloud, into short cooking steps.
 Use only what was said. Never add an ingredient, amount, time or step. Keep every amount and time as said.
 Drop greetings and chatter. One action per step. "from" lists the line numbers each step comes from.
 Every line that names an ingredient or an amount must be in some step's "from", even a short line like "5 potatoes".
-Write the steps in ${TARGET[reading](src.lang)}`
+Write the steps in ${TARGET[reading](src.lang)}${reading === 'en' && names ? `\nEnglish names of the ingredients: ${names}.` : ''}`
   try {
     const res = await fetch('https://api.sarvam.ai/v1/chat/completions', {
       method: 'POST',

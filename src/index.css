@@ -20,6 +20,8 @@
   --postal-lit: #D2634F;
   --postmark: #2A4A78;
   --warn: #4A2A12;
+  /* Focus ring: saffron on the ground; on paper it is 1.85:1, so paper sets ink (13.96:1). */
+  --focus: var(--saffron);
   /* Counter shading from Postmarked Kitchen. Gradients only: no texture to rasterise, no fixed attachment (scroll repaint on Android). */
   --ground: radial-gradient(ellipse at 18% 82%, rgba(60, 40, 15, 0.5), transparent 55%),
     radial-gradient(ellipse at 82% 16%, rgba(40, 28, 10, 0.4), transparent 50%), var(--counter);
@@ -75,7 +77,10 @@ h1, h2 { text-wrap: balance; }
 p, li { text-wrap: pretty; }
 button { font: inherit; cursor: pointer; transition: transform 0.1s ease-out, filter 0.15s, translate 0.15s; }
 button:disabled { opacity: 0.4; cursor: not-allowed; }
-button:focus-visible, input:focus-visible { outline: 3px solid var(--saffron); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, .captions:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.postcard, .card { --focus: var(--ink); }
+/* A heading focused on a screen change is not a control: no ring. */
+h1[tabindex="-1"]:focus { outline: none; }
 /* Pressed feedback: an elder needs to see the tap land. */
 .big:active:not(:disabled), .pill:active:not(:disabled), .saved-row:active, .type button:active, .question:active { transform: scale(0.98); }
 .answer:active { transform: scale(0.96); }
@@ -108,6 +113,10 @@ main > .a11y { align-self: flex-end; }
 .en-line { display: block; font-size: max(0.7em, var(--t-1)); font-weight: 400; opacity: 0.75; margin-top: 2px; }
 /* Faded white on green or red fails AA (3.6:1, 4.27:1); full white passes. */
 .green .en-line, .red .en-line { opacity: 1; }
+/* --ink-soft at 75% fails AA on paper; the card's English lines keep full strength. */
+.card .en-line { opacity: 1; }
+/* Small caps are for the English label: they shout a name in a native line and space out Indic letters. */
+.card h2 span[lang] { text-transform: none; letter-spacing: normal; font-size: var(--t-2); }
 
 /* Home */
 .brand { font: 600 var(--t-6)/1 var(--hand); color: var(--saffron); margin: 16px 0 0; }
@@ -163,7 +172,8 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 
 /* Call */
 .call-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: var(--t-2); color: var(--cream-2); }
-.call-top .who { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The dish is the call's subject: it keeps its full width and the sample tag wraps below instead. */
+.call-top .who { flex: 1 0 auto; max-width: 100%; overflow-wrap: anywhere; margin: 0; font: inherit; }
 .timer { font-variant-numeric: tabular-nums; color: var(--cream-3); font-weight: 600; white-space: nowrap; }
 /* One status bar: green glow while recording, saffron pulse while it hears speech, grey on hold. In em, so it grows with A+ Text. */
 .timer::after { content: ''; display: inline-block; width: 2.4em; height: 0.4em; border-radius: 0.2em; background: var(--green); box-shadow: 0 0 0.5em var(--green); margin-left: 0.5em; vertical-align: 0.15em; transition: background 0.2s, box-shadow 0.2s; }
@@ -171,6 +181,7 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .tag { font-size: var(--t-1); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--postal-lit); border: 2px solid currentColor; border-radius: var(--r-paper); padding: 2px 8px; transform: rotate(-4deg); white-space: nowrap; flex-shrink: 0; }
 .banner { margin: 0; padding: 12px 16px; border-radius: var(--r-field); background: var(--warn); color: var(--cream); font-size: var(--t-2); }
 .question { display: block; width: 100%; text-align: left; border: 0; position: relative; margin: 0; padding: 16px 48px 16px 20px; border-radius: 20px 20px 20px 4px; background: var(--saffron); color: var(--counter); font-weight: 600; }
+.question-live { display: contents; }
 .question .replay { position: absolute; right: 16px; top: 16px; width: 1em; height: 1em; }
 .timer.hearing::after { background: var(--saffron); animation: hear 0.9s ease-in-out infinite alternate; }
 .timer.held::after { background: var(--cream-3); box-shadow: none; }
@@ -249,8 +260,9 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .said { margin-top: 16px; }
 .said summary { min-height: 44px; display: flex; gap: 8px; list-style: none; align-items: center; cursor: pointer; font-size: var(--t-2); font-style: italic; color: var(--ink-soft); }
 .said summary::-webkit-details-marker { display: none; }
-.said summary::before { content: '▸'; font-style: normal; }
-.said[open] summary::before { content: '▾'; }
+/* Empty alt text after the slash: screen readers skip the arrow. */
+.said summary::before { content: '▸' / ''; font-style: normal; }
+.said[open] summary::before { content: '▾' / ''; }
 .said .steps { margin-top: 8px; color: var(--ink-soft); }
 .muted { color: var(--ink-soft); }
 .actions { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
@@ -277,6 +289,8 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 /* 200% zoom on a phone is a 195px viewport. Elders zoom; nothing may clip or overlap. */
 @media (max-width: 340px) {
   main { padding-inline: 12px; }
+  /* The elder's toggles carry a native line; at 195px "◐ தெளிவான நிறம்" is wider than the screen. */
+  .a11y button { white-space: normal; padding-block: 4px; }
   .call-actions { margin-inline: -12px; padding-inline: 12px; grid-auto-flow: row; }
   .brand, .card-title, .caller, .caller-dish { font-size: var(--t-5); overflow-wrap: break-word; }
   .form-head { padding-right: 0; font-size: var(--t-4); }

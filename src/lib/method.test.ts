@@ -1,7 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { handle, newSession, numbersIn, type Session } from './parse.ts'
-import { checkMethod, tidy, type Source } from './method.ts'
+import { checkMethod, READINGS, tidy, type Source } from './method.ts'
+import { HEARD } from './sampleHeard.ts'
+import { METHOD } from './sampleMethod.ts'
 import { SAMPLES } from './samples.ts'
 
 // The Tamil sample, run through the real parser.
@@ -124,6 +126,42 @@ test('tidy tries once more when a reply fails the checks, never after a network 
     globalThis.fetch = (async () => { calls++; throw new TypeError('offline') }) as typeof fetch
     assert.equal(await tidy(src, 'en', 'k'), null)
     assert.equal(calls, 1, 'no retry after a network error')
+  } finally {
+    globalThis.fetch = real
+  }
+})
+
+test('a method out of spoken order is put back in spoken order', () => {
+  assert.deepEqual(checkMethod(good().reverse(), src, 'en')?.map(s => s.from[0]), src.steps.map((_, i) => i))
+  const m = good()
+  m.splice(1, 0, { t: 'Also from line one', from: [0] })
+  assert.ok(checkMethod(m, src, 'en'), 'two steps from one line stay in order')
+})
+
+test('the stored sample readings still pass the checks against what the demo parses', () => {
+  for (const lang of ['ta', 'hi'] as const) {
+    let s: Session = newSession(lang)
+    for (const l of HEARD[lang]) s = handle(s, l).session
+    for (const r of READINGS) assert.ok(checkMethod(METHOD[lang][r], { lang, steps: s.steps, ingredients: s.ingredients }, r), `${lang} ${r}: remake with scripts/sample-voice.mjs --method`)
+  }
+})
+
+test('the English reading gets the card\'s English names; other readings and unlisted words do not', async () => {
+  const real = globalThis.fetch
+  let system = ''
+  globalThis.fetch = (async (_: unknown, init?: RequestInit) => {
+    system = JSON.parse(String(init?.body)).messages[0].content
+    return new Response('{}', { status: 500 })
+  }) as typeof fetch
+  const odd = { ...src.ingredients[0], key: 'unlisted-kozhi', native: 'கொழி', en: 'Kozhi' }
+  const withOdd = { ...src, ingredients: [...src.ingredients, odd] }
+  const named = src.ingredients.find(i => i.en)!
+  try {
+    await tidy(withOdd, 'en', 'k')
+    assert.ok(system.includes(`${named.native} = ${named.en}`), 'a listed name is sent')
+    assert.ok(!system.includes('Kozhi'), 'an unlisted word is not')
+    await tidy(withOdd, 'native', 'k')
+    assert.ok(!system.includes('English names'), 'native reading gets no names')
   } finally {
     globalThis.fetch = real
   }

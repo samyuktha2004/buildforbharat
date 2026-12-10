@@ -18,16 +18,28 @@ export const setEngine = (e: EngineId) => localStorage.setItem(K.engine, e)
 
 export const ENGINE_NAME: Record<EngineId, string> = { browser: 'Browser (free)', sarvam: 'Sarvam AI', gnani: 'Gnani', wispr: 'Wispr Flow' }
 
-export class EngineError extends Error {}
+export class EngineError extends Error {
+  status: number
+  constructor(message: string, status: number) { super(message); this.status = status }
+}
 
 const LOCALE: Record<Lang, string> = { ta: 'ta-IN', hi: 'hi-IN' }
 // Turns are transcribed in order, so one request that never answers would block every later turn.
 const TIMEOUT_MS = 20_000
 
-async function failure(res: Response, name: string) {
-  const why = res.status === 401 || res.status === 403 ? 'key rejected' : res.status === 402 ? 'credits used up' : `error ${res.status}`
-  return new EngineError(`${name}: ${why}`)
+// The advice fits the cause: only a key problem is fixed in Settings; waiting fixes a busy or down service.
+export function failure(status: number, name: string) {
+  const why = status === 401 || status === 403 ? 'key rejected. Type below, or remove the key in Settings to use browser listening'
+    : status === 402 ? 'credits used up. Type below, or remove the key in Settings to use browser listening'
+    : status === 429 ? 'too many people right now. Wait a minute and say it again, or type below'
+    : status >= 500 ? 'not answering right now. Wait a minute and say it again, or type below'
+    : `could not understand that part. Say it again, or type below`
+  return new EngineError(`${name}: ${why}.`, status)
 }
+
+// One more try is worth it only for a blip: offline (fetch throws TypeError), 429 or 5xx.
+// Not a timeout (20 s already went by, and later turns wait in line), and not a bad key or a bad clip.
+export const retryable = (e: unknown) => (e instanceof EngineError ? e.status === 429 || e.status >= 500 : e instanceof TypeError)
 
 // Saaras v4, codemix mode: English words stay in English, the rest in native script,
 // which is the mix the parser's word list expects. Takes webm and mp4 as recorded.
@@ -41,7 +53,7 @@ async function sarvam(clip: Blob, lang: Lang): Promise<string> {
   // Spelling hints, saaras:v4 only, max 50. ponytail: the first 50 names; send this call's names if the dropped tail matters.
   form.append('keyterms', JSON.stringify(vocab(lang).slice(0, 50)))
   const res = await fetch('https://api.sarvam.ai/speech-to-text', { method: 'POST', headers: { 'api-subscription-key': getKey('sarvam') }, body: form, signal: AbortSignal.timeout(TIMEOUT_MS) })
-  if (!res.ok) throw await failure(res, 'Sarvam')
+  if (!res.ok) throw failure(res.status, 'Sarvam')
   return ((await res.json()) as { transcript?: string }).transcript ?? ''
 }
 
@@ -55,7 +67,7 @@ async function wispr(clip: Blob, lang: Lang): Promise<string> {
     body: JSON.stringify({ audio, language: [lang, 'en'], context: { dictionary_context: vocab(lang) } }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
-  if (!res.ok) throw await failure(res, 'Wispr Flow')
+  if (!res.ok) throw failure(res.status, 'Wispr Flow')
   return ((await res.json()) as { text?: string }).text ?? ''
 }
 
@@ -70,7 +82,7 @@ async function gnani(clip: Blob, lang: Lang): Promise<string> {
   // Spelling hints, up to 200. Gnani warns context can also make results worse: compare with and without.
   form.append('keyterms', JSON.stringify(vocab(lang)))
   const res = await fetch('https://api.vachana.ai/stt/v3', { method: 'POST', headers: { 'X-API-Key-ID': getKey('gnani') }, body: form, signal: AbortSignal.timeout(TIMEOUT_MS) })
-  if (!res.ok) throw await failure(res, 'Gnani')
+  if (!res.ok) throw failure(res.status, 'Gnani')
   return ((await res.json()) as { transcript?: string }).transcript ?? ''
 }
 

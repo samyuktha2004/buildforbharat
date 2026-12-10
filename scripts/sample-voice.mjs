@@ -1,12 +1,14 @@
 // Makes the sample call's voice: Sarvam Bulbul speaks each line, Gnani transcribes it back.
 // Writes public/sample/<lang>-<n>.mp3 and src/lib/sampleHeard.ts. Needs ffmpeg and both keys in .env.
 // Run: node --env-file=.env scripts/sample-voice.mjs
+// It then writes src/lib/sampleMethod.ts; --method remakes only that file, from the current sampleHeard.ts.
 // --prompts instead makes the app's own fixed lines with Gnani's voice: public/prompt/*.mp3 and src/lib/promptClips.ts.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { COOKS, PROMPTS, vocab } from '../src/lib/parse.ts'
+import { COOKS, handle, newSession, PROMPTS, vocab } from '../src/lib/parse.ts'
+import { READINGS, tidy } from '../src/lib/method.ts'
 import { SAMPLES } from '../src/lib/samples.ts'
 
 const { SARVAM_API_KEY, GNANI_API_KEY } = process.env
@@ -55,6 +57,32 @@ async function gnaniSpeak(text, lang) {
   return Buffer.from(await res.arrayBuffer())
 }
 
+// The demo card's three readings, made once, so a judge with no key can read the steps in English.
+// Runs the same parser the demo runs on what Gnani heard; tidy() and checkMethod() refuse a bad answer.
+async function makeMethod(heard) {
+  const method = {}
+  for (const lang of ['ta', 'hi']) {
+    let s = newSession(lang)
+    for (const l of heard[lang]) s = handle(s, l).session
+    // Gnani heard வர மிளகாய் (dry chilli) as வாரம் (week). The asker would fix it with Edit; the spoken steps keep it.
+    s = { ...s, steps: s.steps.map(t => t.replace('வாரம் மிளகாய்', 'வர மிளகாய்')) }
+    method[lang] = {}
+    for (const r of READINGS) {
+      const steps = await tidy(s, r, SARVAM_API_KEY, 60_000)
+      if (!steps) throw new Error(`Sarvam could not tidy the ${lang} sample in ${r}: run again`)
+      method[lang][r] = steps
+      console.log(`${lang} ${r}:\n${steps.map(x => `  ${x.t}  [${x.from}]`).join('\n')}`)
+    }
+  }
+  writeFileSync('src/lib/sampleMethod.ts', `// Made by scripts/sample-voice.mjs: the sample cards' tidied steps. Do not edit by hand.\nimport type { Reading, Step } from './method.ts'\nexport const METHOD: Record<'ta' | 'hi', Record<Reading, Step[]>> = ${JSON.stringify(method, null, 2)}\n`)
+}
+
+if (process.argv.includes('--method')) {
+  const { HEARD } = await import('../src/lib/sampleHeard.ts')
+  await makeMethod(HEARD)
+  process.exit(0)
+}
+
 if (prompts) {
   const clips = {}
   mkdirSync('public/prompt', { recursive: true })
@@ -85,3 +113,4 @@ for (const lang of ['ta', 'hi']) {
   }
 }
 writeFileSync('src/lib/sampleHeard.ts', `// Made by scripts/sample-voice.mjs: what Gnani heard from each sample clip. Do not edit by hand.\nexport const HEARD = ${JSON.stringify(heard, null, 2)} as const\n`)
+await makeMethod(heard)

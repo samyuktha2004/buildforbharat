@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { askIn, command, COOKS, endAsk, mentions, pauses, handle, newSession, PROMPTS, thanks, timesIn, typedQty, type Lang, type Session } from './lib/parse.ts'
+import { askIn, command, COOKS, endAsk, mentions, numbersIn, pauses, handle, newSession, PROMPTS, thanks, timesIn, typedQty, type Lang, type Session } from './lib/parse.ts'
 import { canRecognise, hasClip, hush, joinAudio, listener, recorder, say, turns } from './lib/speech.ts'
 import { webmSeconds } from './lib/webm.ts'
-import { ENGINE_NAME, EngineError, KEYED, getEngine, getKey, setEngine, setKey, transcribe, type EngineId, type Keyed } from './lib/engines.ts'
-import { READING_NAME, READINGS, tidy, type Reading } from './lib/method.ts'
+import { ENGINE_NAME, EngineError, KEYED, getEngine, getKey, retryable, setEngine, setKey, transcribe, type EngineId, type Keyed } from './lib/engines.ts'
+import { checkMethod, READING_NAME, READINGS, tidy, type Reading } from './lib/method.ts'
 import { decodeCard, deleteCard, draftId, encodeCard, getDraft, listCards, saveCard, type Card } from './lib/store.ts'
 import { SAMPLES } from './lib/samples.ts'
 import { HEARD } from './lib/sampleHeard.ts'
+import { METHOD } from './lib/sampleMethod.ts'
 import { Stamp } from './Stamp.tsx'
 import { cardImage } from './cardImage.ts'
 import stain from './assets/stain.png'
@@ -22,8 +23,9 @@ const fromUrl: Who | null = params.get('dish')
   : null
 
 // A suggested name has a recorded greeting in a real voice; it drops the asker and dish, which the screen shows.
+// "Lakshmi akka" ends in one, so it gets "Vanakkam Akka" in that voice: many phones have no Tamil voice of their own.
 const greeting = (w: Who) => {
-  const typed = w.to.trim().toLowerCase()
+  const typed = w.to.trim().toLowerCase().split(/\s+/).pop() ?? ''
   const name = Object.entries(COOKS[w.lang]).find(([roman, native]) => roman.toLowerCase() === typed || native === typed)?.[0]
   return name && hasClip(PROMPTS[w.lang].hello(name)) ? PROMPTS[w.lang].hello(name) : PROMPTS[w.lang].greet(w.to, w.from, w.dish)
 }
@@ -72,6 +74,17 @@ const T = {
   replay: { ta: PROMPTS.ta.replay, hi: PROMPTS.hi.replay, en: 'Your last steps…' },
   // The tap sends this word, so it must stay in CHANGE in parse.ts: the button and the voice share one path.
   change: { ta: 'மாத்து', hi: 'बदलो', en: 'Change that line' },
+  done: { ta: 'முடிஞ்சது', hi: 'हो गया', en: 'Done' },
+  // Draft wording below, pending a native-speaker check like the rest of this table.
+  bigText: { ta: 'A+ பெரிய எழுத்து', hi: 'A+ बड़े अक्षर', en: 'A+ Text' },
+  colour: { ta: '◐ தெளிவான நிறம்', hi: '◐ साफ़ रंग', en: '◐ Colour' },
+  restartYes: { ta: 'ஆமா, அழி', hi: 'हाँ, मिटाओ', en: 'Yes, delete' },
+  restartNo: { ta: 'வேண்டாம்', hi: 'नहीं', en: 'No, keep them' },
+  ingredients: { ta: 'பொருட்கள்', hi: 'सामग्री', en: 'Ingredients' },
+  method: { ta: 'செய்முறை', hi: 'विधि', en: 'Method' },
+  methodSaid: { ta: (w: string) => `${w} சொன்ன செய்முறை`, hi: (w: string) => `${w} के शब्दों में विधि`, en: (w: string) => `Method, in ${w}'s words` },
+  recipeOf: { ta: (w: string) => `${w}-ஓட ரெசிபி`, hi: (w: string) => `${w} की रेसिपी`, en: (w: string) => `${w}'s recipe` },
+  voice: { ta: (w: string) => `${w} குரல்`, hi: (w: string) => `${w} की आवाज़`, en: (w: string) => `${w}'s voice` },
 }
 // Tap answers to "roughly how many?". ½ is sent as "half", which the parser reads. "much" has no unit to count, so no buttons.
 const AMOUNTS = {
@@ -80,10 +93,16 @@ const AMOUNTS = {
   handful: { unit: { ta: 'பிடி', hi: 'मुट्ठी' }, picks: ['1', '2', '3', '4'] },
   count: { unit: { ta: '', hi: '' }, picks: ['1', '2', '3', '4'] },
 }
-const Bi = ({ n, e }: { n: string; e: string }) => <>{n}<small className="en-line">{e}</small></>
+// The page is lang="en": without a tag, a screen reader reads Tamil or Hindi in an English voice.
+const scriptLang = (s: string) => (/[஀-௿]/.test(s) ? 'ta' : /[ऀ-ॿ]/.test(s) ? 'hi' : undefined)
+// Symbols are for the eye: a screen reader reads ◐ as "circle with left half black".
+const unread = (s: string) => s.split(/([◐▶✓])/).map((p, i) => (i % 2 ? <span key={i} aria-hidden>{p}</span> : p))
+const Bi = ({ n, e }: { n: string; e: string }) => <><span lang={scriptLang(n)}>{unread(n)}</span><small className="en-line">{unread(e)}</small></>
 // Timings the parser read from her words ("teen seeti" → 3 whistles), noted like red pen beside the step.
-const Times = ({ said }: { said: string[] }) => {
-  const t = said.flatMap(timesIn)
+// A tidied step gets a spoken time only if its text says that number: a line split in two shows it once.
+const stepTimes = (said: string[], step?: string) => said.flatMap(timesIn).filter(x => step === undefined || numbersIn(step).has(x.n))
+const Times = ({ said, step }: { said: string[]; step?: string }) => {
+  const t = stepTimes(said, step)
   return t.length ? <span className="times">{t.map((x, i) => <span key={i} className="time">{x.label}</span>)}</span> : null
 }
 const timeNote = (t: string) => (timesIn(t).length ? ` [${timesIn(t).map(x => x.label).join(', ')}]` : '')
@@ -107,6 +126,14 @@ export default function App() {
   const [badLink, setBadLink] = useState(false)
   const screenRef = useRef(screen)
   useEffect(() => { screenRef.current = screen }, [screen])
+  // The tapped button is gone after a screen change: move focus to the new heading, or a screen reader is left on <body>.
+  const firstPaint = useRef(true)
+  useEffect(() => {
+    const h = document.querySelector<HTMLElement>('main h1')
+    document.title = screen === 'home' || !h ? 'Pakwaani: family recipes in their own voice' : `${h.textContent} · Pakwaani`
+    if (firstPaint.current) { firstPaint.current = false; return }
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) }
+  }, [screen])
 
   // The card replaces the call in history: Back must never restart a finished call.
   // Each screen opens at its top: a call scrolled down to End must not hide the card's Send above the fold.
@@ -153,14 +180,15 @@ export default function App() {
   return (
     <main className={screen === 'card' ? 'desk' : 'phone'}>
       {/* Not a link: a tap mid-call must never leave the call. Home has the big brand instead. */}
-      {screen !== 'home' && <header className="topbar"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={28} height={28} />Pakwaani<Display /></header>}
-      {screen === 'home' && <Display />}
+      {screen !== 'home' && <header className="topbar"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={28} height={28} />Pakwaani<Display lang={screen === 'ring' || screen === 'call' || (screen === 'card' && !!fromUrl && !cardInLink) ? who.lang : null} /></header>}
+      {screen === 'home' && <Display lang={null} />}
       {screen === 'home' && badLink && <p className="banner" role="alert">This recipe link is broken or cut short. Ask them to send it again.</p>}
       {screen === 'home' && <Home who={who} setWho={setWho} onDemo={demo} onRecord={w => { setWho(w); setScreen('ring') }} onOpen={c => { setCard(c); setSaved(true); setScreen('card') }} />}
       {screen === 'ring' && <Ring who={who} saved={draft?.steps.length ?? 0} onAnswer={() => startCall(who, false)} onSample={fromUrl ? null : () => demo(who.lang)}
-        onRestart={() => { if (draft && confirm(`${T.restartAsk[who.lang]}\n${T.restartAsk.en}`)) void deleteCard(draft.id).then(() => setDraft(null)) }} />}
+        onRestart={() => { if (draft) void deleteCard(draft.id).then(() => setDraft(null)) }} />}
       {screen === 'call' && <Call who={who} sample={sample} draft={sample ? null : draft} onDone={(c, ok) => { setDraft(null); setCard(c); setSaved(ok); setScreen('card', true) }} />}
-      {screen === 'card' && card && <CardView card={card} saved={saved} elder={!!fromUrl && !cardInLink} onCook={() => setScreen('cook')} onAgain={() => { history.replaceState(null, '', location.pathname); setScreen('home') }} onChange={setCard} />}
+      {screen === 'card' && card && <CardView card={card} saved={saved} elder={!!fromUrl && !cardInLink} onCook={() => setScreen('cook')} onAgain={() => { history.replaceState(null, '', location.pathname); setScreen('home') }}
+        onTry={() => { history.replaceState(null, '', location.pathname); setWho({ from: card.from, to: card.to, dish: card.dish, lang: card.lang }); setScreen('ring') }} onChange={setCard} />}
       {screen === 'cook' && card && <Cook card={card} onExit={() => history.back()} />}
       {params.has('debug') && <button className="debug" onClick={() => navigator.clipboard.writeText(LOG.join('\n'))}>Copy log</button>}
     </main>
@@ -171,7 +199,7 @@ function LangPills({ lang, set }: { lang: Lang; set: (l: Lang) => void }) {
   return (
     <div className="pills" role="radiogroup" aria-label="Language">
       {(['ta', 'hi'] as Lang[]).map(l => (
-        <button key={l} role="radio" aria-checked={lang === l} className={lang === l ? 'pill on' : 'pill'} onClick={() => set(l)}>{LANG_NAME[l]}</button>
+        <button key={l} role="radio" aria-checked={lang === l} lang={l} className={lang === l ? 'pill on' : 'pill'} onClick={() => set(l)}>{LANG_NAME[l]}</button>
       ))}
     </div>
   )
@@ -181,6 +209,7 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
   const [cards, setCards] = useState<Card[]>([])
   useEffect(() => { listCards().then(setCards).catch(() => setCards([])) }, [])
   const ready = who.dish.trim() && who.to.trim()
+  const [asked, setAsked] = useState(false)
   const toRef = useRef<HTMLInputElement>(null)
   const dishRef = useRef<HTMLInputElement>(null)
   // Buttons stay tappable: a disabled button gives no feedback, so testers read it as broken.
@@ -208,7 +237,7 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
       <h1 className="brand">Pakwaani</h1>
       <p className="lede">Ask Amma, Appa, Paati, Thatha or your cook for a recipe. They open your WhatsApp link, tap one button and talk. You get a recipe card in their voice.</p>
       <div className="demo-row">
-        <button className="big saffron" onClick={() => onDemo('hi')}><Bi n="Try a demo call" e="in हिंदी Hindi" /></button>
+        <button className="big saffron" onClick={() => onDemo('hi')}><Bi n="Hear a demo recipe" e="in हिंदी Hindi" /></button>
         <button className="demo-alt" onClick={() => onDemo('ta')}>or in தமிழ் Tamil</button>
       </div>
       </div>
@@ -224,14 +253,16 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
         <LangPills lang={who.lang} set={lang => setWho({ ...who, lang })} />
         {!ready && <p className="form-hint">{who.to.trim() ? 'Type the dish to start.' : 'Type who knows the recipe to start.'}</p>}
       </div>
-      <button className="big green" onClick={() => check() && ask()}>Ask on WhatsApp</button>
+      <button className="big green" onClick={() => { if (check()) { ask(); setAsked(true) } }}>Ask on WhatsApp</button>
+      {/* WhatsApp opens in another tab or app, so the asker needs to know how the card comes back. */}
+      {asked && <p className="lede" role="status">When {who.to} finishes, the recipe card comes back to you on WhatsApp. Tap its link to keep it here.</p>}
       <button className="big ghost" onClick={() => check() && onRecord(who)}>Record on this phone</button>
       </div>
       <Settings lang={who.lang} />
       {cards.length > 0 && (
         <div className="saved">
           <h2>Saved recipes</h2>
-          {cards.map(c => <button key={c.id} className="saved-row" onClick={() => onOpen(c)}>{title(c.dish)} <span>· {c.to}</span></button>)}
+          {cards.map(c => <button key={c.id} className="saved-row" onClick={() => onOpen(c)}>{title(c.dish)} <span>· {c.to}{c.sample && ' · sample'}</span></button>)}
         </div>
       )}
     </section>
@@ -250,7 +281,8 @@ const DISPLAY = { text: 'pk.text', contrast: 'pk.contrast' } as const
 document.body.dataset.text = localStorage.getItem(DISPLAY.text) ?? 'normal'
 document.body.dataset.contrast = localStorage.getItem(DISPLAY.contrast) ?? (matchMedia('(prefers-contrast: more)').matches ? 'high' : 'normal')
 
-function Display() {
+// The elder's screens name the toggles in her language too: they exist for her.
+function Display({ lang }: { lang: Lang | null }) {
   const [d, setD] = useState({ ...document.body.dataset })
   const flip = (k: keyof typeof DISPLAY, on: string) => {
     const v = d[k] === on ? 'normal' : on
@@ -260,8 +292,8 @@ function Display() {
   }
   return (
     <div className="a11y">
-      <button aria-pressed={d.text === 'big'} onClick={() => flip('text', 'big')}>A+ Text</button>
-      <button aria-pressed={d.contrast === 'high'} onClick={() => flip('contrast', 'high')}>◐ Colour</button>
+      <button aria-pressed={d.text === 'big'} onClick={() => flip('text', 'big')}>{lang ? <Bi n={T.bigText[lang]} e={T.bigText.en} /> : T.bigText.en}</button>
+      <button aria-pressed={d.contrast === 'high'} onClick={() => flip('contrast', 'high')}>{lang ? <Bi n={T.colour[lang]} e={T.colour.en} /> : unread(T.colour.en)}</button>
     </div>
   )
 }
@@ -311,16 +343,18 @@ function Settings({ lang }: { lang: Lang }) {
 
 function Ring({ who, saved, onAnswer, onSample, onRestart }: { who: Who; saved: number; onAnswer: () => void; onSample: (() => void) | null; onRestart: () => void }) {
   const l = who.lang
+  // Asked on the page, not with confirm(): its OK and Cancel follow the phone's language, often English.
+  const [sure, setSure] = useState(false)
   return (
     <section className="ring">
       {/* The caller's name is the headline, as on a phone: it is why the elder answers. */}
       {who.from ? <>
         <h1 className="caller">{who.from}</h1>
         <p className="caller-label"><Bi n={T.asking[l]} e={T.asking.en} /></p>
-        <p className="caller-dish">{title(who.dish)}</p>
+        <p className="caller-dish" lang={scriptLang(who.dish)}>{title(who.dish)}</p>
       </> : <>
         <p className="caller-label"><Bi n={T.family[l]} e={T.family.en} /></p>
-        <h1 className="caller">{title(who.dish)}</h1>
+        <h1 className="caller" lang={scriptLang(who.dish)}>{title(who.dish)}</h1>
       </>}
       <p className="caller-sub"><Bi n={T.tap[l]} e={`${T.tap.en}, ${who.to}.`} /></p>
       {saved > 0 && <p className="draft-note" role="status"><Bi n={T.saved[l](saved)} e={T.saved.en(saved)} /></p>}
@@ -328,8 +362,14 @@ function Ring({ who, saved, onAnswer, onSample, onRestart }: { who: Who; saved: 
         <span className="answer-dot"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden><path fill="currentColor" d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" /></svg></span>
         <span className="answer-word"><Bi n={T.answer[l]} e={T.answer.en} /></span>
       </button>
-      {saved > 0 && <button className="judge" onClick={onRestart}><Bi n={T.restart[l]} e={T.restart.en} /></button>}
-      {onSample && <button className="judge" onClick={onSample}>No mic? Try a sample call</button>}
+      {saved > 0 && (sure
+        ? <div className="paused" role="group" aria-labelledby="restart-ask">
+            <p id="restart-ask"><Bi n={T.restartAsk[l]} e={T.restartAsk.en} /></p>
+            <button className="big ghost" autoFocus onClick={() => setSure(false)}><Bi n={T.restartNo[l]} e={T.restartNo.en} /></button>
+            <button className="big red" onClick={() => { setSure(false); onRestart() }}><Bi n={T.restartYes[l]} e={T.restartYes.en} /></button>
+          </div>
+        : <button className="judge" onClick={() => setSure(true)}><Bi n={T.restart[l]} e={T.restart.en} /></button>)}
+      {onSample && <button className="judge" onClick={onSample}>No mic? Hear a sample</button>}
     </section>
   )
 }
@@ -379,6 +419,8 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
   useEffect(() => { gone.current = false; return () => { gone.current = true; sampleVoice.current?.pause(); if (!finished.current) hush() } }, [])
   // When the end question was asked: a line spoken before it is recipe, not the answer.
   const endAt = useRef(Infinity)
+  // Yes takes End's place on screen, so a shaky double tap on End must not also count as Yes.
+  const askedAt = useRef(0)
   const tapped = useRef(false)
 
   const skipReplay = () => { skip.current = true; clip.current?.stop(); hush() }
@@ -462,6 +504,8 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
       dish: who.dish, to: who.to, from: who.from, lang: who.lang,
       date: new Date().toISOString(), ingredients: s.current.ingredients, steps: s.current.steps, audio: null, sample,
     }
+    // Stored readings let a judge with no key read the steps in English. A demo ended early has other steps, so the check drops them.
+    if (sample) c.method = Object.fromEntries(READINGS.flatMap(r => { const m = checkMethod(METHOD[who.lang][r], c, r); return m ? [[r, m]] : [] }))
     // Whatever fails here, the card still shows, with the "not saved" banner.
     let ok = true
     try {
@@ -493,6 +537,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
   // End button, Back and a spoken "done" all ask the same question; Yes, or a spoken "yes", ends.
   const askEnd = () => {
     endAt.current = at()
+    askedAt.current = performance.now()
     s.current = { ...s.current, ending: true }
     setSession(s.current)
     const q = endAsk(l)!
@@ -610,7 +655,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
       const hello = draft ? PROMPTS[who.lang].more : greeting(who)
       let micOff = false
       // Ask links hide the sample, so only point to it when the ring screen shows it.
-      const micBanner = <Bi n={T.micOff[l]} e={fromUrl ? `${T.micOff.en}.` : `${T.micOff.en}, or go back and try the sample call.`} />
+      const micBanner = <Bi n={T.micOff[l]} e={fromUrl ? `${T.micOff.en}.` : `${T.micOff.en}, or go back and hear the sample.`} />
       const stuck = fromUrl && who.from ? T.stuck[who.lang](who.from) : null
       // Shown and spoken: an elder on a link has no way out they can type, so name who can help.
       const dead = (english: string) => {
@@ -635,15 +680,19 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
             inflight.current = inflight.current.then(async () => {
               setInterim('…')
               try {
-                const t = await transcribe(eng, clip, who.lang)
+                // A failed turn loses her words, so a blip gets one more try. Jitter keeps retries apart.
+                const t = await transcribe(eng, clip, who.lang).catch(async e => {
+                  if (!retryable(e)) throw e
+                  dbg(`${eng} retry 1/1: ${(e as Error).message}`)
+                  await sleep(1000 + Math.random() * 500)
+                  return transcribe(eng, clip, who.lang)
+                })
                 setBanner(null) // an earlier failure is over
                 dbg(`${eng} heard: "${t}"`)
                 if (t.trim()) await take(t, m)
               } catch (e) {
                 dbg(`${eng} failed: ${(e as Error).message}`)
-                setBanner(e instanceof EngineError
-                  ? `${e.message}. Type below, or remove the key in Settings to use browser listening.`
-                  : `${ENGINE_NAME[eng]} could not be reached. Check the internet, or type below.`)
+                setBanner(e instanceof EngineError ? e.message : `${ENGINE_NAME[eng]} could not be reached. Check the internet, or type below.`)
               } finally { setInterim('') }
             })
           },
@@ -670,7 +719,11 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
       else if (ear.current || !stuck) await say(hello, who.lang)
       if (gone.current) return quit()
       if (!held.current) ear.current?.start()
-    })()
+    })().catch(e => {
+      // A throw above would leave "Listening…" on screen with nothing listening.
+      dbg(`call start failed: ${(e as Error)?.name} ${(e as Error)?.message}`)
+      if (!gone.current) setBanner(fromUrl && who.from ? <Bi n={T.stuck[l](who.from)} e={T.stuck.en(who.from)} /> : 'Listening could not start. Type below.')
+    })
     return () => { ear.current?.stop(); if (!finished.current) void rec.current?.stop() }
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -681,12 +734,13 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
     <section className="call">
       <header className="call-top">
         <span className={paused ? 'timer held' : interim ? 'timer hearing' : 'timer'}>{mm}</span>
-        <span className="who">{title(who.dish)}</span>
-        {sample && <span className="tag">Sample call</span>}
+        <h1 className="who" lang={scriptLang(who.dish)}>{title(who.dish)}</h1>
+        {sample && <span className="tag">Sample</span>}
       </header>
       {sample && <p className="hint sample-credit">{who.to}'s voice here is AI (Sarvam Bulbul). Pakwaani talks and listens with Gnani.</p>}
       {banner && <p className="banner" role="status">{banner}</p>}
-      {question && <button className="question" aria-live="polite" onClick={() => void speak(question.say)}><Bi n={question.say} e={question.show} /><svg className="replay" viewBox="0 0 24 24" aria-hidden><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>}
+      {/* The live region stays mounted, so a new question is announced; display: contents keeps it out of the layout. */}
+      <div className="question-live" aria-live="polite">{question && <button className="question" aria-description="Tap to hear again" onClick={() => void speak(question.say)}><Bi n={question.say} e={question.show} /><svg className="replay" viewBox="0 0 24 24" aria-hidden><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>}</div>
       {!sample && !session.ending && session.pending && session.pending !== '?' && askIn(session.pending) !== 'much' && (() => {
         const a = AMOUNTS[askIn(session.pending) as keyof typeof AMOUNTS]
         return <div className="amounts">{a.picks.map(n => (
@@ -697,16 +751,17 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
         ? <div className="paused" role="status"><p><Bi n={T.held[l]} e={T.held.en} /></p><button className="big green" onClick={go}><Bi n={T.resume[l]} e={T.resume.en} /></button></div>
         : replaying ? <button className="big green" onClick={skipReplay}><Bi n={T.resume[l]} e={T.resume.en} /></button>
         : null}
-      <div className="captions" ref={captions} aria-live="polite">
-        {session.steps.map((t, i) => <p key={i}>{t}</p>)}
-        {interim && <p className="interim">{interim}</p>}
+      <div className="captions" ref={captions} role="log" aria-live="polite" aria-label="What was heard" tabIndex={0}>
+        {session.steps.map((t, i) => <p key={i} lang={scriptLang(t)}>{t}</p>)}
+        {/* Half-heard words change every few ms: announced, they would talk over her and the app's voice. */}
+        {interim && <p className="interim" aria-hidden>{interim}</p>}
         {!session.steps.length && !interim && !banner && <p className="hint">{engine !== 'browser' || canRecognise ? <Bi n={T.listening[l]} e={engine !== 'browser' ? `Listening with ${ENGINE_NAME[engine]}` : T.listening.en} /> : 'Type below'}</p>}
       </div>
       {!sample && !paused && !session.ending && session.steps.length > 0 && !session.pending &&
         <button className="big ghost change" onClick={() => void take(T.change[l])}><Bi n={T.change[l]} e={T.change.en} /></button>}
       {session.ingredients.length > 0 && (
         <ul className="chips">
-          {session.ingredients.map(i => <li key={i.key} className={i.key === session.pending ? 'vague asking' : i.vague ? 'vague' : ''}>{i.native} <b>{i.std ?? (i.vague ? '?' : '')}</b></li>)}
+          {session.ingredients.map(i => <li key={i.key} className={i.key === session.pending ? 'vague asking' : i.vague ? 'vague' : ''} lang={l}>{i.native} <b>{i.std ?? (i.vague ? '?' : '')}</b></li>)}
         </ul>
       )}
       {!sample && (
@@ -726,6 +781,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
           void speak(PROMPTS[who.lang].more)
         }}><Bi n={T.noMore[l]} e={T.noMore.en} /></button>
         <button className="big red" onClick={async () => {
+          if (performance.now() - askedAt.current < 1000) return
           // Wait for the last turn to be transcribed, but never more than 8 s.
           await Promise.race([Promise.resolve(ear.current?.flush()).then(() => inflight.current), sleep(8000)])
           void say(thanks(s.current).say, who.lang)
@@ -765,7 +821,7 @@ const READING_KEY = 'pk.reading'
 // One try per card and reading per visit, so a failing key never loops or burns credit.
 const TIDY = new Map<string, 'busy' | 'failed'>()
 
-function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Card; saved: boolean; elder: boolean; onCook: () => void; onAgain: () => void; onChange: (c: Card) => void }) {
+function CardView({ card, saved, elder, onCook, onAgain, onTry, onChange }: { card: Card; saved: boolean; elder: boolean; onCook: () => void; onAgain: () => void; onTry: () => void; onChange: (c: Card) => void }) {
   const url = useMemo(() => (card.audio ? URL.createObjectURL(card.audio) : null), [card.audio])
   useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
   const [note, setNote] = useState<string | null>(null)
@@ -782,7 +838,7 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
     if (secs === null) return setVoiceNote('This file does not play here. Pick the voice message from WhatsApp.')
     if (secs + 2 < last) return setVoiceNote(`This recording is shorter than the recipe. Pick the voice message ${card.to} sent.`)
     const c = { ...card, audio: f }
-    await saveCard(c).then(() => setVoiceNote(null), () => setVoiceNote('Added for now, but this browser would not save it.'))
+    await saveCard(c).then(() => setVoiceNote(null), () => setVoiceNote('Added for now, but this phone would not keep it. Keep the WhatsApp voice message, and add it again next time.'))
     onChange(c)
   }
   // Tidied steps: one Sarvam call for the reading picked, once per card; the result travels in the link.
@@ -837,7 +893,7 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
     }
     setEdit(null)
     setUndo(card)
-    put(c, 'Changed for now, but this browser would not save it.')
+    put(c, 'Changed for now, but this phone would not keep it. Share or copy the card now, so the changes are not lost.')
   }
 
   // The elder's task ends only when the card reaches the asker, so say what to tap.
@@ -860,7 +916,7 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
       byline: `${card.to}'s recipe${card.from ? ` for ${card.from}` : ''}`,
       ingredients: card.ingredients.map(i => ({ native: i.native, en: i.en, amt: i.std, said: saidOf(i) })),
       method: shown ? 'Method' : `Method, in ${card.to}'s words`,
-      steps: shown ? shown.map(s => ({ t: s.t, times: s.from.flatMap(f => timesIn(card.steps[f])).map(x => x.label) })) : card.steps.map(t => ({ t, times: timesIn(t).map(x => x.label) })),
+      steps: shown ? shown.map(s => ({ t: s.t, times: stepTimes(s.from.map(f => card.steps[f]), s.t).map(x => x.label) })) : card.steps.map(t => ({ t, times: timesIn(t).map(x => x.label) })),
       stamp: art.current?.querySelector('.card-head svg') ?? null,
       stain,
       mark: `${import.meta.env.BASE_URL}favicon.svg`,
@@ -897,15 +953,15 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
         <header className="card-head">
           <div>
             <h1 className="card-title">{title(card.dish)}</h1>
-            <p className="byline">{card.to}'s recipe{card.from ? ` for ${card.from}` : ''}<span>{LANG_NAME[card.lang]}</span></p>
+            <p className="byline"><Bi n={T.recipeOf[card.lang](card.to)} e={`${T.recipeOf.en(card.to)}${card.from ? ` for ${card.from}` : ''}`} /><span>{LANG_NAME[card.lang]}</span></p>
           </div>
           <Stamp top={`${card.to}'s kitchen`} date={card.date} />
         </header>
         {url
-          ? <div className="voice"><p className="voice-label">{card.to}'s voice{card.sample && ' (sample: Sarvam Bulbul)'}</p><audio controls src={url} /></div>
-          : <p className="voice-label">{card.sample ? 'Sample call: no voice was recorded.' : `${card.to}'s voice comes as a separate WhatsApp audio message.${elder ? '' : ` Add it below to hear each step in ${card.to}'s voice.`}`}</p>}
+          ? <div className="voice"><p className="voice-label"><Bi n={T.voice[card.lang](card.to)} e={`${T.voice.en(card.to)}${card.sample ? ' (sample: Sarvam Bulbul)' : ''}`} /></p><audio controls src={url} aria-label={`${card.to}'s voice`} /></div>
+          : <p className="voice-label">{card.sample ? 'Sample: no voice was recorded.' : `${card.to}'s voice comes as a separate WhatsApp audio message.${elder ? '' : ` Add it below to hear each step in ${card.to}'s voice.`}`}</p>}
         {edit ? <>
-          <h2>Ingredients</h2>
+          <h2><Bi n={T.ingredients[card.lang]} e={T.ingredients.en} /></h2>
           <ul className="ing editing">
             {edit.ingredients.map((i, n) => (
               <li key={i.key}>
@@ -918,14 +974,14 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
           </ul>
           {/* Step -1: an added ingredient belongs to no spoken step, so cook mode shows it on none. */}
           <button type="button" className="big ghost" onClick={() => setEdit({ ...edit, ingredients: [...edit.ingredients, { key: `added-${Date.now()}`, en: '', native: '', spoken: '', std: null, vague: false, asked: true, step: -1 }] })}>+ Add an ingredient</button>
-          <h2>Method, in {card.to}'s words</h2>
+          <h2><Bi n={T.methodSaid[card.lang](card.to)} e={T.methodSaid.en(card.to)} /></h2>
           <ol className="steps editing">
             {edit.steps.map((t, n) => (
               <li key={n}><textarea lang={card.lang} aria-label={`Step ${n + 1}`} rows={3} value={t} onChange={e => setEdit({ ...edit, steps: edit.steps.map((s, k) => (k === n ? e.target.value : s)) })} /></li>
             ))}
           </ol>
         </> : <>
-        <h2>Ingredients</h2>
+        <h2><Bi n={T.ingredients[card.lang]} e={T.ingredients.en} /></h2>
         {card.ingredients.length === 0 && <p className="muted">No ingredients were recognised.</p>}
         <ul className="ing">
           {card.ingredients.map(i => (
@@ -936,7 +992,7 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
             </li>
           ))}
         </ul>
-        <h2>{shown ? 'Method' : `Method, in ${card.to}'s words`}</h2>
+        <h2>{shown ? <Bi n={T.method[card.lang]} e={T.method.en} /> : <Bi n={T.methodSaid[card.lang](card.to)} e={T.methodSaid.en(card.to)} />}</h2>
         {canPick && card.steps.length > 0 && (
           <div className="pills" role="radiogroup" aria-label="Read the steps in">
             {READINGS.map(r => (
@@ -948,7 +1004,7 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
         {busy && <p className="tidy-note" role="status">Tidying the steps…</p>}
         {failed && <p className="tidy-note" role="status">Could not tidy the steps, so here are {card.to}'s own words.</p>}
         {shown ? <>
-          <ol className="steps" lang={reading === 'native' ? card.lang : 'en'}>{shown.map((s, i) => <li key={i}>{s.t}<Times said={s.from.map(f => card.steps[f])} /></li>)}</ol>
+          <ol className="steps" lang={reading === 'native' ? card.lang : 'en'}>{shown.map((s, i) => <li key={i}>{s.t}<Times said={s.from.map(f => card.steps[f])} step={s.t} /></li>)}</ol>
           <p className="tidy-note">Tidied by Sarvam AI from {card.to}'s words. Amounts are in the list above.</p>
           <details className="said">
             <summary>In {card.to}'s words</summary>
@@ -963,17 +1019,20 @@ function CardView({ card, saved, elder, onCook, onAgain, onChange }: { card: Car
         <button className="big ghost" onClick={() => setEdit(null)}>Cancel</button>
       </div> : <div className="actions">
         {voiceNote && <p className="banner" role="alert">{voiceNote}</p>}
-        {undo?.id === card.id && <p className="lede" role="status">Changes saved. <button className="demo-alt" onClick={() => { put(undo, 'Undone for now, but this browser would not save it.'); setUndo(null) }}>Undo</button></p>}
-        {!elder && <button className="big ghost" disabled={busy} onClick={() => setEdit(card)}>{busy ? 'Edit card (after tidying)' : 'Edit card'}</button>}
+        {undo?.id === card.id && <p className="lede" role="status">Changes saved. <button className="demo-alt" onClick={() => { put(undo, 'Undone for now, but this phone would not keep it. Share or copy the card now, so it is not lost.'); setUndo(null) }}>Undo</button></p>}
         {!elder && !url && !card.sample && <>
           <button className="big ghost" onClick={() => pick.current?.click()}>Add {card.to}'s voice from WhatsApp</button>
           <input ref={pick} type="file" accept="audio/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void attach(f) }} />
         </>}
         {!elder && card.steps.length > 0 && <button className="big saffron" onClick={onCook}><Bi n={T.cook[card.lang]} e={T.cook.en} /></button>}
+        {!elder && <button className="big ghost" disabled={busy} onClick={() => setEdit(card)}>{busy ? 'Edit card (after tidying)' : 'Edit card'}</button>}
         {/* One fill per view: the asker's job here is to cook; the elder's is to send. */}
         <button className={elder || !card.steps.length ? 'big green' : 'big ghost'} onClick={share}>{elder && card.from ? (sent ? <Bi n={T.sent[card.lang](card.from)} e={T.sent.en(card.from)} /> : <Bi n={T.send[card.lang](card.from)} e={T.send.en(card.from)} />) : 'Share on WhatsApp'}</button>
         {!elder && <button className="big ghost" onClick={() => shareText(card, shown ? reading : undefined, true).then(t => navigator.clipboard.writeText(t)).then(() => setNote('Copied'), () => setNote('Copy failed. Use Share.'))}>{note ?? 'Copy text'}</button>}
-        {!elder && <button className="big ghost" onClick={onAgain}>Record another</button>}
+        {/* After a demo, the next step is the visitor's own voice, not "another" recording they never made. */}
+        {!elder && (card.sample
+          ? <button className="big ghost" onClick={onTry}>Now try it in your own voice</button>
+          : <button className="big ghost" onClick={onAgain}>Record another</button>)}
         {/* A hard delete with no undo, so it asks first. */}
         {!elder && saved && <button className="demo-alt" onClick={() => {
           if (confirm(`Remove ${title(card.dish)} and its voice recording from this phone? This cannot be undone.`)) deleteCard(card.id).then(onAgain, () => alert('Could not remove it. Try again.'))
@@ -1128,10 +1187,10 @@ function Cook({ card, onExit }: { card: Card; onExit: () => void }) {
   return (
     <section className="cook">
       <header className="call-top">
-        <span className="who">{title(card.dish)} · {i + 1} / {n}</span>
+        <h1 className="who"><span lang={scriptLang(card.dish)}>{title(card.dish)}</span> · {i + 1} / {n}</h1>
         <button className="cook-close" onClick={onExit}>Close</button>
       </header>
-      {here.length > 0 && <ul className="chips">{here.map(x => <li key={x.key}>{x.native} <b>{x.std ?? ''}</b></li>)}</ul>}
+      {here.length > 0 && <ul className="chips">{here.map(x => <li key={x.key} lang={l}>{x.native} <b>{x.std ?? ''}</b></li>)}</ul>}
       <p className="cook-step" lang={l}>{card.steps[i]}{tidied && <small className="en-line" lang="en">{tidied}</small>}<Times said={[card.steps[i]]} /></p>
       <p className="hint">{playing ? <Bi n={`${playing === 'voice' ? T.voiceOf[l](card.to) : T.reading[l]}${hears ? ` · ${T.sayStop[l]}` : ''}`}
           e={`${playing === 'voice' ? T.voiceOf.en(card.to) : T.reading.en}${hears ? `. ${en(T.sayStop)}` : ''}`} />
@@ -1144,7 +1203,10 @@ function Cook({ card, onExit }: { card: Card; onExit: () => void }) {
           : stoppedAt !== null
             ? <button className="big ghost" onClick={carryOn}><Bi n={T.resume[l]} e={T.resume.en} /></button>
             : <button className="big ghost" onClick={() => go(i)}><Bi n={T.repeat[l]} e={T.repeat.en} /></button>}
-        <button className="big green" disabled={i === n - 1} onClick={() => go(i + 1)}><Bi n={T.next[l]} e={T.next.en} /></button>
+        {/* A faded Next on the last step says nothing; Done says the recipe is over and closes. */}
+        {i === n - 1
+          ? <button className="big green" onClick={onExit}><Bi n={T.done[l]} e={T.done.en} /></button>
+          : <button className="big green" onClick={() => go(i + 1)}><Bi n={T.next[l]} e={T.next.en} /></button>}
       </div>
     </section>
   )
