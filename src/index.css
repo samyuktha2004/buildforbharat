@@ -106,6 +106,8 @@ main > .a11y { align-self: flex-end; }
 .a11y button[aria-pressed="true"] { background: var(--cream); color: var(--counter); border-color: var(--cream); }
 
 .big { min-height: 64px; border-radius: var(--r-button); border: 0; padding: 0 24px; font-weight: 600; }
+.with-icon { display: inline-flex; align-items: center; gap: 12px; padding-block: 8px; text-align: left; }
+.with-icon svg { flex-shrink: 0; }
 .green { background: var(--green); color: var(--on-fill); }
 .red { background: var(--red); color: var(--on-fill); margin-top: auto; }
 .saffron { background: var(--saffron); color: var(--counter); }
@@ -129,10 +131,19 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .demo-row { display: flex; flex-direction: column; gap: 8px; }
 .demo-row .big { padding-block: 12px; }
 .demo-alt { align-self: center; background: none; border: 0; color: var(--cream-2); text-decoration: underline; font-size: var(--t-2); min-height: 44px; }
-.saved { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
-.saved h2 { font-size: var(--t-2); color: var(--cream-3); margin: 0; font-weight: 500; }
-.saved-row { text-align: left; min-height: 56px; padding: 0 16px; border-radius: var(--r-paper); border: 0; background: var(--paper); color: var(--ink); font: 600 var(--t-4)/1 var(--hand); box-shadow: var(--shadow-1); }
-.saved-row span { color: var(--ink-soft); font: italic var(--t-2) var(--serif); }
+/* Recipe box: each saved card shows its top edge, a ruled index card with the red header rule. */
+.saved { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.saved h2 { margin: 0; font: 600 var(--t-4)/1 var(--hand); color: var(--cream); }
+.saved-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; row-gap: 2px; text-align: left; min-height: 56px; padding: 10px 16px 14px;
+  border-radius: var(--r-paper); border: 0; color: var(--ink); box-shadow: var(--shadow-1); transform: rotate(-0.4deg);
+  background: linear-gradient(var(--postal), var(--postal)) left 16px bottom 8px / calc(100% - 32px) 2px no-repeat, var(--paper); }
+.saved-row:nth-of-type(even) { transform: rotate(0.4deg); }
+.saved-dish { flex: 1 0 auto; max-width: 100%; font: 600 var(--t-4)/1.1 var(--hand); }
+.saved-by { color: var(--ink-soft); font: italic var(--t-2)/1.2 var(--serif); }
+/* Demo for a returning asker: one quiet saffron-edged banner, so the recipe box sits under the lede. */
+.demo-banner { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; border: 2px solid var(--saffron); border-radius: var(--r-field); font-size: var(--t-2); color: var(--cream); }
+.demo-banner > span { flex: 1; font-weight: 600; }
+.demo-banner .pill { flex: 0 1 auto; min-height: 44px; padding-inline: 14px; font-size: var(--t-2); }
 .gear, .cook-close { align-self: flex-end; }
 .settings { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--r-field); background: var(--counter-2); }
 .settings-note { margin: 0; font-size: var(--t-2); color: var(--cream-2); }
@@ -159,11 +170,13 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .ring { align-items: center; text-align: center; justify-content: center; }
 .caller-label { margin: 0; color: var(--cream-2); }
 /* Bold sans, not Caveat: the elder reads it first, often without glasses. The brand keeps the hand. */
-.caller, .caller-dish { font: 700 var(--t-6)/1.1 var(--sans); margin: 0; color: var(--cream); }
+/* A pasted dish name can be one long run with no spaces: it breaks instead of pushing the screen 800px wide. */
+.caller, .caller-dish { font: 700 var(--t-6)/1.1 var(--sans); margin: 0; color: var(--cream); overflow-wrap: anywhere; }
 .caller-sub { margin: 0; color: var(--cream-2); }
 .draft-note { margin: 0; color: var(--saffron); font-weight: 600; }
 /* The word under the circle: "the green button" alone is a cue by colour, and red-green blindness is common in older men. */
-.answer { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 40px; padding: 0; border: 0; background: none; color: var(--cream); font-weight: 600; }
+/* A long name, a short phone or big text must never push Answer off screen: it pins to the bottom, as on a real incoming call. */
+.answer { position: sticky; bottom: 0; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 16px; padding: 24px 0 16px; border: 0; background: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--cream); font-weight: 600; }
 .answer-dot { position: relative; width: 96px; height: 96px; border-radius: 50%; background: var(--green); color: var(--on-fill); display: grid; place-items: center; box-shadow: 0 0 0 8px color-mix(in srgb, var(--green) 25%, transparent); }
 .answer-dot::before, .answer-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--green); animation: ring 2.4s ease-out infinite; pointer-events: none; }
 .answer-dot::after { animation-delay: 1.2s; }
@@ -183,6 +196,10 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .question { display: block; width: 100%; text-align: left; border: 0; position: relative; margin: 0; padding: 16px 48px 16px 20px; border-radius: 20px 20px 20px 4px; background: var(--saffron); color: var(--counter); font-weight: 600; }
 .question-live { display: contents; }
 .question .replay { position: absolute; right: 16px; top: 16px; width: 1em; height: 1em; }
+/* Amounts still open at End, in the bubble: their slips can sit under the tray. */
+.question .note { display: block; margin-top: 12px; padding-top: 10px; border-top: 2px dashed currentColor; }
+/* An elder reads the "can't hear, call Arjun" line: elder body size, not chrome size. */
+.call .banner { font-size: var(--t-3); }
 .timer.hearing::after { background: var(--saffron); animation: hear 0.9s ease-in-out infinite alternate; }
 .timer.held::after { background: var(--cream-3); box-shadow: none; }
 .paused { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--r-field); border: 2px dashed var(--saffron); }
@@ -192,6 +209,9 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .call-actions { position: sticky; bottom: 0; margin-inline: -20px; padding: 12px 20px 16px; background: var(--counter-2); border-top: 1px solid var(--line); margin-top: auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 /* The row sits at the bottom already; End's own auto margin would stop it stretching to its neighbour's height. */
 .call-actions > .red { margin-top: 0; }
+/* Yes ignores taps for 1 s after End (a double tap); it starts at the disabled 40% and is ready when full. */
+.arrive { animation: arrive 1s ease-in both; }
+@keyframes arrive { from { opacity: 0.4; } }
 /* Voice-only answers get big tap twins: an amount under its question, and Change under the captions. */
 .amounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .amounts .big { padding: 8px 4px; font-size: var(--t-4); }
@@ -209,6 +229,7 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .chips li.asking { background: var(--saffron); color: var(--counter); outline-color: var(--saffron); }
 .type { display: flex; gap: 8px; }
 .type input { flex: 1; min-width: 0; min-height: 64px; }
+.type input::placeholder { color: var(--cream-3); }
 .type button { min-height: 64px; padding: 0 20px; border-radius: var(--r-field); border: 2px solid var(--cream-2); background: var(--raised); color: var(--cream); font-weight: 600; }
 /* Cook mode: one step at a time, hands busy. */
 /* The card propped up on the counter: her step is paper, like the card it came from. */
@@ -219,6 +240,8 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .cook-close { margin-left: auto; align-self: center; }
 @media (prefers-reduced-motion: reduce) {
   .answer-dot::before, .answer-dot::after, .chips li { animation: none; }
+  /* No fade, but the cue stays: 40% for the second Yes is not ready, then full. */
+  .arrive { animation-timing-function: step-end; }
   .timer.hearing::after { animation: none; box-shadow: 0 0 0.8em 0.1em var(--saffron); }
   button { transition: none; }
 }
@@ -263,6 +286,10 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 /* Empty alt text after the slash: screen readers skip the arrow. */
 .said summary::before { content: '▸' / ''; font-style: normal; }
 .said[open] summary::before { content: '▾' / ''; }
+/* The same fold-out on the counter, under the recipe box. */
+.said.more { margin-top: 0; display: flex; flex-direction: column; gap: 8px; }
+.said.more summary { color: var(--cream-2); }
+.said.more .saved-row { width: 100%; }
 .said .steps { margin-top: 8px; color: var(--ink-soft); }
 .muted { color: var(--ink-soft); }
 .actions { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }

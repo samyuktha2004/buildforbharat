@@ -30,7 +30,8 @@ Each piece and the mark it borrows:
 | Recipe card | Kitchen recipe card: grain, turmeric stain, postmark. The postmark's centre line is PAKWAANI, the post office, so any screenshot of a card names the app |
 | Shared card image | The same card on paper, 1080px wide, drawn on a canvas in `src/cardImage.ts`: title, byline, postmark, ingredients, method, stain, and a footer with the app mark, "Pakwaani" and the home link. Colours and fonts come from the tokens. The postmark is drawn as an SVG image, which cannot load web fonts, so its letters fall back to Georgia |
 | Top bar | The app mark and "Pakwaani" in `--hand` saffron, on every screen but Home (Home has the big brand). Not a link: a tap mid-call must never leave the call |
-| Saved recipe | Card edge in a recipe box |
+| Saved recipe | Card edge in a recipe box: the top of a ruled index card, with the dish in `--hand`, "Appa's recipe" in italic serif on the right (it wraps under a long dish), and the `--postal` header rule across the bottom. "Your recipe box" sits under the lede, above the postcard: a returning asker opens the app to cook. It shows the latest 3; the rest fold into "▸ N more recipes", the same fold-out as "In her words" |
+| Demo, returning asker | Once a non-sample card exists, the big saffron demo button becomes one `--saffron`-edged banner: "▶ Demo" and two language pills. Still one tap, no longer the loudest thing on Home |
 | Question | Speech bubble from the caller, with a speaker icon in its own ink: tap to hear it again |
 | Elder's card | Send comes first, above the card: the elder's job ends when the card is sent |
 | Cook screen | The card propped up on the counter: that step's ingredient slips first, then the step on paper at `--t-5`, the elder's voice for that step |
@@ -124,14 +125,14 @@ Each button has one role. The role sets its look; the colour inside a role says 
 | Component | Default | Hover (pointer only) | Pressed | Focus | Disabled | Other |
 |---|---|---|---|---|---|---|
 | `.big` button | fill token, white or counter text | brightness 1.08 | scale 0.98 | 3px `--focus` outline, 2px offset | 40% opacity, hint text says why | Form submit buttons never disable. A tap on an incomplete form focuses the empty field and shows the browser's "required" bubble |
-| `.red` End | `--red` | as `.big` | as `.big` | as `.big` | | Tap asks "Is the recipe finished?". Wait and End then become two `.big` buttons in the same row: No (`.green`, carries on) and Yes (`.red`, ends). A spoken yes or no works the same. A sample call's script waits while they show |
-| `.answer` | `--green` circle, 96px, the word under it (பேசுங்க, बोलिए, Answer under that) | brightness 1.08 | scale 0.96 | as `.big` | | Ring pulse comes from the circle. The word means the copy's "green button" is not a cue by colour alone |
+| `.red` End | `--red` | as `.big` | as `.big` | as `.big` | | Tap asks "Is the recipe finished?". Wait and End then become two `.big` buttons in the same row: No (`.green`, carries on) and Yes (`.red`, ends). Yes sits where End was, so it ignores taps for 1 s and shows it (`.arrive`, 40% to full): a double tap on End does not finish the call. A spoken yes or no works the same. A sample call's script waits while they show |
+| `.answer` | `--green` circle, 96px, the word under it (பேசுங்க, बोलिए, Answer under that) | brightness 1.08 | scale 0.96 | as `.big` | | Ring pulse comes from the circle. The word means the copy's "green button" is not a cue by colour alone. Pinned to the bottom (sticky) with a backdrop blur, no fill: a long name, a short phone or big text never pushes it off screen. |
 | `.pill` | `--line` border | border `--cream-2` | scale 0.98 | as `.big` | 40% | On: cream fill, counter text (on paper: ink fill). Pending (engine tapped, no key yet): dashed `--cream-2` border, its one key box shows below |
 | field on ground | `--counter-2`, `--line` border | | | as `.big` | | |
 | field on paper | `--ink-line` dashed underline | | | as `.big` | | Placeholder `--ink-soft`, weight 400 |
-| `.saved-row` | paper, shadow | lifts 2px | scale 0.98 | as `.big` | | |
+| `.saved-row` | paper, shadow, tilt ±0.4deg alternating | lifts 2px | scale 0.98 | as `.big` | | |
 | `.question` (button) | `--saffron` bubble, `--counter` text, speaker icon | | scale 0.98 | as `.big` | | Tap replays the question aloud |
-| Reading pill (`.card .pill`) | `--ink-line` border, `--ink` text | border `--ink-soft` | scale 0.98 | as `.big` | 40%: no key and no saved version | On: `--ink` fill, `--cream` text |
+| Reading pill (`.card .pill`) | `--ink-line` border, `--ink` text | border `--ink-soft` | scale 0.98 | as `.big` | 40%: no key and no saved version. A line under the pills says a key unlocks them. The script pill never disables: with no tidied version it shows the spoken steps | On: `--ink` fill, `--cream` text |
 | `.type` button | `--raised` fill, `--cream-2` border, 64px, `--r-field` | brightness 1.08 | scale 0.98 | as `.big` | | |
 | link button (`.demo-alt`, `.judge`) | `--cream-2`, underline | `--cream` | | as `.big` | | |
 | Amount buttons (`.amounts .big.ghost`) | four in a row under the "how many?" bubble: number, native unit under it | as `.big` | as `.big` | as `.big` | | Shown while an amount question waits, not in a sample, not for "how much?". A tap sends the same answer as speech (½ sends "half") |
@@ -155,7 +156,7 @@ Checked per screen with a script: computed contrast with opacity, rendered text 
 - **Speech:** `say()` speaks at rate 0.9. Older listeners follow synthetic speech better when it is a little slower.
 - **Captions follow the speaker:** the captions box scrolls to the newest line on each turn. Without this, the newest words fell below the fold after about 5 lines.
 - **No timeouts:** the end question stays until Yes or No, by tap or by voice. A line said before End but heard after it is added as a step, and the question stays. Without this, a late line answered the question and the buttons vanished under the finger.
-- **Motion:** every animation stops under `prefers-reduced-motion`. Each motion has a static cue: the hearing bar turns saffron, and the end question stays as Yes and No buttons.
+- **Motion:** every animation stops under `prefers-reduced-motion`. Each motion has a static cue: the hearing bar turns saffron, and the end question stays as Yes and No buttons. Yes's arrival keeps its cue without the fade: 40% for 1 s, then full.
 - **Screen readers:**
   - Each screen has one `h1`. On a screen change, focus moves to it and the tab title becomes "dish · Pakwaani". Before this, focus fell to `<body>` and TalkBack went silent.
   - The page is `lang="en"`. Tamil and Hindi text carries its own `lang` (`scriptLang()` reads the script), so it is read in the right voice.
@@ -165,6 +166,8 @@ Checked per screen with a script: computed contrast with opacity, rendered text 
   - Each elder-facing word is native first, English under it, card headings and byline included. On the card, native heading lines drop the small caps: they shout a name and space out Indic letters.
   - No browser dialogs on elder screens. "Start again" asks on the page with No and Yes buttons; `confirm()` shows OK and Cancel in the phone's language, often English.
   - No button is disabled without a reason. On the last cook step, Next becomes Done and closes Cook.
+  - The elder's Send carries a send arrow (`.with-icon`), as Answer carries a phone. Recognised without reading. Send turns to "Sent ✓" on the share sheet and on the WhatsApp-link fallback alike.
+  - Amounts stay as the parser writes them ("1 cup"). Digits read in any script, the unit words are loans she says herself, and the card quotes her own native words beside each amount. A native unit map would copy about 15 parser units per language.
 
 ## Motion
 
@@ -173,3 +176,4 @@ Each motion says "live" or "landed". All stop under `prefers-reduced-motion`.
 - Ring: two green rings leave the Answer button, 2.4 s. It is the only thing on the screen that moves. Tried: a caller avatar circle. It pushed Answer below a 640px screen and looked bigger than the button.
 - Hearing: saffron glow on the status bar, 0.9 s each way.
 - Slip lands: 0.35 s drop from 10px.
+- Yes arrives: 1 s fade from 40%, the time it ignores taps.
