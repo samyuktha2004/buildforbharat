@@ -89,7 +89,7 @@ if (prompts) {
   for (const lang of ['ta', 'hi']) {
     const p = PROMPTS[lang]
     // [file name, text the app passes to say(), text Gnani reads]
-    const lines = ['got', 'again', 'thanks', 'over', 'more', 'replay', 'micOff', 'allow'].map(k => [k, p[k], p[k]])
+    const lines = ['got', 'again', 'thanks', 'over', 'more', 'finish', 'replay', 'micOff', 'allow'].map(k => [k, p[k], p[k]])
     for (const [name, native] of Object.entries(COOKS[lang])) lines.push([`hello-${name}`, p.hello(name), p.hello(native)])
     for (const [key, text, read] of lines) {
       const file = `public/prompt/${lang}-${key}.mp3`

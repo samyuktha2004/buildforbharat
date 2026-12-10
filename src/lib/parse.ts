@@ -760,6 +760,8 @@ export const PROMPTS = {
     thanks: 'நன்றி! ரெசிபி சேமிச்சாச்சு.',
     over: 'ரெசிபி முடிஞ்சதா? ஆமான்னு சொல்லுங்க.',
     more: 'சரி, சொல்லுங்க.',
+    // After a fresh greeting: how to end. The quoted word must stay in DONE. Draft, pending a native-speaker check.
+    finish: 'முடிஞ்சதும் "முடிஞ்சது"ன்னு சொல்லுங்க.',
     // Recorded once per name in COOKS, so it leaves out the asker and the dish.
     hello: (to: string) => `வணக்கம் ${to}! உங்க ரெசிபி சொல்லுங்க.`,
     replay: 'கடைசியா சொன்னது…',
@@ -776,6 +778,7 @@ export const PROMPTS = {
     thanks: 'धन्यवाद! रेसिपी सेव हो गई।',
     over: 'रेसिपी पूरी हो गई? हाँ बोलिए।',
     more: 'ठीक है, बोलिए।',
+    finish: 'पूरा होने पर "हो गया" बोलिए।',
     hello: (to: string) => `नमस्ते ${to}! अपनी रेसिपी बताइए।`,
     replay: 'आपने आखिर में बताया था…',
     micOff: 'माइक बंद है। नीचे लिख सकते हैं।',

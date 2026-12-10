@@ -84,11 +84,11 @@ const T = {
   colour: { ta: '◐ தெளிவான நிறம்', hi: '◐ साफ़ रंग', en: '◐ Colour' },
   restartYes: { ta: 'ஆமா, அழி', hi: 'हाँ, मिटाओ', en: 'Yes, delete' },
   restartNo: { ta: 'வேண்டாம்', hi: 'नहीं', en: 'No, keep them' },
-  ingredients: { ta: 'பொருட்கள்', hi: 'सामग्री', en: 'Ingredients' },
-  method: { ta: 'செய்முறை', hi: 'विधि', en: 'Method' },
   // Ring when this ask already has a finished card: Back after Send lands here.
   given: { ta: 'இந்த ரெசிபி ஏற்கனவே சொல்லியாச்சு.', hi: 'यह रेसिपी पहले ही बता दी है।', en: 'You already gave this recipe.' },
   seeIt: { ta: 'ரெசிபியைப் பாருங்க', hi: 'रेसिपी देखिए', en: 'See the recipe' },
+  ingredients: { ta: 'பொருட்கள்', hi: 'सामग्री', en: 'Ingredients' },
+  method: { ta: 'செய்முறை', hi: 'विधि', en: 'Method' },
   methodSaid: { ta: (w: string) => `${w} சொன்ன செய்முறை`, hi: (w: string) => `${w} के शब्दों में विधि`, en: (w: string) => `Method, in ${w}'s words` },
   recipeOf: { ta: (w: string) => `${w}-ஓட ரெசிபி`, hi: (w: string) => `${w} की रेसिपी`, en: (w: string) => `${w}'s recipe` },
   voice: { ta: (w: string) => `${w} குரல்`, hi: (w: string) => `${w} की आवाज़`, en: (w: string) => `${w}'s voice` },
@@ -391,9 +391,9 @@ function Ring({ who, saved, onSee, onAnswer, onSample, onRestart }: { who: Who; 
       </>}
       <p className="caller-sub"><Bi n={T.tap[l]} e={`${T.tap.en}, ${who.to}.`} /></p>
       {saved > 0 && <p className="draft-note" role="status"><Bi n={T.saved[l](saved)} e={T.saved.en(saved)} /></p>}
+      {onSee && <p className="draft-note" role="status"><Bi n={T.given[l]} e={T.given.en} /> <button className="demo-alt" onClick={onSee}><Bi n={T.seeIt[l]} e={T.seeIt.en} /></button></p>}
       <button className="answer" onClick={onAnswer}>
         <span className="answer-dot"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden><path fill="currentColor" d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" /></svg></span>
-      {onSee && <p className="draft-note" role="status"><Bi n={T.given[l]} e={T.given.en} /> <button className="demo-alt" onClick={onSee}><Bi n={T.seeIt[l]} e={T.seeIt.en} /></button></p>}
         <span className="answer-word"><Bi n={T.answer[l]} e={T.answer.en} /></span>
       </button>
       {saved > 0 && (sure
@@ -696,6 +696,8 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
       // Left during the greeting: the unmount cleanup ran before the mic and listener existed.
       const quit = () => { ear.current?.stop(); void rec.current?.stop() }
       const hello = draft ? PROMPTS[who.lang].more : greeting(who)
+      // A fresh call also says how to end; the mic is not open yet, so it cannot hear its own "done" word.
+      const sayHello = async () => { await say(hello, who.lang); if (!draft && !gone.current) await say(PROMPTS[who.lang].finish, who.lang) }
       let micOff = false
       // Ask links hide the sample, so only point to it when the ring screen shows it.
       const micBanner = <Bi n={T.micOff[l]} e={fromUrl ? `${T.micOff.en}.` : `${T.micOff.en}, or go back and hear the sample.`} />
@@ -741,7 +743,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
             })
           },
         })
-        await say(hello, who.lang)
+        await sayHello()
         if (gone.current) return quit()
         if (!held.current) ear.current.start()
         return
@@ -761,7 +763,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
       if (!ear.current && !micOff) dead(`This browser has no speech recognition. Type or dictate below. Wispr Flow works here.`)
       // Never invite talk when nothing listens: say why instead.
       if (micOff) await say(stuck ?? T.micOff[who.lang], who.lang)
-      else if (ear.current || !stuck) await say(hello, who.lang)
+      else if (ear.current || !stuck) await sayHello()
       if (gone.current) return quit()
       if (!held.current) ear.current?.start()
     })().catch(e => {

@@ -664,3 +664,10 @@ test('spelling hints: the asked dish first, then that language staples, inside S
   for (const w of ['राजमा', 'तेज पत्ता', 'अजवाइन', 'सूजी']) assert.ok(hi.includes(w), w)
   assert.equal(vocab('hi', '  ').length, vocab('hi').length, 'no blank dish hint')
 })
+
+test('the spoken "how to end" line names a word that really ends the call', () => {
+  for (const l of ['ta', 'hi'] as Lang[]) {
+    const w = PROMPTS[l].finish.match(/"([^"]+)"/)![1]
+    assert.ok(handle(newSession(l), w).session.ending, `${l}: ${w}`)
+  }
+})
