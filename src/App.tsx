@@ -86,6 +86,9 @@ const T = {
   restartNo: { ta: 'வேண்டாம்', hi: 'नहीं', en: 'No, keep them' },
   ingredients: { ta: 'பொருட்கள்', hi: 'सामग्री', en: 'Ingredients' },
   method: { ta: 'செய்முறை', hi: 'विधि', en: 'Method' },
+  // Ring when this ask already has a finished card: Back after Send lands here.
+  given: { ta: 'இந்த ரெசிபி ஏற்கனவே சொல்லியாச்சு.', hi: 'यह रेसिपी पहले ही बता दी है।', en: 'You already gave this recipe.' },
+  seeIt: { ta: 'ரெசிபியைப் பாருங்க', hi: 'रेसिपी देखिए', en: 'See the recipe' },
   methodSaid: { ta: (w: string) => `${w} சொன்ன செய்முறை`, hi: (w: string) => `${w} के शब्दों में विधि`, en: (w: string) => `Method, in ${w}'s words` },
   recipeOf: { ta: (w: string) => `${w}-ஓட ரெசிபி`, hi: (w: string) => `${w} की रेसिपी`, en: (w: string) => `${w}'s recipe` },
   voice: { ta: (w: string) => `${w} குரல்`, hi: (w: string) => `${w} की आवाज़`, en: (w: string) => `${w}'s voice` },
@@ -178,7 +181,13 @@ export default function App() {
   const startCall = (w: Who, isSample: boolean) => { setWho(w); setSample(isSample); setScreen('call') }
   // A call that stopped mid-recipe (crash, battery, reload) waits here as a draft.
   const [draft, setDraft] = useState<Card | null>(null)
-  useEffect(() => { if (screen === 'ring') void getDraft(draftId(who)).then(setDraft) }, [screen, who])
+  // A finished card for the same ask: Back after Send must not look like a fresh call.
+  const [given, setGiven] = useState<Card | null>(null)
+  useEffect(() => {
+    if (screen !== 'ring') return
+    void getDraft(draftId(who)).then(setDraft)
+    listCards().then(cs => setGiven(cs.find(c => !c.sample && draftId(c) === draftId(who)) ?? null), () => setGiven(null))
+  }, [screen, who])
   const demo = (lang: Lang) => startCall({ ...SAMPLES[lang], lang }, true)
 
   return (
@@ -188,7 +197,7 @@ export default function App() {
       {screen === 'home' && <Display lang={null} />}
       {screen === 'home' && badLink && <p className="banner" role="alert">This recipe link is broken or cut short. Ask them to send it again.</p>}
       {screen === 'home' && <Home who={who} setWho={setWho} onDemo={demo} onRecord={w => { setWho(w); setScreen('ring') }} onOpen={c => { setCard(c); setSaved(true); setScreen('card') }} />}
-      {screen === 'ring' && <Ring who={who} saved={draft?.steps.length ?? 0} onAnswer={() => startCall(who, false)} onSample={fromUrl ? null : () => demo(who.lang)}
+      {screen === 'ring' && <Ring who={who} saved={draft?.steps.length ?? 0} onSee={given ? () => { setCard(given); setSaved(true); setScreen('card') } : null} onAnswer={() => startCall(who, false)} onSample={fromUrl ? null : () => demo(who.lang)}
         onRestart={() => { if (draft) void deleteCard(draft.id).then(() => setDraft(null)) }} />}
       {screen === 'call' && <Call who={who} sample={sample} draft={sample ? null : draft} onDone={(c, ok) => { setDraft(null); setCard(c); setSaved(ok); setScreen('card', true) }} />}
       {screen === 'card' && card && <CardView card={card} saved={saved} elder={!!fromUrl && !cardInLink} linked={location.hash.startsWith('#card=')} onCook={() => setScreen('cook')} onAgain={() => { history.replaceState(null, '', location.pathname); setScreen('home') }}
@@ -365,7 +374,7 @@ function Settings({ lang }: { lang: Lang }) {
   )
 }
 
-function Ring({ who, saved, onAnswer, onSample, onRestart }: { who: Who; saved: number; onAnswer: () => void; onSample: (() => void) | null; onRestart: () => void }) {
+function Ring({ who, saved, onSee, onAnswer, onSample, onRestart }: { who: Who; saved: number; onSee: (() => void) | null; onAnswer: () => void; onSample: (() => void) | null; onRestart: () => void }) {
   const l = who.lang
   // Asked on the page, not with confirm(): its OK and Cancel follow the phone's language, often English.
   const [sure, setSure] = useState(false)
@@ -384,6 +393,7 @@ function Ring({ who, saved, onAnswer, onSample, onRestart }: { who: Who; saved: 
       {saved > 0 && <p className="draft-note" role="status"><Bi n={T.saved[l](saved)} e={T.saved.en(saved)} /></p>}
       <button className="answer" onClick={onAnswer}>
         <span className="answer-dot"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden><path fill="currentColor" d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" /></svg></span>
+      {onSee && <p className="draft-note" role="status"><Bi n={T.given[l]} e={T.given.en} /> <button className="demo-alt" onClick={onSee}><Bi n={T.seeIt[l]} e={T.seeIt.en} /></button></p>}
         <span className="answer-word"><Bi n={T.answer[l]} e={T.answer.en} /></span>
       </button>
       {saved > 0 && (sure
@@ -1002,7 +1012,8 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
         </header>
         {url
           ? <div className="voice"><p className="voice-label"><Bi n={T.voice[card.lang](card.to)} e={`${T.voice.en(card.to)}${card.sample ? ' (sample: Sarvam Bulbul)' : ''}`} /></p><audio controls src={url} aria-label={`${card.to}'s voice`} /></div>
-          : <p className="voice-label">{card.sample ? 'Sample: no voice was recorded.' : `${card.to}'s voice comes as a separate WhatsApp audio message.${elder ? '' : ` Add it below to hear each step in ${card.to}'s voice.`}`}</p>}
+          // A forwarded link may arrive without the voice message, so a linked card does not promise it.
+          : <p className="voice-label">{card.sample ? 'Sample: no voice was recorded.' : linked && !elder ? `If ${card.to}'s voice message came with this link on WhatsApp, add it below to hear each step in ${card.to}'s voice.` : `${card.to}'s voice comes as a separate WhatsApp audio message.${elder ? '' : ` Add it below to hear each step in ${card.to}'s voice.`}`}</p>}
         {edit ? <>
           <h2><Bi n={T.ingredients[card.lang]} e={T.ingredients.en} /></h2>
           <ul className="ing editing">
