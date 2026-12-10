@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { command, COOKS, extract, holds, pauses, handle, newSession, parseAnswer, PROMPTS, timesIn, typedQty, type Lang, type Session } from './parse.ts'
+import { command, COOKS, cuesIn, extract, holds, pauses, handle, newSession, parseAnswer, PROMPTS, timesIn, typedQty, type Lang, type Session } from './parse.ts'
 import { SAMPLES } from './samples.ts'
 import { HEARD } from './sampleHeard.ts'
 import { CLIPS } from './promptClips.ts'
@@ -644,4 +644,15 @@ test('English-letter spellings fold to one name; paal, meen and illai stay apart
   assert.deepEqual(keys('ek chammach zeera', 'hi'), ['cumin:1 spoon'])
   assert.deepEqual(keys('naalu pal poondu', 'ta'), ['garlic:4 cloves'], 'pal is a clove, not paal (milk)')
   assert.deepEqual(keys('5 min vegavidu', 'ta'), [], 'min is minutes, not meen (fish)')
+})
+
+test('spoon fullness keeps the amount; sombu before water is the pot; colour signs are cues', () => {
+  const keys = (t: string, lang: Lang) => extract(t, lang, 0).map(i => `${i.key}:${i.std ?? ''}`)
+  assert.deepEqual(keys('ek chammach bhar ke namak daalo', 'hi'), ['salt:1 spoon'])
+  assert.deepEqual(keys('one heaped spoon sugar', 'hi'), ['sugar:1 spoon'])
+  assert.deepEqual(keys('oru sombu thanni oothunga', 'ta'), ['water:1 sombu'])
+  assert.deepEqual(keys('அரை ஸ்பூன் சோம்பு', 'ta'), ['fennel:½ spoon'], 'sombu alone is still fennel')
+  assert.deepEqual(cuesIn('sunehra hone tak bhuno'), ['colour'])
+  assert.deepEqual(cuesIn('ponniram varra varaikkum'), ['colour'])
+  assert.deepEqual(cuesIn('brown sugar podunga'), [])
 })

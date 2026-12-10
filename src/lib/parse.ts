@@ -244,6 +244,8 @@ const UNITS: Record<string, string> = {
   kg: 'kg', kilo: 'kg', 'கிலோ': 'kg', 'किलो': 'kg', gram: 'g', grams: 'g', 'கிராம்': 'g', 'ग्राम': 'g',
   litre: 'litre', liter: 'litre', 'லிட்டர்': 'litre', 'लीटर': 'litre', whistle: 'whistle', whistles: 'whistle',
   katori: 'bowl', 'कटोरी': 'bowl', bowl: 'bowl', kinnam: 'bowl', 'கிண்ணம்': 'bowl',
+  // The water pot. Romanised "sombu" is also fennel, so tokens() rewrites it here only before water or milk.
+  'சொம்பு': 'sombu', chombu: 'sombu',
   pyala: 'cup', pyali: 'cup', 'प्याला': 'cup', 'प्याली': 'cup',
   inch: 'inch', 'इंच': 'inch', 'இஞ்ச்': 'inch',
   // Typed short forms (WhatsApp, Flow text).
@@ -415,7 +417,11 @@ const norm = (s: string) =>
 const tokens = (s: string) => norm(s).replace(/(^| )city (?:கை|kai)(?= |$)/g, '$1சிட்டிகை')
   .replace(/(^| )(tea|டீ|टी|table|டேபிள்|टेबल) ?(spoons?|ஸ்பூன்|स्पून)(?= |$)/g, (_, b: string, w: string) => `${b}${/^(tea|டீ|टी)$/.test(w) ? 'tsp' : 'tbsp'}`).split(' ')
   .filter((w, k, a) => w && !((w === 'kai' || w === 'கை') && SIZES[a[k + 1]] === 'handful'))
-  .map((w, k, a) => (PAV.has(w) && UNITS[a[k + 1]] === 'kg' ? '0.25' : w))
+  // "ek chammach bhar ke", "one heaped spoon": a fullness word beside a unit is dropped, so the amount fits the window.
+  // ponytail: the card loses "heaped"; keep it in the unit if cooks rely on it.
+  .filter((w, k, a) => !(FULL.has(w) && (UNITS[a[k - 1]] || UNITS[a[k + 1]])) && !((w === 'ke' || w === 'के') && FULL.has(a[k - 1]) && UNITS[a[k - 2]]))
+  .map((w, k, a) => (PAV.has(w) && UNITS[a[k + 1]] === 'kg' ? '0.25' : w === 'sombu' && ['water', 'milk'].includes(matchAt(a, k + 1)?.entry.key ?? '') ? 'சொம்பு' : w))
+const FULL = new Set(['bhar', 'bhara', 'bhari', 'bhare', 'भर', 'भरा', 'भरी', 'भरे', 'level', 'heaped', 'heaping', 'full', 'fulla', 'nirambi', 'நிரம்பி'])
 const FILLER = new Set([...YES, ...NO, 'umm', 'um', 'hmm', 'hm', 'ம்ம்', 'ம்', 'accha', 'acha', 'achha', 'अच्छा', 'हम्म', 'toh', 'तो'].flatMap(p => norm(p).split(' ')))
 // Not "innum": "rendu spoon innum oru spoon" adds a spoon, it does not correct one.
 const NEG = new Set(['no', 'illa', 'illai', 'இல்ல', 'இல்லை', 'nahi', 'nahin', 'नहीं', 'नही'])
@@ -577,6 +583,8 @@ const CUES: Record<string, { said: string[]; kept: string[] }> = {
     kept: ['sputter-', 'pop-', 'burst-', 'chatak-', 'चटक', 'tadak-', 'तड़क', 'வெடி'] },
   string: { said: ['ek taar', 'एक तार', 'do taar', 'दो तार', 'kambi padh-', 'kambi pad-', 'கம்பி பதம்', 'கம்பி பத', 'one string', 'string consistency'],
     kept: ['string-', 'thread-', 'taar', 'तार', 'kambi', 'கம்பி'] },
+  colour: { said: ['golden', 'sunehr-', 'sunahr-', 'सुनहर', 'ponniram', 'pon niram', 'பொன்னிற', 'பொன் நிற'],
+    kept: ['gold-', 'brown-', 'सुनहर', 'ponn-', 'பொன்', 'colour', 'color', 'niram', 'நிற', 'रंग', 'rang'] },
 }
 // A spelling matches at a word start. A Latin one must end the word too, or "sim" would catch "simla mirch";
 // a trailing "-" marks a stem ("tel chhod-" for chhodne). Script inflects, so it is always a stem.
@@ -602,7 +610,7 @@ export function formatQty(n: number, unit?: string) {
   const part = ({ 0.25: '¼', 0.5: '½', 0.75: '¾' } as Record<number, string>)[n - whole]
   const shown = part ? `${whole || ''}${part}` : String(n)
   if (!unit) return shown
-  return `${shown} ${unit}${n > 1 && !['g', 'kg', 'ml', 'tsp', 'tbsp', 'padi', 'aazhakku', 'ulakku', 'lota', 'ser', 'tola', 'chhatak', 'dozen'].includes(unit) ? (/(ch|ss|x)$/.test(unit) ? 'es' : 's') : ''}`
+  return `${shown} ${unit}${n > 1 && !['g', 'kg', 'ml', 'tsp', 'tbsp', 'padi', 'aazhakku', 'ulakku', 'lota', 'sombu', 'ser', 'tola', 'chhatak', 'dozen'].includes(unit) ? (/(ch|ss|x)$/.test(unit) ? 'es' : 's') : ''}`
 }
 
 export type Ingredient = {
