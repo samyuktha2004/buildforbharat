@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { command, COOKS, extract, pauses, handle, newSession, parseAnswer, PROMPTS, timesIn, typedQty, type Lang, type Session } from './parse.ts'
+import { command, COOKS, extract, holds, pauses, handle, newSession, parseAnswer, PROMPTS, timesIn, typedQty, type Lang, type Session } from './parse.ts'
 import { SAMPLES } from './samples.ts'
 import { HEARD } from './sampleHeard.ts'
 import { CLIPS } from './promptClips.ts'
@@ -609,4 +609,39 @@ test('"that\'s all" in any common spelling asks "finished?"; the same words abou
   for (const t of ['avlo thaan', 'avlo thaa', 'avlothaan', 'அவ்ளோ தா', 'அவ்வளவு தா', 'அவ்ளோ தான் பா', 'சரி அவ்ளோ தான்']) assert.equal(handle(s0, t).session.ending, true, t)
   for (const t of ['avlo uppu podu', 'avlo dhaan uppu venum', 'thaan']) assert.equal(handle(s0, t).session.ending, false, t)
   assert.equal(handle(s0, 'kothamalli thoovu. avlo thaan, ready').session.ending, true, 'after a step, in the same line')
+})
+
+test('Regional measures, split "tea spoon", and soak times', () => {
+  const amt = (t: string, lang: Lang, key: string) => extract(t, lang, 0).find(i => i.key === key)?.std
+  assert.equal(amt('oru tea spoon uppu', 'ta', 'salt'), '1 tsp')
+  assert.equal(amt('do table spoon tel', 'hi', 'oil'), '2 tbsp')
+  assert.equal(amt('sava kilo aloo', 'hi', 'potato'), '1¼ kg')
+  assert.equal(amt('ek pao paneer', 'hi', 'paneer'), '250 g')
+  assert.equal(amt('do kap paani', 'hi', 'water'), '2 cups')
+  assert.equal(amt('ek dozen ande', 'hi', 'egg'), '1 dozen')
+  assert.equal(amt('ek ser chawal', 'hi', 'rice'), '1 ser', 'old weights stay as said')
+  assert.equal(amt('ek kadchi ghee', 'hi', 'ghee'), '1 ladle')
+  // The soak is a time, not 4 of the rajma.
+  assert.equal(amt('4 ghante rajma bhigo do', 'hi', 'rajma'), null)
+  assert.deepEqual(timesIn('4 ghante rajma bhigo do').map(x => x.label), ['4 hours'])
+  assert.deepEqual(timesIn('ek raat bhigo do').map(x => x.label), ['1 night'])
+  assert.deepEqual(timesIn('tees second').map(x => x.label), ['30 secs'])
+  assert.deepEqual(timesIn('paintalis minute').map(x => x.label), ['45 mins'])
+})
+
+test('"konjam irunga" mid-call is a hold, not a vague amount of "irunga"', () => {
+  for (const t of ['konjam irunga', 'கொஞ்சம் இருங்க', 'konjam irunga pa', 'thoda rukiye', 'haan, rukiye beta', 'एक मिनट रुकिए', 'wait']) assert.ok(holds(t), t)
+  // Recipe lines and cooking times keep their words.
+  for (const t of ['konjam irunga, appuram uppu podunga', 'oru nimisham', 'ek minute', 'konjam uppu', 'wait for the oil to heat']) assert.ok(!holds(t), t)
+})
+
+test('English-letter spellings fold to one name; paal, meen and illai stay apart', () => {
+  const keys = (t: string, lang: Lang) => extract(t, lang, 0).map(i => `${i.key}:${i.std ?? ''}`)
+  assert.deepEqual(keys('do aalu kaat lo', 'hi'), ['potato:2'])
+  assert.deepEqual(keys('ek pyaj', 'hi'), ['onion:1'])
+  assert.deepEqual(keys('do tamaatar', 'hi'), ['tomato:2'])
+  assert.deepEqual(keys('rendu thakali', 'ta'), ['tomato:2'])
+  assert.deepEqual(keys('ek chammach zeera', 'hi'), ['cumin:1 spoon'])
+  assert.deepEqual(keys('naalu pal poondu', 'ta'), ['garlic:4 cloves'], 'pal is a clove, not paal (milk)')
+  assert.deepEqual(keys('5 min vegavidu', 'ta'), [], 'min is minutes, not meen (fish)')
 })

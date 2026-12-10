@@ -94,6 +94,26 @@ test('a tidied method that drops a spoken time fails', () => {
   assert.equal(checkMethod([{ t: 'Pressure cook it', from: [0] }], timed, 'en'), null)
 })
 
+test('a tidied method that drops a heat or doneness sign fails, in any reading', () => {
+  const said: Source = { lang: 'hi', steps: ['masala ko dheemi aanch pe tel chhodne tak bhuno'], ingredients: [] }
+  assert.ok(checkMethod([{ t: 'Fry the masala on low heat until the oil separates', from: [0] }], said, 'en'))
+  assert.ok(checkMethod([{ t: 'Masala ko dheemi aanch pe tel chhodne tak bhuno', from: [0] }], said, 'roman'))
+  assert.equal(checkMethod([{ t: 'Fry the masala on low heat', from: [0] }], said, 'en'), null, 'oil separating dropped')
+  assert.equal(checkMethod([{ t: 'Fry the masala in oil until done', from: [0] }], said, 'en'), null)
+  const ta: Source = { lang: 'ta', steps: ['பச்சை வாசனை போகும் வரை வதக்குங்க'], ingredients: [] }
+  assert.ok(checkMethod([{ t: 'pachai vaasanai pogum varai vadhakkunga', from: [0] }], ta, 'roman'), 'a doubled vowel is the same word')
+  // "sim" is a word: "simla mirch" (capsicum) is no heat sign.
+  assert.ok(checkMethod([{ t: 'Add the capsicum', from: [0] }], { lang: 'hi', steps: ['simla mirch daalo'], ingredients: [] }, 'en'))
+})
+
+test('a Tanglish step that misspells an ingredient into another word fails', () => {
+  let t: Session = newSession('ta')
+  t = handle(t, 'வெங்காயம் தக்காளி போட்டு வதக்குங்க').session
+  const ta: Source = { lang: 'ta', steps: t.steps, ingredients: t.ingredients }
+  assert.ok(checkMethod([{ t: 'vengaayam thakkali pottu vadhakkunga', from: [0] }], ta, 'roman'))
+  assert.equal(checkMethod([{ t: 'vennayam thakkali pottu vadhakkunga', from: [0] }], ta, 'roman'), null, 'a live reply: vennai is butter')
+})
+
 // A real Sarvam call wrote "1/4 spoon cumin" for "kaal spoon", and the check read it as 1 and 4.
 test('numbersIn reads written fractions as one number', () => {
   assert.deepEqual([...numbersIn('Add 1/4 spoon cumin')], [0.25])

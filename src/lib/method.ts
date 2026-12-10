@@ -1,4 +1,4 @@
-import { listOnly, numbersIn, timesIn, typedQty, type Ingredient, type Lang } from './parse.ts'
+import { cuesIn, keepsCue, listOnly, namedIn, numbersIn, timesIn, typedQty, type Ingredient, type Lang } from './parse.ts'
 
 // Tidied method steps, made by Sarvam from the spoken turns. The spoken turns stay the
 // source of truth: any doubt about the tidied version and the card shows her words instead.
@@ -52,9 +52,15 @@ export function checkMethod(raw: unknown, src: Source, reading: Reading): Step[]
   // amounts ("5 potatoes"): the ingredient list shows all of that line.
   const cited = new Set(out.flatMap(s => s.from))
   if (src.ingredients.some(i => i.step >= 0 && i.step < n && !cited.has(i.step) && !listOnly(src.steps[i.step]))) return null
+  // In English letters the model misspells names into other foods ("vennayam", near vennai, butter, for onion):
+  // a cited turn's ingredient must still be named, in some known spelling, in a step from that turn.
+  if (reading === 'roman' && src.ingredients.some(i => cited.has(i.step) && !i.key.startsWith('unlisted-')
+    && !out.some(s => s.from.includes(i.step) && namedIn(s.t, i.key)))) return null
   // So does every timing: "teen seeti" must reach a step that cites its line.
   for (let f = 0; f < n; f++) {
     for (const { n: x } of timesIn(src.steps[f])) if (!out.some(s => s.from.includes(f) && numbersIn(s.t).has(x))) return null
+    // And every heat or doneness sign: "dheemi aanch" must not become just "cook".
+    for (const c of cuesIn(src.steps[f])) if (!out.some(s => s.from.includes(f) && keepsCue(s.t, c))) return null
   }
   // Steps follow the spoken order: the model returns the Tamil Tanglish reading backwards. Sort is stable.
   return out.sort((a, b) => Math.min(...a.from) - Math.min(...b.from))
@@ -100,6 +106,7 @@ async function tidyOnce(src: Source, reading: Reading, key: string, timeoutMs: n
   const names = src.ingredients.filter(i => i.en && !i.key.startsWith('unlisted-')).map(i => `${i.native} = ${i.en}`).join(', ')
   const system = `You turn a home recipe, spoken aloud, into short cooking steps.
 Use only what was said. Never add an ingredient, amount, time or step. Keep every amount and time as said.
+Keep every heat level and doneness sign as said (low flame, until the oil separates, until the raw smell goes).
 Drop greetings and chatter. One action per step. "from" lists the line numbers each step comes from.
 Every line that names an ingredient or an amount must be in some step's "from", even a short line like "5 potatoes".
 Write the steps in ${TARGET[reading](src.lang)}${reading === 'en' && names ? `\nEnglish names of the ingredients: ${names}.` : ''}`
