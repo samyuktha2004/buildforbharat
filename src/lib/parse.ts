@@ -130,8 +130,15 @@ export const namedIn = (text: string, key: string) => {
   const e = INGREDIENTS.find(x => x.key === key)
   return !!e && has(text, e.aliases.filter(a => /^[a-z ]+$/.test(a)).map(a => `${a}-`))
 }
-/** Ingredient names in one language's script: a spelling hint for cloud speech. */
-export const vocab = (lang: Lang) => INGREDIENTS.map(e => e[lang])
+// Foods in src/lib/recipes.test.ts, most used first, so a capped hint list (Sarvam: 50) keeps that language's staples.
+const STAPLES: Record<Lang, string[]> = {
+  ta: ['salt', 'mustard', 'curryleaf', 'water', 'turmeric', 'oil', 'tamarind', 'hing', 'tomato', 'coriander', 'rice', 'dal', 'methi', 'onion', 'drumstick', 'brinjal', 'sambarpowder', 'pepper', 'cumin', 'ghee', 'ginger', 'chilli', 'rasampowder', 'garlic', 'moong', 'cashew', 'curd', 'milk', 'urad', 'chana', 'peanut', 'lemon'],
+  hi: ['water', 'salt', 'chilli', 'turmeric', 'ghee', 'cumin', 'onion', 'tomato', 'ginger', 'coriander', 'dal', 'hing', 'garlic', 'rajma', 'oil', 'bayleaf', 'corianderpowder', 'masala', 'cardamom', 'sugar', 'flour', 'potato', 'ajwain', 'tea', 'milk', 'sooji', 'cashew', 'raisin'],
+}
+const rank = (lang: Lang, key: string) => { const r = STAPLES[lang].indexOf(key); return r < 0 ? STAPLES[lang].length : r }
+/** Ingredient names in one language's script: a spelling hint for cloud speech. The asked dish goes first. */
+export const vocab = (lang: Lang, dish = '') =>
+  [...(dish.trim() ? [dish.trim()] : []), ...[...INGREDIENTS].sort((a, b) => rank(lang, a.key) - rank(lang, b.key)).map(e => e[lang])]
 // The unit a bare answer ("moonu") takes; none for a count or "how much".
 const ANSWER_UNIT: Record<AskIn, string | undefined> = { spoon: 'spoon', count: undefined, cup: 'cup', handful: 'handful', much: undefined }
 const ASK_EN: Record<AskIn, (en: string) => string> = {

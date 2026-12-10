@@ -43,28 +43,28 @@ export const retryable = (e: unknown) => (e instanceof EngineError ? e.status ==
 
 // Saaras v4, codemix mode: English words stay in English, the rest in native script,
 // which is the mix the parser's word list expects. Takes webm and mp4 as recorded.
-async function sarvam(clip: Blob, lang: Lang): Promise<string> {
+async function sarvam(clip: Blob, lang: Lang, dish: string): Promise<string> {
   const type = clip.type.split(';')[0] || 'audio/webm'
   const form = new FormData()
   form.append('file', new File([clip], `turn.${type.includes('mp4') ? 'm4a' : 'webm'}`, { type }))
   form.append('model', 'saaras:v4')
   form.append('mode', 'codemix')
   form.append('language_code', LOCALE[lang])
-  // Spelling hints, saaras:v4 only, max 50. ponytail: the first 50 names; send this call's names if the dropped tail matters.
-  form.append('keyterms', JSON.stringify(vocab(lang).slice(0, 50)))
+  // Spelling hints, saaras:v4 only, max 50: the dish, then this language's staples (see vocab).
+  form.append('keyterms', JSON.stringify(vocab(lang, dish).slice(0, 50)))
   const res = await fetch('https://api.sarvam.ai/speech-to-text', { method: 'POST', headers: { 'api-subscription-key': getKey('sarvam') }, body: form, signal: AbortSignal.timeout(TIMEOUT_MS) })
   if (!res.ok) throw failure(res.status, 'Sarvam')
   return ((await res.json()) as { transcript?: string }).transcript ?? ''
 }
 
 // Untested without an approved key. Wispr wants base64 16 kHz mono WAV.
-async function wispr(clip: Blob, lang: Lang): Promise<string> {
+async function wispr(clip: Blob, lang: Lang, dish: string): Promise<string> {
   const audio = await toWav16k(clip)
   const res = await fetch('https://platform-api.wisprflow.ai/api/v1/dash/api', {
     method: 'POST',
     headers: { Authorization: `Bearer ${getKey('wispr')}`, 'Content-Type': 'application/json' },
     // ponytail: the whole word list (about 60 names); Wispr warns large lists hurt, so trim to this call's names if accuracy drops.
-    body: JSON.stringify({ audio, language: [lang, 'en'], context: { dictionary_context: vocab(lang) } }),
+    body: JSON.stringify({ audio, language: [lang, 'en'], context: { dictionary_context: vocab(lang, dish) } }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
   if (!res.ok) throw failure(res.status, 'Wispr Flow')
@@ -73,22 +73,22 @@ async function wispr(clip: Blob, lang: Lang): Promise<string> {
 
 // Prisma v3, codemix as with Sarvam. Gnani takes no WebM, so the clip goes as 16 kHz WAV.
 // Limits: 30 s a clip (turns() caps at 25 s) and one request at a time (turns are sent in order).
-async function gnani(clip: Blob, lang: Lang): Promise<string> {
+async function gnani(clip: Blob, lang: Lang, dish: string): Promise<string> {
   const form = new FormData()
   form.append('audio_file', new File([await wav16k(clip)], 'turn.wav', { type: 'audio/wav' }))
   form.append('model', 'prisma-v3.0')
   form.append('format', 'codemix')
   form.append('language_code', LOCALE[lang])
   // Spelling hints, up to 200. Gnani warns context can also make results worse: compare with and without.
-  form.append('keyterms', JSON.stringify(vocab(lang)))
+  form.append('keyterms', JSON.stringify(vocab(lang, dish)))
   const res = await fetch('https://api.vachana.ai/stt/v3', { method: 'POST', headers: { 'X-API-Key-ID': getKey('gnani') }, body: form, signal: AbortSignal.timeout(TIMEOUT_MS) })
   if (!res.ok) throw failure(res.status, 'Gnani')
   return ((await res.json()) as { transcript?: string }).transcript ?? ''
 }
 
 // Sarvam writes "1/2 spoon" and "0.5 spoon": captions and steps take the card's ½ style.
-export const transcribe = (engine: Keyed, clip: Blob, lang: Lang) =>
-  (engine === 'sarvam' ? sarvam(clip, lang) : engine === 'gnani' ? gnani(clip, lang) : wispr(clip, lang)).then(typedQty)
+export const transcribe = (engine: Keyed, clip: Blob, lang: Lang, dish = '') =>
+  (engine === 'sarvam' ? sarvam(clip, lang, dish) : engine === 'gnani' ? gnani(clip, lang, dish) : wispr(clip, lang, dish)).then(typedQty)
 
 async function toWav16k(clip: Blob): Promise<string> {
   const bytes = new Uint8Array(await wav16k(clip))

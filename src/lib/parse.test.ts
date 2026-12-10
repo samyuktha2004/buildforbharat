@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { command, COOKS, cuesIn, extract, holds, pauses, handle, newSession, parseAnswer, PROMPTS, timesIn, typedQty, type Lang, type Session } from './parse.ts'
+import { command, COOKS, cuesIn, extract, holds, pauses, handle, newSession, parseAnswer, PROMPTS, timesIn, vocab, typedQty, type Lang, type Session } from './parse.ts'
 import { SAMPLES } from './samples.ts'
 import { HEARD } from './sampleHeard.ts'
 import { CLIPS } from './promptClips.ts'
@@ -655,4 +655,12 @@ test('spoon fullness keeps the amount; sombu before water is the pot; colour sig
   assert.deepEqual(cuesIn('sunehra hone tak bhuno'), ['colour'])
   assert.deepEqual(cuesIn('ponniram varra varaikkum'), ['colour'])
   assert.deepEqual(cuesIn('brown sugar podunga'), [])
+})
+
+test('spelling hints: the asked dish first, then that language staples, inside Sarvam 50', () => {
+  const ta = vocab('ta', 'Murungakkai sambar').slice(0, 50), hi = vocab('hi').slice(0, 50)
+  assert.equal(ta[0], 'Murungakkai sambar')
+  for (const w of ['முருங்கைக்காய்', 'கத்தரிக்காய்', 'எலுமிச்சை', 'வேர்க்கடலை']) assert.ok(ta.includes(w), w)
+  for (const w of ['राजमा', 'तेज पत्ता', 'अजवाइन', 'सूजी']) assert.ok(hi.includes(w), w)
+  assert.equal(vocab('hi', '  ').length, vocab('hi').length, 'no blank dish hint')
 })

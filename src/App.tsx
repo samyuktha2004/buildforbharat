@@ -715,11 +715,11 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
               setInterim('…')
               try {
                 // A failed turn loses her words, so a blip gets one more try. Jitter keeps retries apart.
-                const t = await transcribe(eng, clip, who.lang).catch(async e => {
+                const t = await transcribe(eng, clip, who.lang, who.dish).catch(async e => {
                   if (!retryable(e)) throw e
                   dbg(`${eng} retry 1/1: ${(e as Error).message}`)
                   await sleep(1000 + Math.random() * 500)
-                  return transcribe(eng, clip, who.lang)
+                  return transcribe(eng, clip, who.lang, who.dish)
                 })
                 setBanner(null) // an earlier failure is over
                 dbg(`${eng} heard: "${t}"`)
