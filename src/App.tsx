@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { askIn, command, COOKS, endAsk, holds, mentions, numbersIn, pauses, handle, newSession, PROMPTS, thanks, timesIn, typedQty, type Lang, type Session } from './lib/parse.ts'
-import { canRecognise, hasClip, hush, joinAudio, listener, recorder, say, turns } from './lib/speech.ts'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { askIn, askOpen, command, COOKS, endAsk, holds, mentions, numbersIn, pauses, handle, newSession, PROMPTS, thanks, timesIn, typedQty, type Lang, type Session } from './lib/parse.ts'
+import { canRecognise, hasClip, hush, joinAudio, listener, recorder, say, turns, warm } from './lib/speech.ts'
 import { webmSeconds } from './lib/webm.ts'
-import { ENGINE_NAME, EngineError, KEYED, getEngine, getKey, retryable, setEngine, setKey, transcribe, type EngineId, type Keyed } from './lib/engines.ts'
+import { ENGINE_NAME, EngineError, KEYED, getEngine, getKey, retryable, serverOff, serverReady, setEngine, setKey, transcribe, viaServer, type EngineId, type Keyed } from './lib/engines.ts'
 import { checkMethod, READING_NAME, READINGS, tidy, type Reading } from './lib/method.ts'
 import { decodeCard, deleteCard, draftId, encodeCard, getDraft, listCards, saveCard, type Card } from './lib/store.ts'
 import { SAMPLES } from './lib/samples.ts'
@@ -10,7 +10,6 @@ import { HEARD } from './lib/sampleHeard.ts'
 import { METHOD } from './lib/sampleMethod.ts'
 import { Stamp } from './Stamp.tsx'
 import { cardImage } from './cardImage.ts'
-import stain from './assets/stain.png'
 
 type Screen = 'home' | 'ring' | 'call' | 'card' | 'cook'
 type Ear = { start(): void; flush(): void | Promise<void>; pause(): void; resume(): void; stop(): void }
@@ -27,8 +26,17 @@ const fromUrl: Who | null = params.get('dish')
 const greeting = (w: Who) => {
   const typed = w.to.trim().toLowerCase().split(/\s+/).pop() ?? ''
   const name = Object.entries(COOKS[w.lang]).find(([roman, native]) => roman.toLowerCase() === typed || native === typed)?.[0]
-  return name && hasClip(PROMPTS[w.lang].hello(name)) ? PROMPTS[w.lang].hello(name) : PROMPTS[w.lang].greet(w.to, w.from, w.dish)
+  const p = PROMPTS[w.lang]
+  // Any other name gets the nameless recorded line: a real voice beats hearing the name in a robot voice.
+  // The demo's full greeting is recorded, and then needs no intro.
+  const full = p.greet(w.to, w.from, w.dish)
+  if (hasClip(full)) return full
+  return name && hasClip(p.hello(name)) ? p.hello(name) : hasClip(p.helloAny) ? p.helloAny : full
 }
+// Who asks and for which dish, read before the recorded greeting, which leaves them out.
+// Only English letters: the intro voice is Indian English. The full greeting already names both.
+const intro = (w: Who) => greeting(w) === PROMPTS[w.lang].greet(w.to, w.from, w.dish) ? ''
+  : [w.from, w.dish].map(t => t.trim()).filter(t => /^[a-z][a-z .'-]*$/i.test(t)).join('. ')
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 // Elder-facing words. Native line first, English below for judges. Needs a native-speaker check.
@@ -41,6 +49,7 @@ const T = {
   end: { ta: 'முடிச்சாச்சு', hi: 'हो गया', en: 'End and save card' },
   // Yes and No use words from YES and NO in parse.ts, so a tap and a spoken answer match.
   yesEnd: { ta: 'ஆமா, முடிச்சாச்சு', hi: 'हाँ, हो गया', en: 'Yes, finish' },
+  saving: { ta: 'சேமிக்கிறேன்…', hi: 'सेव कर रहे हैं…', en: 'Saving the card…' },
   noMore: { ta: 'இல்ல, தொடருங்க', hi: 'नहीं, जारी रखिए', en: 'No, continue' },
   type: { ta: 'இங்கே எழுதலாம்', hi: 'यहाँ लिख सकते हैं', en: 'Type or dictate a line' },
   add: { ta: 'சேர்', hi: 'जोड़ें', en: 'Add' },
@@ -65,6 +74,8 @@ const T = {
   held: { ta: 'நிறுத்தி வெச்சிருக்கேன். எதுவும் எழுதலை.', hi: 'रुका हुआ है। कुछ नहीं लिखा जा रहा।', en: 'Paused. Nothing is being written.' },
   saved: { ta: (n: number) => `${n} படி சேமிச்சு வெச்சிருக்கேன்`, hi: (n: number) => `${n} स्टेप सेव हैं`, en: (n: number) => `${n} ${n === 1 ? 'step' : 'steps'} saved. Answer to carry on` },
   restart: { ta: 'முதல்ல இருந்து', hi: 'शुरू से', en: 'Start again' },
+  // Draft, pending a native-speaker check: cook mode reopened at the step the reader left.
+  resumed: { ta: (n: number) => `படி ${n}-ல இருந்து தொடருது`, hi: (n: number) => `स्टेप ${n} से जारी`, en: (n: number) => `Carrying on from step ${n}, where you left off` },
   restartAsk: { ta: 'சேமிச்ச படிகள் அழிஞ்சிடும். சரியா?', hi: 'सेव स्टेप मिट जाएँगे। ठीक है?', en: 'The saved steps will be deleted. OK?' },
   // Cook mode hints. Quoted words must stay in the command lists in parse.ts.
   voiceOf: { ta: (w: string) => `▶ ${w} குரல்`, hi: (w: string) => `▶ ${w} की आवाज़`, en: (w: string) => `▶ ${w}'s voice` },
@@ -80,8 +91,8 @@ const T = {
   change: { ta: 'மாத்து', hi: 'बदलो', en: 'Change that line' },
   done: { ta: 'முடிஞ்சது', hi: 'हो गया', en: 'Done' },
   // Draft wording below, pending a native-speaker check like the rest of this table.
-  bigText: { ta: 'A+ பெரிய எழுத்து', hi: 'A+ बड़े अक्षर', en: 'A+ Text' },
-  colour: { ta: '◐ தெளிவான நிறம்', hi: '◐ साफ़ रंग', en: '◐ Colour' },
+  bigText: { ta: 'பெரிய எழுத்து', hi: 'बड़े अक्षर', en: 'Bigger text' },
+  colour: { ta: 'தெளிவான நிறம்', hi: 'साफ़ रंग', en: 'Clearer colours' },
   restartYes: { ta: 'ஆமா, அழி', hi: 'हाँ, मिटाओ', en: 'Yes, delete' },
   restartNo: { ta: 'வேண்டாம்', hi: 'नहीं', en: 'No, keep them' },
   // Ring when this ask already has a finished card: Back after Send lands here.
@@ -91,6 +102,8 @@ const T = {
   method: { ta: 'செய்முறை', hi: 'विधि', en: 'Method' },
   methodSaid: { ta: (w: string) => `${w} சொன்ன செய்முறை`, hi: (w: string) => `${w} के शब्दों में विधि`, en: (w: string) => `Method, in ${w}'s words` },
   recipeOf: { ta: (w: string) => `${w}-ஓட ரெசிபி`, hi: (w: string) => `${w} की रेसिपी`, en: (w: string) => `${w}'s recipe` },
+  // The asker's own changes. No asker name on the card: "my notes".
+  notesOf: { ta: (w: string) => (w ? `${w}-ஓட குறிப்பு` : 'என் குறிப்பு'), hi: (w: string) => (w ? `${w} के नोट्स` : 'मेरे नोट्स'), en: (w: string) => (w ? `${w}'s notes` : 'My notes') },
   voice: { ta: (w: string) => `${w} குரல்`, hi: (w: string) => `${w} की आवाज़`, en: (w: string) => `${w}'s voice` },
 }
 // Tap answers to "roughly how many?". ½ is sent as "half", which the parser reads. "much" has no unit to count, so no buttons.
@@ -218,9 +231,29 @@ function LangPills({ lang, set }: { lang: Lang; set: (l: Lang) => void }) {
   )
 }
 
+// Long enough for her to stir, taste or think; under it, a slow speaker would be asked mid-recipe.
+const QUIET_MS = (Number(params.get('quiet')) || 30) * 1000
+
+type Ask = Who & { at: number }
+const ASKS = 'pk.asks'
+const readAsks = (): Ask[] => { try { return JSON.parse(localStorage.getItem(ASKS) ?? '[]') } catch { return [] } }
+const ago = (t: number) => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago` }
+
 function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w: Who) => void; onDemo: (l: Lang) => void; onRecord: (w: Who) => void; onOpen: (c: Card) => void }) {
   const [cards, setCards] = useState<Card[]>([])
-  useEffect(() => { listCards().then(setCards).catch(() => setCards([])) }, [])
+  const [loaded, setLoaded] = useState(false)
+  // An ask lives on in WhatsApp, not here: kept on the phone until its card arrives, so the asker can send it again.
+  const [asks, setAsks] = useState(readAsks)
+  useEffect(() => {
+    listCards().then(cs => {
+      setCards(cs)
+      // An ask whose card has arrived is answered: drop it from the phone too.
+      const open = readAsks().filter(a => !cs.some(c => !c.sample && draftId(c) === draftId(a)))
+      try { localStorage.setItem(ASKS, JSON.stringify(open)) } catch { /* kept as is */ }
+      setAsks(open)
+    }).catch(() => setCards([])).finally(() => setLoaded(true))
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const ready = who.dish.trim() && who.to.trim()
   const [asked, setAsked] = useState(false)
   const row = (c: Card) => (
@@ -240,13 +273,29 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
     return false
   }
 
-  const ask = () => {
+  const keepAsks = (a: Ask[]) => { setAsks(a); try { localStorage.setItem(ASKS, JSON.stringify(a)) } catch { /* storage full: lasts this visit */ } }
+  const waiting = loaded ? asks : []
+
+  const ask = (who: Who) => {
+    keepAsks([{ ...who, at: Date.now() }, ...asks.filter(a => draftId(a) !== draftId(who))])
     const q = new URLSearchParams({ from: who.from, to: who.to, dish: who.dish, lang: who.lang })
     const link = `${location.origin}${location.pathname}?${q}`
     const from = who.from.trim()
+    // A how-to the elder reads before the first tap: emoji for who reads little, button words as the screen shows them (T.answer, T.end).
+    // The mic line matters most: the browser's permission prompt is where elders get stuck.
     const msg = who.lang === 'ta'
-      ? `${who.to}, ${from ? `${from} உங்க ${who.dish} ரெசிபி கேக்குறாங்க` : `உங்க ${who.dish} ரெசிபி வேணும்`}. இதைத் தொட்டு பேசுங்க: ${link}`
-      : `${who.to}, ${from ? `${from} आपकी ${who.dish} की रेसिपी पूछ रहे हैं` : `आपकी ${who.dish} की रेसिपी चाहिए`}। इसे खोलें और बोलें: ${link}`
+      ? [`${who.to}, ${from ? `${from} உங்க ${who.dish} ரெசிபி கேக்குறாங்க` : `உங்க ${who.dish} ரெசிபி வேணும்`}.`,
+        `👇 கீழே இருக்கிற லிங்கைத் தொடுங்க.`,
+        `🟢 பச்சை "${T.answer.ta}" பட்டனைத் தொடுங்க. மைக் கேட்டா Allow (அனுமதி) தொடுங்க.`,
+        `🗣️ போன்ல பேசற மாதிரி சொல்லுங்க. எழுத வேண்டாம்.`,
+        `🔴 முடிஞ்சதும் சிவப்பு "${T.end.ta}" தொடுங்க, அப்புறம் ${from ? `${from}-க்கு ` : ''}அனுப்புங்க.`,
+        link].join('\n')
+      : [`${who.to}, ${from ? `${from} आपकी ${who.dish} की रेसिपी पूछ रहे हैं` : `आपकी ${who.dish} की रेसिपी चाहिए`}।`,
+        `👇 नीचे का लिंक खोलिए।`,
+        `🟢 हरा "${T.answer.hi}" बटन दबाइए। माइक पूछे तो Allow (अनुमति दें) दबाइए।`,
+        `🗣️ फ़ोन पर बात करने की तरह बताते जाइए। लिखना नहीं है।`,
+        `🔴 खत्म हो तो लाल "${T.end.hi}" दबाइए, फिर ${from ? `${from} को ` : ''}भेज दीजिए।`,
+        link].join('\n')
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank')
   }
 
@@ -267,6 +316,20 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
             <button className="demo-alt" onClick={() => onDemo('ta')}>or in தமிழ் Tamil</button>
           </div>}
       </div>
+      {waiting.length > 0 && (
+        <div className="saved" role="group" aria-label="Waiting for a recipe">
+          {waiting.map(a => (
+            <div key={draftId(a)} className="saved-row waiting">
+              <span className="saved-dish" lang={scriptLang(a.dish)}>{title(a.dish)}</span>
+              <span className="saved-by">Asked {a.to} {ago(a.at)}</span>
+              <span className="waiting-acts">
+                <button className="pill" onClick={() => ask(a)}>Send again</button>
+                <button className="demo-alt" onClick={() => keepAsks(asks.filter(x => draftId(x) !== draftId(a)))}>Stop waiting</button>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       {/* Above the ask form: a returning asker opens the app to cook, not to ask again. */}
       {cards.length > 0 && (
         <div className="saved">
@@ -292,7 +355,7 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
         <LangPills lang={who.lang} set={lang => setWho({ ...who, lang })} />
         {!ready && <p className="form-hint">{who.to.trim() ? 'Type the dish to start.' : 'Type who knows the recipe to start.'}</p>}
       </div>
-      <button className="big green" onClick={() => { if (check()) { ask(); setAsked(true) } }}>Ask on WhatsApp</button>
+      <button className="big green" onClick={() => { if (check()) { ask(who); setAsked(true) } }}>Ask on WhatsApp</button>
       {/* WhatsApp opens in another tab or app, so the asker needs to know how the card comes back. */}
       {asked && <p className="lede" role="status">When {who.to} finishes, the recipe card comes back to you on WhatsApp. Tap its link to keep it here.</p>}
       <button className="big ghost" onClick={() => check() && onRecord(who)}>Record on this phone</button>
@@ -325,8 +388,9 @@ function Display({ lang }: { lang: Lang | null }) {
   }
   return (
     <div className="a11y">
-      <button aria-pressed={d.text === 'big'} onClick={() => flip('text', 'big')}>{lang ? <Bi n={T.bigText[lang]} e={T.bigText.en} /> : T.bigText.en}</button>
-      <button aria-pressed={d.contrast === 'high'} onClick={() => flip('contrast', 'high')}>{lang ? <Bi n={T.colour[lang]} e={T.colour.en} /> : unread(T.colour.en)}</button>
+      {/* The symbol sits once beside both lines; the words name the toggle for a screen reader. */}
+      <button aria-pressed={d.text === 'big'} onClick={() => flip('text', 'big')}><span className="sym" aria-hidden>A+</span><span>{lang ? <Bi n={T.bigText[lang]} e={T.bigText.en} /> : T.bigText.en}</span></button>
+      <button aria-pressed={d.contrast === 'high'} onClick={() => flip('contrast', 'high')}><span className="sym" aria-hidden>◐</span><span>{lang ? <Bi n={T.colour[lang]} e={T.colour.en} /> : T.colour.en}</span></button>
     </div>
   )
 }
@@ -337,25 +401,27 @@ function Settings({ lang }: { lang: Lang }) {
   const [keys, setKeys] = useState(() => Object.fromEntries(KEYED.map(e => [e, getKey(e)])) as Record<Keyed, string>)
   // One key box at a time: the tapped engine's. A keyless engine turns on when its key is saved.
   const [shown, setShown] = useState<EngineId>(engine)
+  // The server check may finish after the first paint.
+  useEffect(() => { void serverReady.then(() => { setEng(getEngine()); setShown(getEngine()) }) }, [])
   const pick = (e: EngineId) => { setEngine(e); setEng(e) }
-  const tap = (e: EngineId) => { setShown(e); if (e === 'browser' || keys[e]) pick(e) }
+  const tap = (e: EngineId) => { setShown(e); if (e === 'browser' || keys[e] || (e === 'sarvam' && viaServer())) pick(e) }
   const save = (e: Keyed, v: string) => {
     setKey(e, v)
     setKeys(k => ({ ...k, [e]: v.trim() }))
     if (v.trim()) pick(e)
-    else if (engine === e) pick('browser')
+    else if (engine === e) pick(e === 'sarvam' && viaServer() ? 'sarvam' : 'browser')
   }
   const box = shown === 'browser' ? null : shown
   return (
     <>
-      <button className="gear" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Close settings' : `Listening: ${ENGINE_NAME[engine]}`}</button>
+      <button className="gear" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Close settings' : `Voice to text: ${ENGINE_NAME[engine]}`}</button>
       {/* The accuracy caveat waits for Settings, so a first visit does not open on a warning. */}
       {engine === 'browser' && (open || (lang === 'ta' && SAFARI_ENGINE)) && <p className="key-note">
-        {open && 'No key: free browser listening, less accurate. Add a key for sample quality.'}
-        {lang === 'ta' && SAFARI_ENGINE && <b> No Tamil without a key on this browser.</b>}</p>}
+        {open && 'Using the free option. It is less accurate than the demo.'}
+        {lang === 'ta' && SAFARI_ENGINE && <b> This browser cannot hear Tamil. A key fixes it: tap Voice to text.</b>}</p>}
       {open && (
         <div className="settings">
-          <p className="settings-note">Browser listening is free and needs no key. A key gives more accurate Tamil and Hindi. Each spoken turn is then sent to that service. Keys stay in this browser only.</p>
+          <p className="settings-note">Free: your browser turns speech into text. It can mishear Tamil and Hindi. Better: a key, a code from Sarvam AI or Gnani's website that comes with free credit. With a key, each line said is sent to that company to turn into text. The key stays in this browser.</p>
           <div className="pills" role="radiogroup" aria-label="Listening engine">
             {(['browser', ...KEYED] as EngineId[]).map(e => (
               <button key={e} role="radio" aria-checked={engine === e} className={engine === e ? 'pill on' : shown === e ? 'pill pending' : 'pill'} onClick={() => tap(e)}>{ENGINE_NAME[e]}</button>
@@ -364,7 +430,7 @@ function Settings({ lang }: { lang: Lang }) {
           {box && (
             <label key={box}>
               <span>{ENGINE_NAME[box]} key{keys[box] && <span className="keystate">saved</span>}</span>
-              {!keys[box] && <span className="key-hint">{KEY_HINT[box]}. Paste the key to switch.</span>}
+              {!keys[box] && <span className="key-hint">{box === 'sarvam' && viaServer() ? 'On now, with our key. Paste your own key to use your credit instead' : `${KEY_HINT[box]}. Paste the key to switch`}.</span>}
               <input type="password" autoComplete="off" defaultValue={keys[box]} onBlur={ev => save(box, ev.target.value)} placeholder="Paste key" />
             </label>
           )}
@@ -376,6 +442,8 @@ function Settings({ lang }: { lang: Lang }) {
 
 function Ring({ who, saved, onSee, onAnswer, onSample, onRestart }: { who: Who; saved: number; onSee: (() => void) | null; onAnswer: () => void; onSample: (() => void) | null; onRestart: () => void }) {
   const l = who.lang
+  // The app's clips load while she reads this screen, so the call's first lines play at once.
+  useEffect(() => warm(l), [l])
   // Asked on the page, not with confirm(): its OK and Cancel follow the phone's language, often English.
   const [sure, setSure] = useState(false)
   return (
@@ -409,6 +477,35 @@ function Ring({ who, saved, onSee, onAnswer, onSample, onRestart }: { who: Who; 
   )
 }
 
+// Five bars, as on the app mark, that move with the mic's level: "it hears me" without reading.
+// Sets transforms directly at about 15 fps, so a cheap phone repaints 5 small boxes, not the React tree.
+function VoiceBars({ stream, on }: { stream: MediaStream | null; on: boolean }) {
+  const box = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const bars = [...(box.current?.children ?? [])] as HTMLElement[]
+    if (!stream || !on || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let ctx: AudioContext
+    try { ctx = new AudioContext() } catch { return }
+    const an = ctx.createAnalyser()
+    an.fftSize = 256
+    ctx.createMediaStreamSource(stream).connect(an)
+    void ctx.resume()
+    const buf = new Float32Array(an.fftSize)
+    const shape = [0.55, 0.85, 1, 0.75, 0.5]
+    const t = setInterval(() => {
+      an.getFloatTimeDomainData(buf)
+      let sum = 0
+      for (const v of buf) sum += v * v
+      // Speech RMS sits around 0.02 to 0.1: x12 puts normal talk near full height.
+      const level = Math.min(1, Math.sqrt(sum / buf.length) * 12)
+      bars.forEach((b, k) => { b.style.transform = `scaleY(${0.25 + 0.75 * level * shape[k]})` })
+    }, 66)
+    return () => { clearInterval(t); bars.forEach(b => { b.style.transform = '' }); void ctx.close() }
+  }, [stream, on])
+  // No stream (the sample, a refused mic): CSS moves the bars while words arrive.
+  return <span ref={box} className={stream ? 'bars' : 'bars auto'} aria-hidden><i /><i /><i /><i /><i /></span>
+}
+
 function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft: Card | null; onDone: (c: Card, saved: boolean) => void }) {
   const [session, setSession] = useState<Session>(() => draft ? { ...newSession(who.lang), steps: draft.steps, ingredients: draft.ingredients } : newSession(who.lang))
   const [interim, setInterim] = useState('')
@@ -417,9 +514,12 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
   const [banner, setBanner] = useState<ReactNode>(null)
   const [typed, setTyped] = useState('')
   const [secs, setSecs] = useState(0)
+  const [stream, setStream] = useState<MediaStream | null>(null)
+  // Slips that were ever vague: when one gets its amount, it is stamped.
+  const wasVague = useRef(new Set<string>())
   const s = useRef(session)
   const ear = useRef<Ear | null>(null)
-  const [engine] = useState<EngineId>(getEngine)
+  const [engine, setEngineNow] = useState<EngineId>(getEngine)
   const inflight = useRef<Promise<void>>(Promise.resolve())
   const rec = useRef<Awaited<ReturnType<typeof recorder>> | null>(null)
   const finished = useRef(false)
@@ -435,7 +535,9 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
   const pausedMs = useRef(0)
   const pausedAt = useRef(0)
   const at = () => offset.current + (performance.now() - t0.current - pausedMs.current) / 1000
-  const heard = () => { if (turnAt.current === null) turnAt.current = at() }
+  // Last time she was heard; 30 s of quiet after a step brings the end question to her.
+  const quietAt = useRef(0)
+  const heard = () => { quietAt.current = performance.now(); if (turnAt.current === null) turnAt.current = at() }
   // Recognition reports speech late, so the start is padded back 0.8 s.
   const mark = (): [number, number] | null => {
     const m: [number, number] | null = rec.current?.alive() && turnAt.current !== null ? [Math.max(0, turnAt.current - 0.8), at() + 0.2] : null
@@ -456,6 +558,8 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
   const endAt = useRef(Infinity)
   // Yes takes End's place on screen, so a shaky double tap on End must not also count as Yes.
   const askedAt = useRef(0)
+  // Yes was tapped: up to 8 s pass while the last turn comes back, and a second tap said "thank you" twice.
+  const [closing, setClosing] = useState(false)
   const tapped = useRef(false)
 
   const skipReplay = () => { skip.current = true; clip.current?.stop(); hush() }
@@ -515,6 +619,8 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
   useEffect(() => { const t = setInterval(() => { if (!held.current && !deafRef.current) setSecs(x => x + 1) }, 1000); return () => clearInterval(t) }, [])
   // Captions follow the speaker: the newest words stay in view, never below the fold.
   const captions = useRef<HTMLDivElement>(null)
+  // The slip being asked about can sit under the sticky tray in a long call.
+  useEffect(() => { document.querySelector('.call .chips .asking')?.scrollIntoView({ block: 'nearest' }) }, [session.pending])
   useEffect(() => { const c = captions.current; if (c) c.scrollTop = c.scrollHeight }, [session.steps.length, interim])
   // Hands are busy while cooking: a phone that locks mid-call stops the mic.
   // The browser drops the wake lock when the page hides, so it is asked for again on return.
@@ -547,15 +653,19 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
     if (sample) c.method = Object.fromEntries(READINGS.flatMap(r => { const m = checkMethod(METHOD[who.lang][r], c, r); return m ? [[r, m]] : [] }))
     // Whatever fails here, the card still shows, with the "not saved" banner.
     let ok = true
+    // Some phones' storage never answers at all; then the elder would wait on the call screen for ever.
+    const stuck = sleep(15000).then(() => { throw new Error('storage did not answer in 15 s') })
     try {
-      await saving.current
-      // MP3 frames join end to end, so the clips concatenate into one playable file.
-      c.audio = sample ? (sampleTake.current.ok && sampleTake.current.clips.length ? new Blob(sampleTake.current.clips, { type: 'audio/mpeg' }) : null)
-        : await withVoice(rec.current ? await rec.current.stop() : null)
-      if (c.audio) c.marks = marks.current
-      await saveCard(c)
-      // The draft goes only once the card is safe.
-      if (!sample) await deleteCard(draftId(who)).catch(() => {})
+      await Promise.race([stuck, (async () => {
+        await saving.current
+        // MP3 frames join end to end, so the clips concatenate into one playable file.
+        c.audio = sample ? (sampleTake.current.ok && sampleTake.current.clips.length ? new Blob(sampleTake.current.clips, { type: 'audio/mpeg' }) : null)
+          : await withVoice(rec.current ? await rec.current.stop() : null)
+        if (c.audio) c.marks = marks.current
+        await saveCard(c)
+        // The draft goes only once the card is safe.
+        if (!sample) await deleteCard(draftId(who)).catch(() => {})
+      })()])
     } catch (e) { ok = false; dbg(`save failed: ${(e as Error)?.name} ${(e as Error)?.message}`) }
     onDone(c, ok)
   }
@@ -575,6 +685,8 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
 
   // End button, Back and a spoken "done" all ask the same question; Yes, or a spoken "yes", ends.
   const askEnd = () => {
+    // Back or End while paused: the question needs the mic, and a hidden bubble would ask unseen.
+    go()
     endAt.current = at()
     askedAt.current = performance.now()
     s.current = { ...s.current, ending: true }
@@ -585,6 +697,18 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
     setQuestion(open.length ? { ...q, note: `${T.open[l](open.length)}: ${open.map(i => i.native).join(', ')}`, noteEn: T.open.en(open.length) } : q)
     void speak(q.say)
   }
+  // The question is spoken with the mic paused, so it never becomes a step; a line said after it closes it and is kept.
+  // Not while held, deaf, talking, or an amount question waits: the clock restarts instead.
+  useEffect(() => {
+    quietAt.current = performance.now()
+    const t = setInterval(() => {
+      const c = s.current
+      if (sample || !ear.current || held.current || deafRef.current || talking.current || finished.current || c.ending || c.pending || !c.steps.length) quietAt.current = performance.now()
+      else if (performance.now() - quietAt.current > QUIET_MS) askEnd()
+    }, 1000)
+    return () => clearInterval(t)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   useEffect(() => {
     const stay = (e: Event) => {
       if (finished.current || sample || !s.current.steps.length) return
@@ -597,6 +721,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
 
   const take = async (text: string, m: [number, number] | null = null) => {
     if (finished.current) return
+    quietAt.current = performance.now()
     // "Konjam irunga" to a visitor holds the call; it is not a recipe line.
     if (!sample && holds(text)) { setInterim(''); hold(); return }
     const before = s.current.steps.length
@@ -632,9 +757,10 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
   useEffect(() => {
     if (started.current) return
     started.current = true
+    warm(who.lang)
     ;(async () => {
       if (sample) {
-        await say(greeting(who), who.lang)
+        await say(greeting(who), who.lang, intro(who))
         // After a tapped End the script waits, so its next line cannot answer for the user. Its own "done" it answers itself.
         const wait = async () => { while (s.current.ending && tapped.current && !finished.current && !gone.current) await sleep(200) }
         for (const [k, line] of HEARD[who.lang].entries()) {
@@ -646,10 +772,13 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
           let m: [number, number] | null = null
           const voice = new Promise<void>(done => {
             if (!clip) return done()
-            const a = sampleVoice.current = new Audio(URL.createObjectURL(clip))
+            const url = URL.createObjectURL(clip)
+            // Freed once played: a demo run many times kept every line's audio in memory.
+            const fin = () => { URL.revokeObjectURL(url); done() }
+            const a = sampleVoice.current = new Audio(url)
             a.onloadedmetadata = () => { if (Number.isFinite(a.duration)) m = [take_.at, take_.at + a.duration] }
-            a.onended = a.onerror = () => done()
-            a.play().catch(() => done())
+            a.onended = a.onerror = fin
+            a.play().catch(fin)
           })
           for (let i = 1; i <= line.length; i += 3) { setInterim(line.slice(0, i)); await sleep(30) }
           await voice
@@ -697,7 +826,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
       const quit = () => { ear.current?.stop(); void rec.current?.stop() }
       const hello = draft ? PROMPTS[who.lang].more : greeting(who)
       // A fresh call also says how to end; the mic is not open yet, so it cannot hear its own "done" word.
-      const sayHello = async () => { await say(hello, who.lang); if (!draft && !gone.current) await say(PROMPTS[who.lang].finish, who.lang) }
+      const sayHello = async () => { await say(hello, who.lang, draft ? '' : intro(who)); if (!draft && !gone.current) await say(PROMPTS[who.lang].finish, who.lang) }
       let micOff = false
       // Ask links hide the sample, so only point to it when the ring screen shows it.
       const micBanner = <Bi n={T.micOff[l]} e={fromUrl ? `${T.micOff.en}.` : `${T.micOff.en}, or go back and hear the sample.`} />
@@ -712,43 +841,13 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
       // Warn before the browser's own prompt, which may be in English. Skipped once allowed.
       const asking = await navigator.permissions?.query({ name: 'microphone' as PermissionName }).then(p => p.state === 'prompt', () => false)
       if (asking) { setBanner(<Bi n={T.allow[l]} e={T.allow.en} />); void say(T.allow[l], who.lang) }
-      try { rec.current = await recorder(); t0.current = performance.now(); if (asking) setBanner(null) } catch (e) { dbg(`mic: ${(e as Error).name}`); micOff = true; setDeaf(true); setBanner(stuck ? <Bi n={stuck} e={T.stuck.en(who.from)} /> : micBanner) }
+      try { rec.current = await recorder(); setStream(rec.current.stream); t0.current = performance.now(); if (asking) setBanner(null) } catch (e) { dbg(`mic: ${(e as Error).name}`); micOff = true; setDeaf(true); setBanner(stuck ? <Bi n={stuck} e={T.stuck.en(who.from)} /> : micBanner) }
       // An incoming phone call takes the mic: mute or end the track. Hold rather than hear nothing.
       rec.current?.stream.getAudioTracks().forEach(t => { t.onmute = hold; t.onended = hold })
-      const eng = engine
-      if (eng !== 'browser' && rec.current) {
-        // Cloud listening: one clip per turn, transcribed in order.
-        ear.current = turns(rec.current.stream, {
-          speaking: v => { if (v) { heard(); setInterim('…') } },
-          clip: (clip, ms, voiceMs) => {
-            const m = mark()
-            dbg(`clip: ${(ms / 1000).toFixed(1)} s sent, ${(voiceMs / 1000).toFixed(1)} s voice, ${Math.round(clip.size / 1024)} KB`)
-            inflight.current = inflight.current.then(async () => {
-              setInterim('…')
-              try {
-                // A failed turn loses her words, so a blip gets one more try. Jitter keeps retries apart.
-                const t = await transcribe(eng, clip, who.lang, who.dish).catch(async e => {
-                  if (!retryable(e)) throw e
-                  dbg(`${eng} retry 1/1: ${(e as Error).message}`)
-                  await sleep(1000 + Math.random() * 500)
-                  return transcribe(eng, clip, who.lang, who.dish)
-                })
-                setBanner(null) // an earlier failure is over
-                dbg(`${eng} heard: "${t}"`)
-                if (t.trim()) await take(t, m)
-              } catch (e) {
-                dbg(`${eng} failed: ${(e as Error).message}`)
-                setBanner(e instanceof EngineError ? e.message : `${ENGINE_NAME[eng]} could not be reached. Check the internet, or type below.`)
-              } finally { setInterim('') }
-            })
-          },
-        })
-        await sayHello()
-        if (gone.current) return quit()
-        if (!held.current) ear.current.start()
-        return
-      }
-      ear.current = listener(who.lang, {
+      await serverReady
+      const eng = getEngine()
+      setEngineNow(eng)
+      const browserEar = () => listener(who.lang, {
         interim: t => { if (t) heard(); setInterim(t) },
         final: t => { if (!held.current) void take(t, mark()) },
         // While held, a mic error is the phone call itself; Continue restarts listening.
@@ -760,6 +859,61 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
           setBanner(code === 'not-allowed' ? micBanner : `This browser cannot hear ${LANG_NAME[who.lang]} (${code}). Type or dictate below. Wispr Flow works here.`)
         },
       })
+      let fellBack = false
+      if (eng !== 'browser' && rec.current) {
+        // Cloud listening: one clip per turn, transcribed in order.
+        ear.current = turns(rec.current.stream, {
+          speaking: v => { if (v) { heard(); setInterim('…') } },
+          clip: (clip, ms, voiceMs) => {
+            const m = mark()
+            dbg(`clip: ${(ms / 1000).toFixed(1)} s sent, ${(voiceMs / 1000).toFixed(1)} s voice, ${Math.round(clip.size / 1024)} KB`)
+            // Sent at once and applied in the order spoken: a slow turn no longer holds back the next one's
+            // request, so "done" said right after the last step is not two waits in a row.
+            // A failed turn loses her words, so a blip is retried. Jitter keeps retries apart.
+            // Two retries, 1 s then 3 s apart: turns now go out side by side, so a burst can meet a 429.
+            const sent = fellBack ? null : (async () => {
+              for (let k = 0; ; k++) {
+                try { return await transcribe(eng, clip, who.lang, who.dish) } catch (e) {
+                  if (k === 2 || !retryable(e)) throw e
+                  dbg(`${eng} retry ${k + 1}/2: ${(e as Error).message}`)
+                  await sleep(1000 * 3 ** k + Math.random() * 500)
+                }
+              }
+            })()
+            sent?.catch(() => {}) // handled in order below; this stops an "unhandled rejection" while it waits
+            inflight.current = inflight.current.then(async () => {
+              // Turns queued before the switch had no key to go to. The recording keeps them.
+              if (fellBack || !sent) return
+              setInterim('…')
+              try {
+                const t = await sent
+                setBanner(null) // an earlier failure is over
+                dbg(`${eng} heard: "${t}"`)
+                if (t.trim()) await take(t, m)
+              } catch (e) {
+                dbg(`${eng} failed: ${(e as Error).message}`)
+                // Our server's free credits or this network's share ran out, or its key was refused: carry on with browser listening.
+                if (eng === 'sarvam' && viaServer() && e instanceof EngineError && ([401, 402, 403, 503].includes(e.status) || e.full)) {
+                  fellBack = true
+                  serverOff()
+                  ear.current?.stop()
+                  setEngineNow('browser')
+                  ear.current = browserEar()
+                  if (!ear.current) dead('This browser has no speech recognition. Type or dictate below. Wispr Flow works here.')
+                  else if (!held.current) ear.current.start()
+                  return
+                }
+                setBanner(e instanceof EngineError ? e.message : `${ENGINE_NAME[eng]} could not be reached. Check the internet, or type below.`)
+              } finally { setInterim('') }
+            })
+          },
+        })
+        await sayHello()
+        if (gone.current) return quit()
+        if (!held.current) ear.current.start()
+        return
+      }
+      ear.current = browserEar()
       if (!ear.current && !micOff) dead(`This browser has no speech recognition. Type or dictate below. Wispr Flow works here.`)
       // Never invite talk when nothing listens: say why instead.
       if (micOff) await say(stuck ?? T.micOff[who.lang], who.lang)
@@ -781,7 +935,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
   return (
     <section className="call">
       <header className="call-top">
-        <span className={paused || deaf ? 'timer held' : interim ? 'timer hearing' : 'timer'}>{mm}</span>
+        <span className={paused || deaf ? 'timer held' : interim ? 'timer hearing' : 'timer'}>{mm}<VoiceBars stream={stream} on={!paused && !deaf} /></span>
         <h1 className="who" lang={scriptLang(who.dish)}>{title(who.dish)}</h1>
         {sample && <span className="tag">Sample</span>}
       </header>
@@ -809,7 +963,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
         <button className="big ghost change" onClick={() => void take(T.change[l])}><Bi n={T.change[l]} e={T.change.en} /></button>}
       {session.ingredients.length > 0 && (
         <ul className="chips">
-          {session.ingredients.map(i => <li key={i.key} className={i.key === session.pending ? 'vague asking' : i.vague ? 'vague' : ''} lang={l}>{i.native} <b>{i.std ?? (i.vague ? '?' : '')}</b></li>)}
+          {session.ingredients.map(i => { if (i.vague) wasVague.current.add(i.key); return <li key={i.key} className={i.key === session.pending ? 'vague asking' : i.vague ? 'vague' : i.std && wasVague.current.has(i.key) ? 'stamped' : ''} lang={l}>{i.native} <b>{i.std ?? (i.vague ? '?' : '')}</b></li> })}
         </ul>
       )}
       {/* On an ask link that cannot hear, the elder cannot type either: the banner names who to call. */}
@@ -822,26 +976,35 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
       <div className="call-actions">
       {/* End asks first; Yes and No take the place of Wait and End, so nothing moves under a finger. */}
       {session.ending ? <>
-        <button className="big green" onClick={() => {
+        <button className="big green" disabled={closing} onClick={() => {
           tapped.current = false
-          s.current = { ...s.current, ending: false }
+          // An amount still open is asked now, with its tap answers; else just "carry on".
+          const a = askOpen({ ...s.current, ending: false })
+          s.current = a?.session ?? { ...s.current, ending: false }
           setSession(s.current)
-          setQuestion(null)
-          void speak(PROMPTS[who.lang].more)
+          setQuestion(a?.reply ?? null)
+          void speak(a?.reply.say ?? PROMPTS[who.lang].more)
         }}><Bi n={T.noMore[l]} e={T.noMore.en} /></button>
         {/* .arrive fades Yes in over the same 1 s it ignores taps, so the wait is seen, not silent. */}
-        <button className="big red arrive" onClick={async () => {
-          if (performance.now() - askedAt.current < 1000) return
+        <button className="big red arrive" aria-busy={closing} disabled={closing} onClick={async () => {
+          if (closing || performance.now() - askedAt.current < 1000) return
+          setClosing(true)
           // Wait for the last turn to be transcribed, but never more than 8 s.
           await Promise.race([Promise.resolve(ear.current?.flush()).then(() => inflight.current), sleep(8000)])
           void say(thanks(s.current).say, who.lang)
           void finish()
-        }}><Bi n={T.yesEnd[l]} e={T.yesEnd.en} /></button>
+        }}>{closing ? <Bi n={T.saving[l]} e={T.saving.en} /> : <Bi n={T.yesEnd[l]} e={T.yesEnd.en} />}</button>
       </> : <>
         {!sample && !paused && !(deaf && fromUrl) && <button className="big ghost" onClick={hold}><Bi n={T.hold[l]} e={T.hold.en} /></button>}
         <button className="big red" onClick={() => {
-          // Nothing heard yet: an empty card helps no one, so say so and keep the call open.
-          if (!sample && !s.current.steps.length) { setQuestion({ say: T.empty[l], show: T.empty.en }); void speak(T.empty[l]); return }
+          // A double tap on Wait lands here as Wait vanishes: the first second of a pause ignores End.
+          if (paused && performance.now() - pausedAt.current < 1000) return
+          // Nothing heard yet: an empty card helps no one. A dead mic says again who to call (the banner shows it), never "start talking".
+          if (!sample && !s.current.steps.length) {
+            if (!deaf) { setQuestion({ say: T.empty[l], show: T.empty.en }); void speak(T.empty[l]) }
+            else if (fromUrl && who.from) void speak(T.stuck[l](who.from))
+            return
+          }
           tapped.current = true; askEnd()
         }}><Bi n={T.end[l]} e={T.end.en} /></button>
       </>}
@@ -868,7 +1031,8 @@ function plainText(c: Card, reading?: Reading) {
   const tidied = reading && c.method?.[reading]
   const steps = tidied ? `${tidied.map((s, n) => `${n + 1}. ${s.t}`).join('\n')}\n\nIn ${c.to}'s words\n${said}` : said
   const date = new Date(c.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-  return `${title(c.dish)}: ${c.to}'s recipe, ${date}\n\nIngredients\n${ing}\n\nMethod\n${steps}\n\nSaved with Pakwaani`
+  const notes = c.notes ? `\n\n${T.notesOf.en(c.from)}\n${c.notes}` : ''
+  return `${title(c.dish)}: ${c.to}'s recipe, ${date}\n\nIngredients\n${ing}\n\nMethod\n${steps}${notes}\n\nSaved with Pakwaani`
 }
 
 const READING_KEY = 'pk.reading'
@@ -876,8 +1040,14 @@ const READING_KEY = 'pk.reading'
 const TIDY = new Map<string, 'busy' | 'failed'>()
 
 function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange }: { card: Card; saved: boolean; elder: boolean; linked: boolean; onCook: () => void; onAgain: () => void; onTry: () => void; onChange: (c: Card) => void }) {
-  const url = useMemo(() => (card.audio ? URL.createObjectURL(card.audio) : null), [card.audio])
-  useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
+  // Made and revoked in one effect: a memoised URL stays revoked after StrictMode's re-run. Layout, so no frame shows "no voice".
+  const [url, setUrl] = useState<string | null>(null)
+  useLayoutEffect(() => {
+    if (!card.audio) { setUrl(null); return }
+    const u = URL.createObjectURL(card.audio)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [card.audio])
   const [note, setNote] = useState<string | null>(null)
   const [voiceNote, setVoiceNote] = useState<string | null>(null)
   const pick = useRef<HTMLInputElement>(null)
@@ -937,13 +1107,16 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
   const setIng = (n: number, p: Partial<Card['ingredients'][number]>) => edit && setEdit({ ...edit, ingredients: edit.ingredients.map((i, k) => (k === n ? { ...i, ...p } : i)) })
   const saveEdit = () => {
     if (!edit) return
+    const steps = edit.steps.map((t, n) => t.trim() || card.steps[n])
+    const ingredients = edit.ingredients.map(i => ({ ...i, native: i.native.trim() || i.spoken || i.en.trim(), en: i.en.trim(), std: typedQty(i.std?.trim() ?? '') || null })).filter(i => i.native)
     const c: Card = {
       ...edit,
       // An added row left empty is dropped; one typed only in English shows that name.
-      ingredients: edit.ingredients.map(i => ({ ...i, native: i.native.trim() || i.spoken || i.en.trim(), en: i.en.trim(), std: typedQty(i.std?.trim() ?? '') || null })).filter(i => i.native),
-      steps: edit.steps.map((t, n) => t.trim() || card.steps[n]),
-      // Tidied readings were made from the old words.
-      method: undefined,
+      ingredients,
+      steps,
+      // Tidied readings were made from the old words. A notes-only edit keeps them: each one cost a Sarvam call.
+      method: JSON.stringify([steps, ingredients]) === JSON.stringify([card.steps, card.ingredients]) ? card.method : undefined,
+      notes: edit.notes?.trim() || undefined,
     }
     setEdit(null)
     setUndo(card)
@@ -959,6 +1132,8 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
   const shareReady = useRef<string | null>(null)
   const pngReady = useRef<File | null>(null)
   const art = useRef<HTMLElement>(null)
+  const voice = useRef<HTMLAudioElement>(null)
+  const [voicePlaying, setVoicePlaying] = useState(false)
   useEffect(() => {
     let on = true
     shareReady.current = null
@@ -972,7 +1147,7 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
       method: shown ? 'Method' : `Method, in ${card.to}'s words`,
       steps: shown ? shown.map(s => ({ t: s.t, times: stepTimes(s.from.map(f => card.steps[f]), s.t).map(x => x.label) })) : card.steps.map(t => ({ t, times: timesIn(t).map(x => x.label) })),
       stamp: art.current?.querySelector('.card-head svg') ?? null,
-      stain,
+      notes: card.notes ? { title: T.notesOf.en(card.from), text: card.notes } : null,
       mark: `${import.meta.env.BASE_URL}favicon.svg`,
       home: `${location.host}${location.pathname}`.replace(/\/$/, ''),
     }).then(f => { if (on) pngReady.current = f })
@@ -1004,7 +1179,6 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
     <section className={elder ? 'card-wrap elder' : 'card-wrap'}>
       {!saved && <p className="banner" role="status">This browser would not save the card (Private window?). Share or copy it now.</p>}
       <article className="card" ref={art}>
-        <img src={stain} alt="" className="stain" />
         <header className="card-head">
           <div>
             <h1 className="card-title">{title(card.dish)}</h1>
@@ -1013,9 +1187,15 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
           <Stamp top={`${card.to}'s kitchen`} date={card.date} />
         </header>
         {url
-          ? <div className="voice"><p className="voice-label"><Bi n={T.voice[card.lang](card.to)} e={`${T.voice.en(card.to)}${card.sample ? ' (sample: Sarvam Bulbul)' : ''}`} /></p><audio controls src={url} aria-label={`${card.to}'s voice`} /></div>
+          // The native player's play icon is small for an elder; the big button plays it, the player still seeks.
+          ? <div className="voice">
+              <button type="button" className="big play" onClick={() => { const a = voice.current; if (a) void (a.paused ? a.play().catch(() => {}) : a.pause()) }}>
+                <span aria-hidden="true">{voicePlaying ? '❚❚' : '▶'}</span><span><Bi n={T.voice[card.lang](card.to)} e={`${T.voice.en(card.to)}${card.sample ? ' (a sample voice made by AI)' : ''}`} /></span>
+              </button>
+              <audio ref={voice} controls src={url} aria-label={`${card.to}'s voice`} onPlay={() => setVoicePlaying(true)} onPause={() => setVoicePlaying(false)} />
+            </div>
           // A forwarded link may arrive without the voice message, so a linked card does not promise it.
-          : <p className="voice-label">{card.sample ? 'Sample: no voice was recorded.' : linked && !elder ? `If ${card.to}'s voice message came with this link on WhatsApp, add it below to hear each step in ${card.to}'s voice.` : `${card.to}'s voice comes as a separate WhatsApp audio message.${elder ? '' : ` Add it below to hear each step in ${card.to}'s voice.`}`}</p>}
+          : <p className="voice-label">{card.sample ? 'Sample: no voice was recorded.' : linked && !elder ? `If ${card.to}'s voice came as an audio message with this link in WhatsApp, tap the button below and choose that audio file. Then each step plays in ${card.to}'s voice.` : `${card.to}'s voice comes as a separate WhatsApp audio message.${elder ? '' : ` Add it below to hear each step in ${card.to}'s voice.`}`}</p>}
         {edit ? <>
           <h2><Bi n={T.ingredients[card.lang]} e={T.ingredients.en} /></h2>
           <ul className="ing editing">
@@ -1036,6 +1216,8 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
               <li key={n}><textarea lang={card.lang} aria-label={`Step ${n + 1}`} rows={3} value={t} onChange={e => setEdit({ ...edit, steps: edit.steps.map((s, k) => (k === n ? e.target.value : s)) })} /></li>
             ))}
           </ol>
+          <h2 id="notes-h"><Bi n={T.notesOf[card.lang](card.from)} e={T.notesOf.en(card.from)} /></h2>
+          <textarea id="notes-edit" aria-labelledby="notes-h" className="notes-edit" rows={3} maxLength={2000} lang={scriptLang(edit.notes ?? '')} placeholder="How you make it now. Example: I use 2 chillies, not 3." value={edit.notes ?? ''} onChange={e => setEdit({ ...edit, notes: e.target.value })} />
         </> : <>
         <h2><Bi n={T.ingredients[card.lang]} e={T.ingredients.en} /></h2>
         {card.ingredients.length === 0 && <p className="muted">No ingredients were recognised.</p>}
@@ -1049,16 +1231,18 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
           ))}
         </ul>
         <h2>{shown ? <Bi n={T.method[card.lang]} e={T.method.en} /> : <Bi n={T.methodSaid[card.lang](card.to)} e={T.methodSaid.en(card.to)} />}</h2>
-        {canPick && card.steps.length > 0 && (
-          // The script pill always works: with no tidied version it shows the spoken steps, which are in that script.
-          <div className="pills" role="radiogroup" aria-label="Read the steps in">
+        {/* Unlabelled pills read as filters or tags; the label says what they do. */}
+        {canPick && card.steps.length > 0 && <>
+          <p className="tidy-note" id="read-in">Read the steps in:</p>
+          {/* The script pill always works: with no tidied version it shows the spoken steps, which are in that script. */}
+          <div className="pills" role="radiogroup" aria-labelledby="read-in">
             {READINGS.map(r => (
               <button key={r} role="radio" aria-checked={reading === r} disabled={r !== 'native' && !key && !card.method?.[r]} className={reading === r ? 'pill on' : 'pill'}
                 onClick={() => { setReading(r); localStorage.setItem(READING_KEY, r) }}>{READING_NAME[r][card.lang]}</button>
             ))}
           </div>
-        )}
-        {canPick && !key && card.steps.length > 0 && READINGS.some(r => r !== 'native' && !card.method?.[r]) && <p className="tidy-note">A greyed reading needs a Sarvam key: on the home screen, tap “Listening” and add one.</p>}
+        </>}
+        {canPick && !key && card.steps.length > 0 && READINGS.some(r => r !== 'native' && !card.method?.[r]) && <p className="tidy-note">Greyed options need a key: on the home screen, tap “Voice to text” and add one.</p>}
         {busy && <p className="tidy-note" role="status">Tidying the steps…</p>}
         {failed && <p className="tidy-note" role="status">Could not tidy the steps, so here are {card.to}'s own words.</p>}
         {shown ? <>
@@ -1069,10 +1253,18 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
             <ol className="steps">{card.steps.map((t, i) => <li key={i}>{t}<Times said={[t]} /></li>)}</ol>
           </details>
         </> : <ol className="steps">{card.steps.map((t, i) => <li key={i}>{t}<Times said={[t]} /></li>)}</ol>}
+        {card.notes && <>
+          <h2><Bi n={T.notesOf[card.lang](card.from)} e={T.notesOf.en(card.from)} /></h2>
+          <p className="notes" lang={scriptLang(card.notes)}>{card.notes}</p>
+        </>}
         </>}
       </article>
+      {!edit && !elder && card.steps.length > 0 && <div className="cook-tray">
+        {/* A linked card has step marks but no audio: without the file, cook mode reads in the phone's robot voice. */}
+        {!url && !card.sample && card.marks?.some(Boolean) && <p className="hint">Cooking now reads the steps in the phone's voice. <button className="demo-alt" onClick={() => pick.current?.click()}>Add {card.to}'s voice first</button></p>}
+        <button className="big saffron" onClick={onCook}><Bi n={T.cook[card.lang]} e={T.cook.en} /></button></div>}
       {edit ? <div className="actions">
-        <p className="lede">Fix a name, an amount or a step. Clear an amount if it was not said.</p>
+        <p className="lede">Fix a name, an amount or a step. Clear an amount if it was not said. Write how you make it in your notes.</p>
         <button className="big green" onClick={saveEdit}>Save changes</button>
         <button className="big ghost" onClick={() => setEdit(null)}>Cancel</button>
       </div> : <div className="actions">
@@ -1082,19 +1274,20 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
           <button className="big ghost" onClick={() => pick.current?.click()}>Add {card.to}'s voice from WhatsApp</button>
           <input ref={pick} type="file" accept="audio/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void attach(f) }} />
         </>}
-        {!elder && card.steps.length > 0 && <button className="big saffron" onClick={onCook}><Bi n={T.cook[card.lang]} e={T.cook.en} /></button>}
-        {!elder && <button className="big ghost" disabled={busy} onClick={() => setEdit(card)}>{busy ? 'Edit card (after tidying)' : 'Edit card'}</button>}
         {/* One fill per view: the asker's job here is to cook; the elder's is to send. */}
         <button className={elder || !card.steps.length ? 'big green' : 'big ghost'} onClick={share}>{elder && card.from
           // A send arrow: recognised without reading, like the phone icon on Answer.
           ? <span className="with-icon"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden><path fill="currentColor" d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z" /></svg><span>{sent ? <Bi n={T.sent[card.lang](card.from)} e={T.sent.en(card.from)} /> : <Bi n={T.send[card.lang](card.from)} e={T.send.en(card.from)} />}</span></span>
           : 'Share on WhatsApp'}</button>
-        {!elder && <button className="big ghost" onClick={() => shareText(card, shown ? reading : undefined, true).then(t => navigator.clipboard.writeText(t)).then(() => setNote('Copied'), () => setNote('Copy failed. Use Share.'))}>{note ?? 'Copy text'}</button>}
+        {!elder && <button className="big ghost pair" disabled={busy} onClick={() => setEdit(card)}>{busy ? 'Edit card (after tidying)' : 'Edit card'}</button>}
+        {!elder && <button className="big ghost pair" onClick={() => shareText(card, shown ? reading : undefined, true).then(t => navigator.clipboard.writeText(t)).then(() => setNote('Copied'), () => setNote('Copy failed. Use Share.'))}>{note ?? 'Copy text'}</button>}
         {/* After a demo, the next step is the visitor's own voice, not "another" recording they never made. */}
         {!elder && (card.sample
           ? <button className="big ghost" onClick={onTry}>Now try it in your own voice</button>
           // A card from a link was recorded elsewhere, often forwarded to someone new: the next step is their own ask, and the label says what the app does.
           : <button className="big ghost" onClick={onAgain}>{linked ? 'Ask your family for a recipe' : 'Record another'}</button>)}
+        {/* Opening the link saved it; without this line the asker keeps the WhatsApp message as the only copy. */}
+        {linked && saved && !elder && <p className="lede" role="status">Saved on this phone. Find it again on the home screen, under Saved recipes.</p>}
         {/* A hard delete with no undo, so it asks first. */}
         {!elder && saved && <button className="demo-alt" onClick={() => {
           if (confirm(`Remove ${title(card.dish)} and its voice recording from this phone? This cannot be undone.`)) deleteCard(card.id).then(onAgain, () => alert('Could not remove it. Try again.'))
@@ -1117,7 +1310,8 @@ const cookStart = (id: string, n: number) => {
 function Cook({ card, onExit }: { card: Card; onExit: () => void }) {
   const l = card.lang
   const n = card.steps.length
-  const [i, setI] = useState(() => cookStart(card.id, n))
+  const [from] = useState(() => cookStart(card.id, n))
+  const [i, setI] = useState(from)
   const [playing, setPlaying] = useState<'voice' | 'read' | null>(null)
   // Listening ended on an error: the hints must stop offering voice commands.
   const [deaf, setDeaf] = useState(false)
@@ -1252,6 +1446,11 @@ function Cook({ card, onExit }: { card: Card; onExit: () => void }) {
         <h1 className="who"><span lang={scriptLang(card.dish)}>{title(card.dish)}</span> · {i + 1} / {n}</h1>
         <button className="cook-close" onClick={onExit}>Close</button>
       </header>
+      {/* A reopened cook starts mid-recipe; say so, and offer step 1, until the reader moves. */}
+      {from > 0 && i === from && <div className="resumed">
+        <p className="hint"><Bi n={T.resumed[l](from + 1)} e={T.resumed.en(from + 1)} /></p>
+        <button className="demo-alt" onClick={() => go(0)}><Bi n={T.restart[l]} e={T.restart.en} /></button>
+      </div>}
       {here.length > 0 && <ul className="chips">{here.map(x => <li key={x.key} lang={l}>{x.native} <b>{x.std ?? ''}</b></li>)}</ul>}
       <p className="cook-step" lang={l}>{card.steps[i]}{tidied && <small className="en-line" lang="en">{tidied}</small>}<Times said={[card.steps[i]]} /></p>
       <p className="hint">{playing ? <Bi n={`${playing === 'voice' ? T.voiceOf[l](card.to) : T.reading[l]}${hears ? ` · ${T.sayStop[l]}` : ''}`}

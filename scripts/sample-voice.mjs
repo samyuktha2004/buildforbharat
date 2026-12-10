@@ -4,10 +4,10 @@
 // It then writes src/lib/sampleMethod.ts; --method remakes only that file, from the current sampleHeard.ts.
 // --prompts instead makes the app's own fixed lines with Gnani's voice: public/prompt/*.mp3 and src/lib/promptClips.ts.
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { COOKS, handle, newSession, PROMPTS, vocab } from '../src/lib/parse.ts'
+import { ASK_END, COOKS, handle, INGREDIENTS, newSession, PROMPTS, vocab } from '../src/lib/parse.ts'
 import { READINGS, tidy } from '../src/lib/method.ts'
 import { SAMPLES } from '../src/lib/samples.ts'
 
@@ -47,6 +47,16 @@ async function hear(mp3Path, lang) {
 
 // A different voice from the sample elder's, so the demo does not sound like one person talking to itself.
 const APP_VOICE = { ta: 'Asmita', hi: 'Deepak' }
+// Gnani clips open with about 0.2 s of silence, and names end with 0.2 s more: 0.4 s of dead air mid-question.
+// Keeps 0.03 s in front; a stitched part keeps 0.1 s at the end, a comma's pause.
+function trim(file, part) {
+  const head = 'silenceremove=start_periods=1:start_silence=0.03:start_threshold=-40dB'
+  const tail = 'areverse,silenceremove=start_periods=1:start_silence=0.1:start_threshold=-40dB,areverse'
+  const out = join(tmp, 'trim.mp3')
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-af', part ? `${head},${tail}` : head, '-c:a', 'libmp3lame', '-b:a', '64k', out])
+  writeFileSync(file, readFileSync(out))
+}
+
 async function gnaniSpeak(text, lang) {
   const res = await fetch('https://api.vachana.ai/api/v1/tts/inference', {
     method: 'POST',
@@ -89,13 +99,24 @@ if (prompts) {
   for (const lang of ['ta', 'hi']) {
     const p = PROMPTS[lang]
     // [file name, text the app passes to say(), text Gnani reads]
-    const lines = ['got', 'again', 'thanks', 'over', 'more', 'finish', 'replay', 'micOff', 'allow'].map(k => [k, p[k], p[k]])
+    const lines = ['got', 'again', 'thanks', 'over', 'more', 'hear', 'finish', 'replay', 'micOff', 'allow'].map(k => [k, p[k], p[k]])
     for (const [name, native] of Object.entries(COOKS[lang])) lines.push([`hello-${name}`, p.hello(name), p.hello(native)])
-    for (const [key, text, read] of lines) {
+    lines.push(['helloAny', p.helloAny, p.helloAny])
+    // The demo's names never change, so its full greeting is recorded: the judges' first sound is never the phone voice.
+    const d = SAMPLES[lang], native = { ta: ['அப்பா', 'அர்ஜுன்', 'மாங்கா பச்சடி'], hi: ['दादी', 'रोहन', 'आलू गोभी'] }[lang]
+    lines.push(['sample-greet', p.greet(d.to, d.from, d.dish), p.greet(...native)])
+    // The amount question is stitched from these: say() plays "<name>, <ending>" as two clips.
+    const parts = [...Object.entries(ASK_END[lang]).map(([k, t]) => [`ask-${k}`, t, t]),
+      ...INGREDIENTS.filter((e, i, all) => all.findIndex(x => x[lang] === e[lang]) === i).map(e => [`name-${e.key}`, e[lang], e[lang]])]
+    for (const [key, text, read] of [...lines, ...parts]) {
       const file = `public/prompt/${lang}-${key}.mp3`
-      writeFileSync(file, await gnaniSpeak(read, lang))
       clips[text] = `/prompt/${lang}-${key}.mp3`
-      console.log(`${file}  ${read}\n  heard: ${await hear(file, lang)}`)
+      // A clip already made is kept: delete the file to make it again.
+      if (existsSync(file)) continue
+      writeFileSync(file, await gnaniSpeak(read, lang))
+      trim(file, parts.some(x => x[0] === key))
+      // Hearing every short part back would spend speech-to-text credit on 150 words.
+      console.log(`${file}  ${read}${parts.some(x => x[0] === key) ? '' : `\n  heard: ${await hear(file, lang)}`}`)
     }
   }
   writeFileSync('src/lib/promptClips.ts', `// Made by scripts/sample-voice.mjs --prompts: the app's fixed lines, recorded. Do not edit by hand.\nexport const CLIPS: Record<string, string> = ${JSON.stringify(clips, null, 2)}\n`)

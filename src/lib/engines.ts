@@ -4,15 +4,24 @@ export type EngineId = 'browser' | 'sarvam' | 'gnani' | 'wispr'
 export type Keyed = Exclude<EngineId, 'browser'>
 export const KEYED: Keyed[] = ['sarvam', 'gnani', 'wispr']
 
-// Keys live only in this browser's localStorage. A key typed here is visible to
-// anyone using this browser. ponytail: a server-held key behind a small proxy is the
-// upgrade, so an elder opening an ask link gets cloud listening with no settings.
+// Keys live only in this browser's localStorage. A key typed here is visible to anyone using this browser.
 const K = { sarvam: 'vv.key.sarvam', gnani: 'vv.key.gnani', wispr: 'vv.key.wispr', engine: 'vv.engine' }
 export const getKey = (e: Keyed) => localStorage.getItem(K[e]) ?? ''
 export const setKey = (e: Keyed, v: string) => (v.trim() ? localStorage.setItem(K[e], v.trim()) : localStorage.removeItem(K[e]))
+
+// api/stt.ts holds a Sarvam key on the live site, so a phone with no key still gets Sarvam.
+// Docker and `npm run dev` have no /api: the probe fails and the browser listens, as before.
+let server = false
+export const serverReady: Promise<void> = typeof fetch === 'undefined' ? Promise.resolve()
+  : fetch('/api/stt', { signal: AbortSignal.timeout(3000) }).then(r => r.json()).then((j: { on?: boolean }) => { server = j.on === true }, () => {})
+export const viaServer = () => server && !getKey('sarvam')
+// Credits used up or a bad server key: this visit goes back to browser listening.
+export const serverOff = () => { server = false }
+
+const usable = (e: EngineId) => e === 'browser' || !!getKey(e) || (e === 'sarvam' && server)
 export const getEngine = (): EngineId => {
   const e = localStorage.getItem(K.engine) as EngineId | null
-  return e && (e === 'browser' || getKey(e)) ? e : 'browser'
+  return e && usable(e) ? e : server ? 'sarvam' : 'browser'
 }
 export const setEngine = (e: EngineId) => localStorage.setItem(K.engine, e)
 
@@ -20,6 +29,8 @@ export const ENGINE_NAME: Record<EngineId, string> = { browser: 'Browser (free)'
 
 export class EngineError extends Error {
   status: number
+  // Our server's share for this network (api/stt.ts PER_WINDOW) is used up: waiting seconds never helps.
+  full = false
   constructor(message: string, status: number) { super(message); this.status = status }
 }
 
@@ -39,7 +50,7 @@ export function failure(status: number, name: string) {
 
 // One more try is worth it only for a blip: offline (fetch throws TypeError), 429 or 5xx.
 // Not a timeout (20 s already went by, and later turns wait in line), and not a bad key or a bad clip.
-export const retryable = (e: unknown) => (e instanceof EngineError ? e.status === 429 || e.status >= 500 : e instanceof TypeError)
+export const retryable = (e: unknown) => (e instanceof EngineError ? (e.status === 429 && !e.full) || e.status >= 500 : e instanceof TypeError)
 
 // Saaras v4, codemix mode: English words stay in English, the rest in native script,
 // which is the mix the parser's word list expects. Takes webm and mp4 as recorded.
@@ -52,8 +63,14 @@ async function sarvam(clip: Blob, lang: Lang, dish: string): Promise<string> {
   form.append('language_code', LOCALE[lang])
   // Spelling hints, saaras:v4 only, max 50: the dish, then this language's staples (see vocab).
   form.append('keyterms', JSON.stringify(vocab(lang, dish).slice(0, 50)))
-  const res = await fetch('https://api.sarvam.ai/speech-to-text', { method: 'POST', headers: { 'api-subscription-key': getKey('sarvam') }, body: form, signal: AbortSignal.timeout(TIMEOUT_MS) })
-  if (!res.ok) throw failure(res.status, 'Sarvam')
+  const key = getKey('sarvam')
+  const res = await fetch(key ? 'https://api.sarvam.ai/speech-to-text' : '/api/stt', { method: 'POST', headers: key ? { 'api-subscription-key': key } : {}, body: form, signal: AbortSignal.timeout(TIMEOUT_MS) })
+  if (!res.ok) {
+    const err = failure(res.status, 'Sarvam')
+    // Our server says "busy" for its own per-network limit; a 429 from Sarvam itself passes through as "sarvam".
+    err.full = !key && res.status === 429 && (await res.json().catch(() => ({})) as { error?: string }).error === 'busy'
+    throw err
+  }
   return ((await res.json()) as { transcript?: string }).transcript ?? ''
 }
 

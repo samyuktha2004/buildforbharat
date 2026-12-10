@@ -20,6 +20,10 @@ class Boundary extends Component<{ children: ReactNode }, { broken: boolean }> {
   }
 }
 
+// For whoever opens DevTools. Printed before the call's debug lines.
+console.info('%cPakwaani%c: amounts are read by rules, no LLM. Type "rendu spoon sorry moonu spoon uppu" in a call\'s type box.\nCode and tests: https://github.com/samyuktha2004/buildforbharat',
+  'font: 600 16px serif', '')
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Boundary>

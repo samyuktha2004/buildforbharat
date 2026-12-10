@@ -5,7 +5,7 @@ export type Lang = 'ta' | 'hi'
 
 type Entry = { key: string; en: string; ta: string; hi: string; aliases: string[] }
 
-const INGREDIENTS: Entry[] = [
+export const INGREDIENTS: Entry[] = [
   { key: 'mango', en: 'raw mango', ta: 'மாங்காய்', hi: 'कच्चा आम', aliases: ['mango', 'mangoes', 'manga', 'mangai', 'மாங்காய்', 'மாங்கா', 'aam', 'आम'] },
   { key: 'jaggery', en: 'jaggery', ta: 'வெல்லம்', hi: 'गुड़', aliases: ['jaggery', 'vellam', 'வெல்லம்', 'வெல்ல', 'gud', 'gur', 'गुड़'] },
   { key: 'mustard', en: 'mustard seeds', ta: 'கடுகு', hi: 'राई', aliases: ['mustard', 'kadugu', 'கடுகு', 'rai', 'राई', 'sarson', 'सरसों'] },
@@ -365,6 +365,18 @@ const HOLD = ['konjam irunga', 'konjo irunga', 'irunga', 'oru nimisham irunga', 
   'rukiye', 'thoda rukiye', 'ek minute rukiye', 'ruko', 'ruk jao', 'रुकिए', 'थोड़ा रुकिए', 'एक मिनट रुकिए', 'रुको', 'रुक जाओ',
   'wait', 'one minute wait', 'வெயிட்', 'वेट']
 const ADDRESS = ['pa', 'da', 'ma', 'ji', 'beta', 'kanna', 'பா', 'மா', 'கண்ணா', 'बेटा']
+// "Hello hello, kekkudha?": elders check the line before they talk. Whole line only, so it never becomes step 1.
+const HELLO = ['hello', 'helo', 'hallo', 'ஹலோ', 'ஹெலோ', 'हेलो', 'हैलो', 'हलो']
+const HEAR = ['kekkudha', 'kekudha', 'kekkutha', 'kekutha', 'கேக்குதா', 'கேட்குதா', 'கேக்குதா இல்லையா', 'en voice kekkudha', 'என் வாய்ஸ் கேக்குதா',
+  'aawaz aa rahi hai', 'awaaz aa rahi hai', 'awaz aa rahi hai', 'aawaz aa rahi', 'awaaz aa rahi', 'आवाज़ आ रही है', 'आवाज आ रही है', 'आवाज़ आ रही', 'आवाज आ रही',
+  'meri aawaz aa rahi hai', 'meri awaaz aa rahi hai', 'मेरी आवाज़ आ रही है', 'मेरी आवाज आ रही है', 'sunai de raha hai', 'सुनाई दे रहा है', 'sun rahe ho', 'सुन रहे हो',
+  'can you hear me', 'audible']
+// Both sides drop fillers the same way: FILLER holds "hai" (from "theek hai").
+const bare = (s: string) => tokens(s).filter(t => !FILLER.has(t) && !ADDRESS.map(norm).includes(t) && t !== 'kya' && t !== 'क्या')
+export const checksLine = (text: string) => {
+  const w = bare(text), rest = w.filter(t => !HELLO.map(norm).includes(t))
+  return (rest.length < w.length && !rest.length) || HEAR.some(h => bare(h).join(' ') === rest.join(' '))
+}
 /** A whole line asking the call to wait, with fillers and one word to the listener allowed ("haan, rukiye beta"). */
 export const holds = (text: string) => {
   const w = tokens(text).filter(t => !FILLER.has(t))
@@ -688,7 +700,7 @@ export function extract(text: string, lang: Lang, step: number, unlisted = false
     claim(Math.min(at, j), Math.max(at + 1, end))
     if (found.some(f => f.native === name)) continue
     const [a, b] = at < j ? [at, end] : [j, end + 1]
-    found.push({ key: `unlisted-${name}`, en: 'not in our list: check', native: name, spoken: toks.slice(a, b).join(' '), std: showQty(toks[j], unit), vague: false, asked: true, step })
+    found.push({ key: `unlisted-${name}`, en: 'new word, please check', native: name, spoken: toks.slice(a, b).join(' '), std: showQty(toks[j], unit), vague: false, asked: true, step })
   }
   return found
 }
@@ -749,21 +761,31 @@ export type Reply = { say: string; show: string } | null
 
 export const newSession = (lang: Lang): Session => ({ lang, steps: [], ingredients: [], pending: null, unclear: null, ending: false })
 
+// The amount question is two recorded clips, the name and the ending, so it needs no phone voice.
+// A listed ingredient says its own name; a new word repeats the cook's words.
+const askName = (i: Ingredient) => (i.key.startsWith('unlisted-') || i.key.startsWith('unclear-') ? i.spoken : i.native)
+export const ASK_END: Record<Lang, Record<AskIn, string>> = {
+  ta: { spoon: 'எத்தனை ஸ்பூன் இருக்கும்?', count: 'எத்தனை?', cup: 'எத்தனை கப் இருக்கும்?', handful: 'எத்தனை பிடி?', much: 'எவ்வளவு?' },
+  hi: { spoon: 'लगभग कितने चम्मच?', count: 'कितने?', cup: 'लगभग कितने कप?', handful: 'कितनी मुट्ठी?', much: 'लगभग कितना?' },
+}
+
 export const PROMPTS = {
   ta: {
     greet: (to: string, from: string, dish: string) =>
       from ? `வணக்கம் ${to}! ${from} உங்க ${dish} ரெசிபி கேக்குறாங்க. சொல்லுங்க.` : `வணக்கம் ${to}! இன்னைக்கு என்ன சமையல்? சொல்லுங்க.`,
-    ask: (i: Ingredient) => `${i.spoken}, ${({ spoon: 'எத்தனை ஸ்பூன் இருக்கும்?', count: 'எத்தனை?', cup: 'எத்தனை கப் இருக்கும்?', handful: 'எத்தனை பிடி?', much: 'எவ்வளவு?' } as const)[askIn(i.key)]}`,
+    ask: (i: Ingredient) => `${askName(i)}, ${ASK_END.ta[askIn(i.key)]}`,
     what: (w: string) => `${w}, எது, எவ்வளவு?`,
     got: 'சரி, எழுதிட்டேன்.',
     again: 'சரி, மறுபடி சொல்லுங்க.',
     thanks: 'நன்றி! ரெசிபி சேமிச்சாச்சு.',
     over: 'ரெசிபி முடிஞ்சதா? ஆமான்னு சொல்லுங்க.',
     more: 'சரி, சொல்லுங்க.',
+    hear: 'கேக்குது, சொல்லுங்க.',
     // After a fresh greeting: how to end. The quoted word must stay in DONE. Draft, pending a native-speaker check.
     finish: 'முடிஞ்சதும் "முடிஞ்சது"ன்னு சொல்லுங்க.',
     // Recorded once per name in COOKS, so it leaves out the asker and the dish.
     hello: (to: string) => `வணக்கம் ${to}! உங்க ரெசிபி சொல்லுங்க.`,
+    helloAny: 'வணக்கம்! உங்க ரெசிபி சொல்லுங்க.',
     replay: 'கடைசியா சொன்னது…',
     micOff: 'மைக் அனுமதி இல்லை. கீழே எழுதலாம்.',
     allow: 'ஃபோன் மைக் கேக்கும். Allow-ஐ தொடுங்க.',
@@ -771,15 +793,17 @@ export const PROMPTS = {
   hi: {
     greet: (to: string, from: string, dish: string) =>
       from ? `नमस्ते ${to}! ${from} आपकी ${dish} की रेसिपी पूछ रहे हैं। बताइए।` : `नमस्ते ${to}! आज क्या बना रहे हैं? बताइए।`,
-    ask: (i: Ingredient) => `${i.spoken}, ${({ spoon: 'लगभग कितने चम्मच?', count: 'कितने?', cup: 'लगभग कितने कप?', handful: 'कितनी मुट्ठी?', much: 'लगभग कितना?' } as const)[askIn(i.key)]}`,
+    ask: (i: Ingredient) => `${askName(i)}, ${ASK_END.hi[askIn(i.key)]}`,
     what: (w: string) => `${w}, क्या, और कितना?`,
     got: 'ठीक है, लिख लिया।',
     again: 'ठीक है, फिर से बोलिए।',
     thanks: 'धन्यवाद! रेसिपी सेव हो गई।',
     over: 'रेसिपी पूरी हो गई? हाँ बोलिए।',
     more: 'ठीक है, बोलिए।',
+    hear: 'हाँ, आवाज़ आ रही है। बोलिए।',
     finish: 'पूरा होने पर "हो गया" बोलिए।',
     hello: (to: string) => `नमस्ते ${to}! अपनी रेसिपी बताइए।`,
+    helloAny: 'नमस्ते! अपनी रेसिपी बताइए।',
     replay: 'आपने आखिर में बताया था…',
     micOff: 'माइक बंद है। नीचे लिख सकते हैं।',
     allow: 'फ़ोन माइक के लिए पूछेगा। Allow दबाइए।',
@@ -798,6 +822,11 @@ export const thanks = (s: Session): NonNullable<Reply> =>
   s.steps.length ? { say: PROMPTS[s.lang].thanks, show: 'Saved. Thank you!' } : { say: BYE[s.lang], show: 'Thank you. No steps were heard.' }
 
 export const endAsk = (lang: Lang): Reply => ({ say: PROMPTS[lang].over, show: 'Is the recipe finished? Say yes, or keep talking.' })
+// An amount still open, asked again: after "konjam vellam" names the food, and on "No, continue" at End.
+export const askOpen = (s: Session, key?: string): { session: Session; reply: NonNullable<Reply> } | null => {
+  const i = s.ingredients.find(x => (!key || x.key === key) && x.vague && !x.std)
+  return i ? { session: { ...s, pending: i.key }, reply: { say: PROMPTS[s.lang].ask(i), show: ASK_EN[askIn(i.key)](i.en) } } : null
+}
 
 // A corrected amount replaces the old one in the step's own words, so the card and cook mode say it once.
 // The step's voice still plays both, as the cook said it.
@@ -905,6 +934,7 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
   if (tokens(text).every(w => FILLER.has(w))) return { session: { ...s, oops: tokens(text).some(w => OOPS.has(w)) }, reply: null, done: false }
   const afterNo = !!s.oops
   if (afterNo) s = { ...s, oops: false }
+  if (checksLine(text)) return { session: s, reply: { say: p.hear, show: 'Yes, we can hear you. Go on.' }, done: false }
   // Speech engines often send the same final line twice.
   if (s.steps.length && norm(s.steps.slice(-(s.parts ?? 1)).join(' ')) === norm(text)) return { session: s, reply: null, done: false }
   if (isCommand(text, DONE) || isAlone(text, DONE_ALONE) || thatsAll(text)) return { session: { ...s, ending: true }, reply: endAsk(s.lang), done: false }
@@ -964,8 +994,12 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
     if (!fresh.length && std && s.unclear) {
       ingredients.push({ key: `unclear-${s.steps.length}`, en: 'unclear word: check the voice clip', native: s.unclear, spoken: s.unclear, std, vague: false, asked: true, step: s.steps.length - 1 })
     }
+    const next = { ...s, ingredients, pending: null, unclear: null }
+    // "konjam vellam" names the food but still no amount: ask it, never "Got it" over a "?" slip.
+    const open = fresh.find(f => ingredients.some(i => i.key === f.key && i.vague))
+    if (open) return { ...askOpen(next, open.key)!, done: false }
     const got = fresh.map(f => f.en).join(', ') || (std && s.unclear ? `"${s.unclear}"` : '')
-    return { session: { ...s, ingredients, pending: null, unclear: null }, reply: got ? { say: p.got, show: `Got it: ${got}${std ? `, ${std}` : ''}` } : null, done: false }
+    return { session: next, reply: got ? { say: p.got, show: `Got it: ${got}${std ? `, ${std}` : ''}` } : null, done: false }
   }
 
   // "uppu ruchikku", "konjo", "unaku porthu": the elder pushed back, so say so and move on, never ask twice.
@@ -1035,7 +1069,7 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
     const name = k !== undefined ? toks[k] : undefined
     if (at >= 0 && !fresh.some(f => f.vague) && name) {
       const spoken = k! < at ? `${name} ${toks[at]}` : `${toks[at]} ${name}`
-      const row: Ingredient = { key: `unlisted-${name}`, en: 'not in our list: check', native: name!, spoken, std: null, vague: true, asked: true, step: s.steps.length + partOf(spoken) }
+      const row: Ingredient = { key: `unlisted-${name}`, en: 'new word, please check', native: name!, spoken, std: null, vague: true, asked: true, step: s.steps.length + partOf(spoken) }
       if (!ingredients.some(i => i.key === row.key)) ingredients.push(row)
       pending = row.key
       reply = { say: p.ask(row), show: ASK_EN.much(name!) }

@@ -14,6 +14,15 @@ test('a card survives the trip through a link, without audio', async () => {
   assert.deepEqual(await decodeCard(s), { ...card, audio: null })
 })
 
+test("the asker's notes travel in the link; a note that is not text is dropped", async () => {
+  const card: Card = {
+    id: 'x3', dish: 'rasam', to: 'Appa', from: 'Arjun', lang: 'ta', date: '2026-11-29T10:00:00.000Z',
+    ingredients: [], steps: ['புளி கரைச்சு'], audio: null, sample: false, notes: 'I use 2 chillies, not 3.',
+  }
+  assert.equal((await decodeCard(await encodeCard(card))).notes, 'I use 2 chillies, not 3.')
+  assert.equal('notes' in await decodeCard(await encodeCard({ ...card, notes: { evil: 1 } } as unknown as Card)), false)
+})
+
 test('a card link with missing fields is refused, so it can never blank the app', async () => {
   await assert.rejects(decodeCard(await encodeCard({ id: 'x1' } as Card)), /not a recipe card/)
   await assert.rejects(decodeCard(await encodeCard({ id: 'x1', dish: 'rasam', to: 'Amma', lang: 'ta', ingredients: [], steps: [{}] } as unknown as Card)), /not a recipe card/)

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { EngineError, failure, retryable, trimSilence, wav } from './engines.ts'
+import { EngineError, failure, retryable, transcribe, trimSilence, wav } from './engines.ts'
 
 test('trimSilence() keeps the voice plus 0.3 s before and 0.5 s after, and keeps a silent clip whole', () => {
   const rate = 1000
@@ -45,4 +45,15 @@ test('only a blip is retried: offline, 429 or 5xx; never a timeout, a bad key or
   assert.ok(!retryable(new DOMException('timed out', 'TimeoutError')))
   assert.ok(!retryable(new DOMException('cannot decode', 'EncodingError')))
   assert.ok(failure(503, 'x') instanceof EngineError)
+})
+
+test('a 429 from our server\'s per-network limit is not retried; a 429 from Sarvam itself is', async t => {
+  Object.assign(globalThis, { localStorage: { getItem: () => null } })
+  for (const [error, full] of [['busy', true], ['sarvam', false]] as const) {
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ error }, { status: 429 }))
+    const e = await transcribe('sarvam', new Blob(['x'], { type: 'audio/webm' }), 'ta').catch(x => x)
+    assert.ok(e instanceof EngineError)
+    assert.equal(e.full, full, error)
+    assert.equal(retryable(e), !full, error)
+  }
 })

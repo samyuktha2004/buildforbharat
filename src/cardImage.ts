@@ -8,10 +8,13 @@ export type CardPic = {
   method: string
   steps: { t: string; times: string[] }[]
   stamp: SVGSVGElement | null
-  stain: string
+  notes: { title: string; text: string } | null
   mark: string
   home: string
 }
+
+import ring from './assets/ring.svg'
+import stainSrc from './assets/stain.png'
 
 const W = 1080
 const PAD = 80
@@ -47,23 +50,31 @@ function stampSrc(svg: SVGSVGElement) {
 export async function cardImage(p: CardPic): Promise<File | null> {
   try {
     const tok = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim()
-    const [paper, ink, soft, postal, hand, serif, sans] = ['--paper', '--ink', '--ink-soft', '--postal', '--hand', '--serif', '--sans'].map(tok)
+    const [paper, ink, soft, postal, pen, hand, serif, sans] = ['--paper', '--ink', '--ink-soft', '--postal', '--pen', '--hand', '--serif', '--sans'].map(tok)
     // Loads the Tamil or Devanagari subsets this card needs; a canvas does not trigger font loading itself.
-    const text = [p.title, p.byline, ...p.ingredients.flatMap(i => [i.native, i.en]), ...p.steps.map(s => s.t)].join(' ')
+    const text = [p.title, p.byline, ...p.ingredients.flatMap(i => [i.native, i.en]), ...p.steps.map(s => s.t), p.notes?.text ?? ''].join(' ')
     await Promise.all([`600 40px ${hand}`, `400 40px ${serif}`, `600 40px ${serif}`, `italic 400 40px ${serif}`]
       .map(f => document.fonts.load(f, text).catch(() => [])))
-    const [stamp, stain, mark] = await Promise.all([p.stamp ? load(stampSrc(p.stamp)) : null, load(p.stain), load(p.mark)])
+    const [stamp, stain, mark, cup] = await Promise.all([p.stamp ? load(stampSrc(p.stamp)) : null, load(stainSrc), load(p.mark), load(ring)])
 
     const paint = (ctx: CanvasRenderingContext2D, h: number) => {
       const right = W - PAD
       ctx.textBaseline = 'top'
       ctx.fillStyle = paper
       ctx.fillRect(0, 0, W, h)
-      if (stain) {
-        ctx.globalAlpha = 0.18
-        ctx.drawImage(stain, W - 400, h - 360, 480, (480 * stain.height) / stain.width)
-        ctx.globalAlpha = 1
+      // Same marks as the screen card: the stain in the bottom-left margin, the coffee ring by the postmark.
+      // A mark that failed to load is skipped: the card is whole without it.
+      const mark2 = (img: HTMLImageElement | null, cx: number, cy: number, w: number, alpha: number) => {
+        if (!img) return
+        const hh = (w * img.height) / img.width
+        ctx.save()
+        ctx.globalAlpha = alpha
+        ctx.globalCompositeOperation = 'multiply'
+        ctx.drawImage(img, cx - w / 2, cy - hh / 2, w, hh)
+        ctx.restore()
       }
+      mark2(stain, -40, h - 40, 572, 0.18)
+      mark2(cup, W - 160, 110, 440, 0.11)
       const rule = (y: number) => {
         ctx.globalAlpha = 0.18
         ctx.fillStyle = ink
@@ -111,12 +122,24 @@ export async function cardImage(p: CardPic): Promise<File | null> {
       }
 
       section(p.method)
+      const top = y
       p.steps.forEach((s, n) => {
-        put(`${n + 1}.`, PAD, y, `400 40px ${serif}`, ink)
+        put(`${n + 1}.`, PAD + 36, y, `400 40px ${serif}`, ink, 'right')
         for (const l of wrap(ctx, s.t, W - 2 * PAD - 60)) { put(l, PAD + 60, y, ctx.font, ink); y += 56 }
         if (s.times.length) { put(s.times.join(' · '), PAD + 60, y + 2, `600 26px ${sans}`, postal); y += 40 }
         y += 18
       })
+      // The notebook margin rule, as on the screen card.
+      ctx.globalAlpha = 0.55
+      ctx.fillStyle = postal
+      ctx.fillRect(PAD + 46, top - 4, 3, y - 18 - top)
+      ctx.globalAlpha = 1
+
+      if (p.notes) {
+        section(p.notes.title)
+        ctx.font = `600 44px ${hand}`
+        for (const para of p.notes.text.split('\n')) for (const l of wrap(ctx, para, W - 2 * PAD)) { put(l, PAD, y, ctx.font, pen); y += 54 }
+      }
 
       y += 24
       rule(y)

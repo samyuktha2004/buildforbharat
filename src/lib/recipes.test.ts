@@ -141,3 +141,29 @@ test('"thodi der" is a while, but Safari\'s "थोड़ा देर" (mishear
   assert.equal(handle(newSession('hi'), 'थोड़ी देर पकाओ').reply, null)
   assert.match(handle(newSession('hi'), '2 अलका थोड़ा देर डालो').reply?.show ?? '', /a little of what/)
 })
+
+// SUBMIT.md "Hindi cue lines": the stage demo. Each line must give the reply the script promises.
+test('Hindi stage cue lines', () => {
+  const said: [string, string | null][] = [
+    ['Hello hello, aawaz aa rahi hai?', 'Yes, we can hear you. Go on.'],
+    ['Ek katori toor dal dho ke cooker mein daalo, teen katori paani, aadha chammach haldi aur namak', null],
+    ['Teen seeti aane do', null],
+    ['Tadke ke liye do chammach ghee garam karo, thoda jeera daalo', 'Roughly how many spoons of cumin?'],
+    ['Ek chammach', 'Got it: 1 spoon'],
+    ['Badlo, ek chammach ghee garam karo, ek chammach jeera daalo', 'Changed the last line.'],
+    ['Do sookhi lal mirch aur ek chutki hing', null],
+    ['Ek pyaaz kaat ke daalo, do tamatar matlab teen tamatar, ek inch adrak', null],
+    ['Thodi der pakao, phir dal mein milao, upar se hara dhaniya', null],
+    ['Bas ho gaya', 'Is the recipe finished? Say yes, or keep talking.'],
+    ['Haan', 'Saved. Thank you!'],
+  ]
+  let s = newSession('hi')
+  for (const [line, show] of said) {
+    const r = handle(s, line)
+    s = r.session
+    assert.equal(r.reply?.show ?? null, show, line)
+  }
+  assert.deepEqual(Object.fromEntries(s.ingredients.map(i => [i.key, i.std ?? ''])), {
+    dal: '1 bowl', water: '3 bowls', turmeric: '½ spoon', salt: '', ghee: '1 spoon', cumin: '1 spoon',
+    chilli: '2', hing: '1 pinch', onion: '1', tomato: '3', ginger: '1 inch', coriander: '' })
+})

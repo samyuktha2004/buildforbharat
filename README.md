@@ -38,7 +38,7 @@ Open http://localhost:8080 in Chrome. If port 8080 is taken, run `PORT=3000 dock
 
 The elder's screens show Tamil or Hindi first, English underneath. Ending is always confirmed: the End button and the phone's Back button both ask "is the recipe finished?" out loud first, so a slip does not cut a recipe short. The screen stays on during the call, for a phone propped on the kitchen counter.
 
-Cards and audio stay on the device in IndexedDB. There is no server and no account. **Remove from this phone** on a card deletes the card and its recording.
+Cards and audio stay on the device in IndexedDB. No account, and no server keeps anything: on the live site, each spoken line passes through `api/stt.ts` to Sarvam and is not stored. **Remove from this phone** on a card deletes the card and its recording.
 
 ## Tech stack and why
 
@@ -49,6 +49,7 @@ Cards and audio stay on the device in IndexedDB. There is no server and no accou
 | Listening (optional key) | Sarvam AI Saaras v4, `codemix` mode | Built for Indian languages and mixed speech. ₹100 free credit. |
 | Listening (optional key) | Gnani Prisma v3, `codemix` mode | Indian-built, instant key with free credits. Each spoken turn is one request, so free credits last about one or two recipe calls. |
 | Listening (bonus key) | Wispr Flow API | For anyone with Wispr API access. Untested: needs an approved key. |
+| Server key (off until `SARVAM_API_KEY` is set) | Vercel function `api/stt.ts` | Keeps the Sarvam key off the elder's phone. Checks language, clip size and the calling site, and limits each address to 120 turns in 10 minutes. |
 | Turn cutting (with a key) | Mic volume via Web Audio `AnalyserNode` (`src/lib/speech.ts`, `turns`) | Works where browser recognition does not, such as Tamil on Safari. |
 | Recording | `MediaRecorder` | Keeps the elder's real voice on the card. |
 | Understanding | Our rule-based parser (`src/lib/parse.ts`) | Deterministic, needs no key, and asks instead of guessing. |
@@ -59,11 +60,11 @@ Cards and audio stay on the device in IndexedDB. There is no server and no accou
 
 ## Optional keys
 
-Tap **Listening: Browser (free)** on the home screen. Paste a Sarvam AI key (free ₹100 credit at dashboard.sarvam.ai), a Gnani key (free credits at app.gnani.ai) or a Wispr Flow API key, then choose it. With no key, each field says "key not set" and the browser listens.
+Tap **Voice to text: Browser (free)** on the home screen. Paste a Sarvam AI key (free ₹100 credit at dashboard.sarvam.ai), a Gnani key (free credits at app.gnani.ai) or a Wispr Flow API key, then choose it. With no key, each field says "key not set" and the browser listens.
 
 - With a key, the app cuts the call into one clip per spoken turn and sends each clip to that service. With a Sarvam key, the transcript text also goes to Sarvam when a reader picks a tidied reading. Without a key, nothing goes to Sarvam, Gnani or Wispr.
 - Keys stay in that browser's `localStorage`. They are never in the repo, the build or a link. No `.env` variable is needed.
-- Limit: an elder who opens an ask link on their own phone has no key, so their phone uses browser listening. A small server holding the key is the upgrade.
+- Vercel only, and only when `SARVAM_API_KEY` is set (it is not set on the live site now): `api/stt.ts` holds the Sarvam key. A phone with no key, such as an elder's on an ask link, gets Sarvam through it, with no settings. A key typed in Settings wins. If the server's credits run out or its key is refused mid-call, the call carries on with browser listening. Docker and `npm run dev` have no `/api`, so they listen in the browser, as before. Tidied readings still need a key in the browser.
 
 ## Where speech fails, and what happens
 

@@ -104,6 +104,14 @@ test('a misheard ingredient after a vague word gets "a little of what?"', () => 
   assert.equal(s.steps.length, 1, 'the answer is not a step')
 })
 
+test('"konjam vellam" answering "of what?" asks the amount, never "Got it" over a "?"', () => {
+  const { s, replies } = run('ta', ['uppu oru spoon konjam podunga', 'konjam vellam podunga'])
+  assert.match(replies[0] ?? '', /of what/)
+  assert.doesNotMatch(replies[1] ?? '', /Got it/)
+  assert.equal(s.pending, ing(s, 'jaggery')?.key)
+  assert.equal(ing(s, 'jaggery')?.std, null)
+})
+
 test('an amount for a misheard word is kept, marked unclear (Safari log)', () => {
   const { s, replies } = run('hi', ['2 अलका थोड़ा देर डालो', 'थोड़ा मतलब एक चम्मच'])
   assert.match(replies[1] ?? '', /Got it/)
@@ -670,4 +678,20 @@ test('the spoken "how to end" line names a word that really ends the call', () =
     const w = PROMPTS[l].finish.match(/"([^"]+)"/)![1]
     assert.ok(handle(newSession(l), w).session.ending, `${l}: ${w}`)
   }
+})
+
+test('"hello hello, kekkudha?" is answered, never saved as a step', () => {
+  const checks: [Lang, string][] = [['hi', 'hello hello, aawaz aa rahi hai?'], ['hi', 'हेलो हेलो, आवाज़ आ रही है?'], ['hi', 'हेलो? मेरी आवाज आ रही है क्या?'],
+    ['hi', 'haan ji hello'], ['ta', 'hello, kekkudha ma?'], ['ta', 'ஹலோ ஹலோ கேக்குதா?'], ['ta', 'கேக்குதா பா']]
+  for (const [l, line] of checks) {
+    const { s, replies } = run(l, [line])
+    assert.deepEqual(s.steps, [], line)
+    assert.equal(replies[0], 'Yes, we can hear you. Go on.', line)
+  }
+  // Mid-ask, the open question survives the check.
+  const { s } = run('hi', ['thoda namak daalo', 'hello?', 'ek chammach'])
+  assert.equal(ing(s, 'salt')?.std, '1 spoon')
+  // A recipe line with a hello in it stays a step; so does "bas itna hi".
+  assert.equal(run('ta', ['hello, rendu spoon uppu podunga']).s.steps.length, 1)
+  assert.equal(run('hi', ['bas itna hi']).s.ending, true)
 })

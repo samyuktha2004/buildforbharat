@@ -2,7 +2,7 @@ import type { Lang } from './parse.ts'
 import { joinWebm } from './webm.ts'
 import { CLIPS } from './promptClips.ts'
 
-const LOCALE: Record<Lang, string> = { ta: 'ta-IN', hi: 'hi-IN' }
+const LOCALE: Record<Lang | 'en', string> = { ta: 'ta-IN', hi: 'hi-IN', en: 'en-IN' }
 
 type Rec = {
   lang: string; continuous: boolean; interimResults: boolean
@@ -20,6 +20,17 @@ let playing: HTMLAudioElement | null = null
 
 export const hasClip = (text: string) => text in CLIPS
 
+// Vercel has the browser re-check a file before each play: a round trip per clip, and a gap mid-question.
+// A call fetches its language's clips (about 1 MB) into memory once; a clip not in yet plays from the network.
+const held = new Map<string, string>()
+export function warm(lang: Lang) {
+  for (const src of Object.values(CLIPS)) {
+    if (held.has(src) || !src.includes(`/${lang}-`)) continue
+    held.set(src, src)
+    fetch(src).then(r => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status))))).then(b => { held.set(src, URL.createObjectURL(b)) }, () => held.delete(src))
+  }
+}
+
 // Stops whatever the app is saying, recorded or synthetic.
 // Raised by hush(): a line read sentence by sentence stops between sentences too.
 let talk = 0
@@ -30,12 +41,20 @@ export function hush() {
   if ('speechSynthesis' in window) speechSynthesis.cancel()
 }
 
-// Fixed lines play their recorded clip: many phones have no Tamil voice. Anything else, or a blocked play(), is synthesised.
-export async function say(text: string, lang: Lang): Promise<void> {
+// Fixed lines play their recorded clip: many phones have no Tamil voice. A line made of recorded
+// parts ("கடுகு, எத்தனை ஸ்பூன்?") plays them in turn. Anything else, or a blocked play(), is synthesised.
+// intro: words typed in English letters (asker, dish), read first in the phone's Indian English voice,
+// like a station name in a train announcement. Almost every phone has that voice; many have no Tamil one.
+export async function say(text: string, lang: Lang, intro = ''): Promise<void> {
   hush()
-  const src = CLIPS[text]
-  if (src) {
-    const a = new Audio(src)
+  const me = talk
+  if (intro) { await synth(intro, 'en'); if (me !== talk) return }
+  const parts = text.split(', ')
+  // All parts or none: one sentence never mixes the recorded voice and the phone voice.
+  const srcs = CLIPS[text] ? [CLIPS[text]] : parts.length > 1 && parts.every(t => CLIPS[t]) ? parts.map(t => CLIPS[t]) : []
+  // Made up front, so the next part loads while this one plays.
+  const audios = srcs.map(src => new Audio(held.get(src) ?? src))
+  for (const [k, a] of audios.entries()) {
     playing = a
     const ok = await new Promise<boolean>(resolve => {
       // A pause is hush() from a newer line or Skip: the caller moves on, as with cancel().
@@ -50,8 +69,9 @@ export async function say(text: string, lang: Lang): Promise<void> {
     const current = playing === a
     if (current) playing = null
     // A newer line took over: never fall back to speaking this old one.
-    if (ok || !current) return
-    console.warn('say: clip failed, using the browser voice')
+    if (!current || me !== talk) return
+    if (!ok) { console.warn('say: clip failed, using the browser voice'); return synth(k ? parts.slice(k).join(', ') : text, lang) }
+    if (k === audios.length - 1) return
   }
   return synth(text, lang)
 }
@@ -60,7 +80,7 @@ export async function say(text: string, lang: Lang): Promise<void> {
 if (typeof speechSynthesis !== 'undefined') speechSynthesis.getVoices()
 
 // A short pause after each sentence, so a long step is not read as one run.
-async function synth(text: string, lang: Lang): Promise<void> {
+async function synth(text: string, lang: Lang | 'en'): Promise<void> {
   const me = talk
   const sentences = text.split(/(?<=[.।?!])\s+/).filter(s => s.trim())
   for (const [k, s] of sentences.entries()) {
@@ -70,7 +90,7 @@ async function synth(text: string, lang: Lang): Promise<void> {
 }
 
 // Resolves false when cut off, so the next sentence does not start.
-function sentence(text: string, lang: Lang): Promise<boolean> {
+function sentence(text: string, lang: Lang | 'en'): Promise<boolean> {
   return new Promise(resolve => {
     if (!('speechSynthesis' in window)) return resolve(false)
     // A phone with no Tamil or Hindi voice reads the line in English: it skips the script but says "question mark" aloud.
@@ -224,7 +244,9 @@ export async function recorder() {
 // Tuning knobs for the turn cutter. Raise minLevel or ratio in a noisy kitchen.
 // Cloud speech bills every second sent, silence too: idleMs caps the silence before she speaks.
 // silenceMs stays long, because elders pause mid-sentence. maxMs stays under Sarvam's 30 s limit.
-export const VAD = { minLevel: 0.012, ratio: 3, silenceMs: 1200, idleMs: 2000, maxMs: 25000, minVoiceMs: 400 }
+// After longMs a turn ends at a phrase gap (pauseMs): a cook who talks on without a 1.2 s pause
+// made one 25 s turn, one step, and cook mode played it all for that step.
+export const VAD = { minLevel: 0.012, ratio: 3, silenceMs: 1200, idleMs: 2000, maxMs: 25000, minVoiceMs: 400, longMs: 8000, pauseMs: 500 }
 
 // Cuts the mic stream into one audio clip per spoken turn, by volume alone, so it
 // works where browser recognition does not (Safari Tamil). Same controls as listener().
@@ -286,7 +308,8 @@ export function turns(stream: MediaStream, on: { speaking(v: boolean): void; cli
       if (!speaking) { speaking = true; on.speaking(true) }
     }
     if (!seg) return
-    if (speaking && (now - lastVoiceAt > VAD.silenceMs || now - segAt > VAD.maxMs)) { void end(true); begin() }
+    const quiet = now - lastVoiceAt, long = now - segAt
+    if (speaking && (quiet > VAD.silenceMs || (long > VAD.longMs && quiet > VAD.pauseMs) || long > VAD.maxMs)) { void end(true); begin() }
     else if (!speaking && now - segAt > VAD.idleMs) { void end(false); begin() }
   }
 

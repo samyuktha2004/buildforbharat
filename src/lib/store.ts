@@ -19,6 +19,8 @@ export type Card = {
   method?: Partial<Record<Reading, Step[]>>
   // An unfinished call, saved after every line so a crash or a dead battery loses nothing.
   draft?: boolean
+  // The asker's own changes ("I use 2 chillies"). The elder's steps stay as said.
+  notes?: string
 }
 
 // IndexedDB, because it stores audio Blobs and localStorage cannot.
@@ -89,12 +91,12 @@ export async function decodeCard(s: string): Promise<Card> {
   if (!isCard(card)) throw new Error('not a recipe card')
   // A tidied method in a link gets the same checks as Sarvam's answer; a failed one is dropped.
   // A link cannot hide a card as a draft, and marks that are not [start, end] pairs would break cook mode.
-  const { method: sent, marks, draft: _draft, ...rest } = card
+  const { method: sent, marks, draft: _draft, notes, ...rest } = card
   const okMarks = Array.isArray(marks) && marks.every(m => m === null || (Array.isArray(m) && m.length === 2 && m.every(x => typeof x === 'number')))
   const method: NonNullable<Card['method']> = {}
   for (const r of READINGS) {
     const ok = sent?.[r] && checkMethod(sent[r], card, r)
     if (ok) method[r] = ok
   }
-  return { ...rest, ...(okMarks ? { marks } : {}), ...(Object.keys(method).length ? { method } : {}), audio: null }
+  return { ...rest, ...(typeof notes === 'string' && notes.trim() ? { notes: notes.slice(0, 2000) } : {}), ...(okMarks ? { marks } : {}), ...(Object.keys(method).length ? { method } : {}), audio: null }
 }
