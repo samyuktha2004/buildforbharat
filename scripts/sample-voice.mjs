@@ -99,7 +99,7 @@ if (prompts) {
   for (const lang of ['ta', 'hi']) {
     const p = PROMPTS[lang]
     // [file name, text the app passes to say(), text Gnani reads]
-    const lines = ['got', 'again', 'thanks', 'over', 'more', 'hear', 'finish', 'replay', 'micOff', 'allow'].map(k => [k, p[k], p[k]])
+    const lines = ['got', 'again', 'thanks', 'over', 'more', 'hear', 'finish', 'replay', 'micOff', 'allow', 'silent', 'offline'].map(k => [k, p[k], p[k]])
     for (const [name, native] of Object.entries(COOKS[lang])) lines.push([`hello-${name}`, p.hello(name), p.hello(native)])
     lines.push(['helloAny', p.helloAny, p.helloAny])
     // The demo's names never change, so its full greeting is recorded: the judges' first sound is never the phone voice.

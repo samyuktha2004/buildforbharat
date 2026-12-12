@@ -738,7 +738,9 @@ const MOVE_ON: Record<Lang, string[]> = {
   ta: ['அப்புறம்', 'அதுக்கப்புறம்', 'அதுக்கு', 'பிறகு', 'அடுத்தது', 'appuram', 'apram', 'aprom', 'adhukkappuram', 'piragu', 'then'],
   hi: ['फिर', 'उसके', 'इसके', 'phir', 'fir', 'uske', 'iske', 'then'],
 }
-export function splitStep(text: string, lang: Lang): string[] {
+export function splitStep(text: string, lang: Lang, typed = false): string[] {
+  // Typed text has full stops on purpose, so each sentence is a step at any length. A 1-word piece ("Done.") stays with the one before.
+  if (typed) return text.trim().split(/(?<=[.।?!])\s+/).reduce<string[]>((acc, p) => (acc.length && p.split(/\s+/).length < 2 ? [...acc.slice(0, -1), `${acc[acc.length - 1]} ${p}`] : [...acc, p]), []).flatMap(p => splitStep(p, lang))
   const words = text.trim().split(/\s+/)
   if (words.length <= 12) return [text.trim()]
   const parts: string[][] = [[]]
@@ -789,6 +791,9 @@ export const PROMPTS = {
     replay: 'கடைசியா சொன்னது…',
     micOff: 'மைக் அனுமதி இல்லை. கீழே எழுதலாம்.',
     allow: 'ஃபோன் மைக் கேக்கும். Allow-ஐ தொடுங்க.',
+    // Draft, pending a native-speaker check: no voice reached the mic, and a turn lost to the network.
+    silent: 'கேக்கலை. ஃபோனை கிட்ட வெச்சு பேசுங்க.',
+    offline: 'இணையம் இல்லை. கொஞ்ச நேரம் கழிச்சு திரும்ப சொல்லுங்க.',
   },
   hi: {
     greet: (to: string, from: string, dish: string) =>
@@ -807,6 +812,8 @@ export const PROMPTS = {
     replay: 'आपने आखिर में बताया था…',
     micOff: 'माइक बंद है। नीचे लिख सकते हैं।',
     allow: 'फ़ोन माइक के लिए पूछेगा। Allow दबाइए।',
+    silent: 'आवाज़ नहीं आ रही। फ़ोन पास रखकर बोलिए।',
+    offline: 'इंटरनेट नहीं है। थोड़ी देर में फिर से बोलिए।',
   },
 }
 
@@ -826,6 +833,13 @@ export const endAsk = (lang: Lang): Reply => ({ say: PROMPTS[lang].over, show: '
 export const askOpen = (s: Session, key?: string): { session: Session; reply: NonNullable<Reply> } | null => {
   const i = s.ingredients.find(x => (!key || x.key === key) && x.vague && !x.std)
   return i ? { session: { ...s, pending: i.key }, reply: { say: PROMPTS[s.lang].ask(i), show: ASK_EN[askIn(i.key)](i.en) } } : null
+}
+
+/** The next vague amount never asked yet, now asked: typed mode asks each in turn, never one twice. */
+export const askNext = (s: Session, step?: number): { session: Session; reply: NonNullable<Reply> } | null => {
+  const i = s.ingredients.find(x => x.vague && !x.std && !x.asked && (step === undefined || x.step === step))
+  const a = i && askOpen(s, i.key)
+  return a ? { ...a, session: { ...a.session, ingredients: a.session.ingredients.map(x => (x === i ? { ...x, asked: true } : x)) } } : null
 }
 
 // A corrected amount replaces the old one in the step's own words, so the card and cook mode say it once.
@@ -919,7 +933,7 @@ function amendLast(s: Session, text: string, afterNo = false): { session: Sessio
   return { session: { ...s, steps, ingredients, pending: null, unclear: null }, reply: { say: PROMPTS[s.lang].got, show: changed.length ? `Changed: ${changed.join('; ')}` : 'Changed the last line.' }, done: false }
 }
 
-export function handle(s: Session, text: string): { session: Session; reply: Reply; done: boolean } {
+export function handle(s: Session, text: string, typed = false): { session: Session; reply: Reply; done: boolean } {
   const p = PROMPTS[s.lang]
   if (!norm(text)) return { session: s, reply: null, done: false }
   text = resay(text)
@@ -953,7 +967,7 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
     // "galat, tel do chammach": the right amount often comes in the same breath.
     const rest = ` ${t} `.replace(` ${fix} `, ' ').trim()
     if (extract(rest, s.lang, 0, true).length) {
-      const r = handle(undone, rest)
+      const r = handle(undone, rest, typed)
       return { ...r, reply: r.reply ?? { say: p.got, show: 'Changed the last line.' } }
     }
     if (last < 0) return { session: s, reply: null, done: false }
@@ -1039,9 +1053,11 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
   // "of what?" went unanswered: the amount stays on the card as a row to check against the voice.
   const lost = s.pending === '?' && s.unclear ? parseAnswer(s.unclear) : null
   if (lost) ingredients.push({ key: `unclear-${last}`, en: 'unclear word: check the voice clip', native: s.unclear!, spoken: s.unclear!, std: lost, vague: false, asked: true, step: last })
-  const parts = splitStep(text, s.lang)
+  const parts = splitStep(text, s.lang, typed)
   // Each ingredient belongs to the part that says it, so cook mode shows it on the right step.
-  const partOf = (spoken: string) => Math.max(0, parts.findIndex(pt => ` ${norm(pt)} `.includes(` ${norm(spoken).split(' ')[0]} `)))
+  // The whole phrase first: "கொஞ்சம் உப்பு" by its first word alone matched an earlier "கொஞ்சம் கடுகு".
+  const partIn = (w: string) => parts.findIndex(pt => ` ${norm(pt)} `.includes(` ${w} `))
+  const partOf = (spoken: string) => Math.max(0, [partIn(norm(spoken)), partIn(norm(spoken).split(' ')[0])].find(k => k >= 0) ?? 0)
   for (const f0 of extract(text, s.lang, s.steps.length, true)) {
     const f = { ...f0, step: s.steps.length + partOf(f0.spoken) }
     const at = ingredients.findIndex(i => i.key === f.key)
@@ -1084,4 +1100,28 @@ export function handle(s: Session, text: string): { session: Session; reply: Rep
   // "...arai spoon seeragam, illa" then a pause: the next line can carry the right amount.
   const oops = OOPS.has(toks[toks.length - 1] ?? '')
   return { session: { ...s, steps: [...s.steps, ...parts], ingredients, pending, unclear, parts: parts.length, ending: asksEnd, oops }, reply: asksEnd ? endAsk(s.lang) : reply, done: false }
+}
+
+/** Moves step `from` to `to`; each ingredient keeps pointing at its own step. */
+export function moveStep(s: Session, from: number, to: number): Session {
+  if (from === to || to < 0 || to >= s.steps.length) return s
+  const order = s.steps.map((_, k) => k)
+  order.splice(to, 0, ...order.splice(from, 1))
+  // parts: 1, so "change that" after a move removes only the last step, not a line that is no longer last.
+  return { ...s, steps: order.map(k => s.steps[k]), ingredients: s.ingredients.map(i => ({ ...i, step: i.step < 0 ? i.step : order.indexOf(i.step) })), parts: 1 }
+}
+
+/** A step typed again. Amounts already answered stay; a known food no longer named leaves; a new one joins. */
+export function editStep(s: Session, n: number, text: string): Session {
+  const t = text.trim()
+  if (!t || n < 0 || n >= s.steps.length) return s
+  const found = extract(t, s.lang, n, true)
+  const known = (key: string) => INGREDIENTS.some(e => e.key === key)
+  const ingredients = s.ingredients
+    .filter(i => i.step !== n || !known(i.key) || found.some(f => f.key === i.key))
+    .map(i => { const f = found.find(x => x.key === i.key && x.std); return f && i.step === n ? { ...i, std: f.std, spoken: f.spoken, vague: false } : i })
+  for (const f of found) if (!ingredients.some(i => i.key === f.key)) ingredients.push(f)
+  // The question being asked stays open only while its amount is still missing: the edit may have said it.
+  const pending = s.pending === '?' || ingredients.some(i => i.key === s.pending && !i.std) ? s.pending : null
+  return { ...s, steps: s.steps.map((x, k) => (k === n ? t : x)), ingredients, pending, parts: 1 }
 }

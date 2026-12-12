@@ -28,7 +28,7 @@ Open http://localhost:8080 in Chrome. If port 8080 is taken, run `PORT=3000 dock
 3. Vague amount (konjam, thoda, pidi, pinch): it asks one question, "roughly how many spoons?". It never guesses.
 4. "Illa, rendu" or "maathu, rendu" changes the last amount in place. The card says it once, and the voice keeps both. "Change that" / "maathu" / "badlo" / "galat" with a new full line replaces the last line.
 5. "Done" / "mudinjidhu" / "bas ho gaya" makes the app ask aloud "Is the recipe finished?". "Aama" or "haan" saves the card; anything else carries on. "Ho gaya" inside a sentence ("pyaaz ho gaya, ab tamatar daalo") stays part of the recipe.
-6. The card keeps the spoken words beside each standard amount, and the full recording.
+6. The card keeps the spoken words beside each standard amount, and the full recording. Tap ▶ beside an ingredient to hear the line it was said in.
 7. **Send to Arjun** shares the recipe with a link. The link carries the whole card (compressed, after `#card=`), so opening it saves the card in the asker's own recipe box with no server. The voice goes as a separate WhatsApp audio file.
 
 8. **Add Appa's voice from WhatsApp** on the asker's card takes the voice file that came with the link. The card already knows where each step sits in the recording.
@@ -38,7 +38,7 @@ Open http://localhost:8080 in Chrome. If port 8080 is taken, run `PORT=3000 dock
 
 The elder's screens show Tamil or Hindi first, English underneath. Ending is always confirmed: the End button and the phone's Back button both ask "is the recipe finished?" out loud first, so a slip does not cut a recipe short. The screen stays on during the call, for a phone propped on the kitchen counter.
 
-Cards and audio stay on the device in IndexedDB. No account, and no server keeps anything: on the live site, each spoken line passes through `api/stt.ts` to Sarvam and is not stored. **Remove from this phone** on a card deletes the card and its recording.
+Cards and audio stay on the device in IndexedDB. No account, and no server keeps anything: on the live site, each spoken line passes through `api/stt.ts` to Sarvam and is not stored. **Remove from this phone** on a card deletes the card and its recording. **Save voice as a file** downloads the recording, because a browser can clear its storage.
 
 ## Tech stack and why
 

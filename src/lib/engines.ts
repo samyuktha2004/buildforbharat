@@ -1,4 +1,5 @@
 import { typedQty, vocab, type Lang } from './parse.ts'
+import { local } from './local.ts'
 
 export type EngineId = 'browser' | 'sarvam' | 'gnani' | 'wispr'
 export type Keyed = Exclude<EngineId, 'browser'>
@@ -6,8 +7,8 @@ export const KEYED: Keyed[] = ['sarvam', 'gnani', 'wispr']
 
 // Keys live only in this browser's localStorage. A key typed here is visible to anyone using this browser.
 const K = { sarvam: 'vv.key.sarvam', gnani: 'vv.key.gnani', wispr: 'vv.key.wispr', engine: 'vv.engine' }
-export const getKey = (e: Keyed) => localStorage.getItem(K[e]) ?? ''
-export const setKey = (e: Keyed, v: string) => (v.trim() ? localStorage.setItem(K[e], v.trim()) : localStorage.removeItem(K[e]))
+export const getKey = (e: Keyed) => local.get(K[e]) ?? ''
+export const setKey = (e: Keyed, v: string) => (v.trim() ? local.set(K[e], v.trim()) : local.remove(K[e]))
 
 // api/stt.ts holds a Sarvam key on the live site, so a phone with no key still gets Sarvam.
 // Docker and `npm run dev` have no /api: the probe fails and the browser listens, as before.
@@ -20,10 +21,10 @@ export const serverOff = () => { server = false }
 
 const usable = (e: EngineId) => e === 'browser' || !!getKey(e) || (e === 'sarvam' && server)
 export const getEngine = (): EngineId => {
-  const e = localStorage.getItem(K.engine) as EngineId | null
+  const e = local.get(K.engine) as EngineId | null
   return e && usable(e) ? e : server ? 'sarvam' : 'browser'
 }
-export const setEngine = (e: EngineId) => localStorage.setItem(K.engine, e)
+export const setEngine = (e: EngineId) => local.set(K.engine, e)
 
 export const ENGINE_NAME: Record<EngineId, string> = { browser: 'Browser (free)', sarvam: 'Sarvam AI', gnani: 'Gnani', wispr: 'Wispr Flow' }
 

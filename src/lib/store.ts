@@ -48,7 +48,10 @@ type Stored = Omit<Card, 'audio'> & { audio: ArrayBuffer | null; audioType: stri
 
 export async function saveCard(c: Card) {
   const row: Stored = { ...c, audio: c.audio ? await c.audio.arrayBuffer() : null, audioType: c.audio?.type ?? '' }
-  return tx('readwrite', s => s.put(row))
+  const key = await tx('readwrite', s => s.put(row))
+  // Without this, Chrome clears the voice when the disk is low. Granting is the browser's call; Firefox asks once.
+  if (c.audio && !c.sample && !c.draft) void navigator.storage?.persisted?.().then(p => p || navigator.storage.persist()).catch(() => {})
+  return key
 }
 
 export const deleteCard = (id: string) => tx('readwrite', s => s.delete(id))

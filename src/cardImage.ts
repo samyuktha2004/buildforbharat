@@ -16,8 +16,11 @@ export type CardPic = {
 import ring from './assets/ring.svg'
 import stainSrc from './assets/stain.png'
 
-const W = 1080
-const PAD = 80
+// Laid out at 720 and drawn 1.5x onto 1080px: WhatsApp shows the image about 390px wide,
+// so 40px body text lands near 22px, the app's body size. Laid out at 1080 it read at 14px.
+const W = 720
+const S = 1.5
+const PAD = 48
 
 const load = (src: string) => new Promise<HTMLImageElement | null>(res => {
   const i = new Image()
@@ -73,8 +76,8 @@ export async function cardImage(p: CardPic): Promise<File | null> {
         ctx.drawImage(img, cx - w / 2, cy - hh / 2, w, hh)
         ctx.restore()
       }
-      mark2(stain, -40, h - 40, 572, 0.18)
-      mark2(cup, W - 160, 110, 440, 0.11)
+      mark2(stain, -28, h - 28, 380, 0.18)
+      mark2(cup, W - 106, 72, 292, 0.11)
       const rule = (y: number) => {
         ctx.globalAlpha = 0.18
         ctx.fillStyle = ink
@@ -89,17 +92,17 @@ export async function cardImage(p: CardPic): Promise<File | null> {
       }
 
       let y = PAD
-      if (stamp) ctx.drawImage(stamp, right - 200, y - 20, 200, 200)
-      ctx.font = `600 110px ${hand}`
-      for (const l of wrap(ctx, p.title, W - 2 * PAD - 230)) { put(l, PAD, y, ctx.font, ink); y += 116 }
+      if (stamp) ctx.drawImage(stamp, right - 140, y - 14, 140, 140)
+      ctx.font = `600 100px ${hand}`
+      for (const l of wrap(ctx, p.title, W - 2 * PAD - 160)) { put(l, PAD, y, ctx.font, ink); y += 106 }
       put(p.byline, PAD, y + 8, `italic 400 34px ${serif}`, soft)
-      y = Math.max(y + 70, PAD + 200)
+      y = Math.max(y + 70, PAD + 140)
 
       const section = (label: string) => {
         y += 24
         rule(y)
         y += 36
-        put(label.toUpperCase(), PAD, y, `600 26px ${serif}`, soft)
+        put(label.toUpperCase(), PAD, y, `600 28px ${serif}`, soft)
         y += 56
       }
 
@@ -126,7 +129,7 @@ export async function cardImage(p: CardPic): Promise<File | null> {
       p.steps.forEach((s, n) => {
         put(`${n + 1}.`, PAD + 36, y, `400 40px ${serif}`, ink, 'right')
         for (const l of wrap(ctx, s.t, W - 2 * PAD - 60)) { put(l, PAD + 60, y, ctx.font, ink); y += 56 }
-        if (s.times.length) { put(s.times.join(' · '), PAD + 60, y + 2, `600 26px ${sans}`, postal); y += 40 }
+        if (s.times.length) { put(s.times.join(' · '), PAD + 60, y + 2, `600 28px ${sans}`, postal); y += 40 }
         y += 18
       })
       // The notebook margin rule, as on the screen card.
@@ -146,17 +149,21 @@ export async function cardImage(p: CardPic): Promise<File | null> {
       y += 36
       if (mark) ctx.drawImage(mark, PAD, y, 64, 64)
       put('Pakwaani', PAD + 80, y + 2, `600 52px ${hand}`, ink)
-      put(`Ask your own family: ${p.home}`, right, y + 20, `400 26px ${sans}`, soft, 'right')
-      return y + 64 + PAD
+      // Its own line: beside the mark it ran into "Pakwaani" at 720 wide. Wrapped: the live host ran past the edge.
+      ctx.font = `400 28px ${sans}`
+      const foot = wrap(ctx, `Ask your own family: ${p.home}`, right - PAD)
+      foot.forEach((l, i) => put(l, PAD, y + 84 + i * 38, ctx.font, soft))
+      return y + 84 + 38 * (foot.length - 1) + 36 + PAD
     }
 
     // Pass one measures on a 1px canvas; pass two draws at the real height.
     const c = document.createElement('canvas')
-    c.width = W
+    const ctx = () => { const x = c.getContext('2d')!; x.setTransform(S, 0, 0, S, 0, 0); return x }
+    c.width = W * S
     c.height = 1
-    const h = paint(c.getContext('2d')!, 1)
-    c.height = h
-    paint(c.getContext('2d')!, h)
+    const h = paint(ctx(), 1)
+    c.height = Math.ceil(h * S)
+    paint(ctx(), h)
     const blob = await new Promise<Blob | null>(r => c.toBlob(r, 'image/png'))
     return blob && new File([blob], p.name, { type: 'image/png' })
   } catch {

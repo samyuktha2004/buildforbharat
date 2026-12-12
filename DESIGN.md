@@ -27,8 +27,9 @@ Each piece and the mark it borrows:
 | Heard ingredient | Paper slip dropped on the counter |
 | Vague ingredient | Slip circled in red pen (dashed), "?" for its amount. While the question about it is open, the slip turns saffron like the bubble. An answer makes it a plain slip with the amount; "go on" or no answer leaves the red pen |
 | Sample tag | Red rubber stamp reading "Sample". Under it, a `.hint` line credits the voice: "Appa's voice here is AI (Sarvam Bulbul). Pakwaani talks and listens with Gnani." Plain words first: a newbie does not know the vendor names. Sample calls only: a real call has the real voice and the browser or keyed engine. |
-| Recipe card | Kitchen recipe card: grain, a turmeric stain in the bottom-left margin (behind the last step it muddied the text), a filter-coffee tumbler ring (`src/assets/ring.svg`) mostly off the top-right edge behind the postmark, and the postmark. Ring and stain are one CSS background layer on `.card::before`, under 20%, hidden with Clearer colours. Not an `<img>`: a background loads after the text, and one that fails draws nothing, never a broken-image box. The ring (under 4 KB) is inlined into the CSS, so it needs no request. The postmark's centre line is PAKWAANI, the post office, so any screenshot of a card names the app. The method has the red margin rule of an Indian ruled notebook: step numbers left of it, steps right, `--postal` at 55%, on the shared image too. It costs 12px of text width, 4px below 340px. Rejected as ornament or clutter: kolam borders, tape, dog-ears. Next, after the demo: wear that grows each time the card is cooked |
-| Shared card image | The same card on paper, 1080px wide, drawn on a canvas in `src/cardImage.ts`: title, byline, postmark, ingredients, method, stain, and a footer with the app mark, "Pakwaani" and the home link. Colours and fonts come from the tokens. The postmark is drawn as an SVG image, which cannot load web fonts, so its letters fall back to Georgia |
+| Recipe card | Kitchen recipe card: grain, a turmeric stain in the bottom-left margin (behind the last step it muddied the text), a filter-coffee tumbler ring (`src/assets/ring.svg`) mostly off the top-right edge behind the postmark, and the postmark. Ring and stain are one CSS background layer on `.card::before`, under 20%, hidden with Clearer colours. Not an `<img>`: a background loads after the text, and one that fails draws nothing, never a broken-image box. The ring (under 4 KB) is inlined into the CSS, so it needs no request. The postmark's centre line is PAKWAANI, the post office, so any screenshot of a card names the app. The method has the red margin rule of an Indian ruled notebook: step numbers left of it, steps right, `--postal` at 55%, on the shared image too. It costs 12px of text width, 4px below 340px. Rejected as ornament or clutter: kolam borders, tape, dog-ears. Wear: each Done in cook mode raises the ring and stain layer (0.17, then 0.20, 0.23, 0.26 from the third cook). Capped low, because the stain sits behind the last step |
+| Made it | The asker's tally under the byline, in `--hand` and `--pen` blue like their notes: "Made by Arjun ✓✓", one tick per Done in cook mode, five at most, then "+N". Under it, after each new cook, a pen-blue underlined link "Tell Appa you made it, in your words →" opens WhatsApp with a thank-you the asker can change before sending. It lives in the header, not the sticky cook tray: a second big button there covered more of the card. Kept on this phone only (`pk.made.<id>`, `pk.told.<id>`) |
+| Shared card image | The same card on paper, 1080px wide, drawn on a canvas in `src/cardImage.ts`: title, byline, postmark, ingredients, method, stain, and a footer with the app mark, "Pakwaani" and the home link. Colours and fonts come from the tokens. It is laid out at 720px and drawn at 1.5x: WhatsApp shows it about 390px wide, so 40px body text reads near 22px. Laid out at 1080, body read at 14px and labels at 9px. The cost is a taller image. The postmark is drawn as an SVG image, which cannot load web fonts, so its letters fall back to Georgia |
 | Top bar | The app mark and "Pakwaani" in `--hand` saffron, on every screen but Home (Home has the big brand). Not a link: a tap mid-call must never leave the call |
 | Saved recipe | Card edge in a recipe box: the top of a ruled index card, with the dish in `--hand`, "Appa's recipe" in italic serif on the right (it wraps under a long dish), and the `--postal` header rule across the bottom. "Your recipe box" sits under the lede, above the postcard: a returning asker opens the app to cook. It shows the latest 3; the rest fold into "▸ N more recipes", the same fold-out as "In her words" |
 | Waiting ask | The same card edge with no rule, edged in red pen (dashed), like a vague slip: a recipe not yet known. Above the recipe box, with no heading: "Asked Amma today" says it. Thin: the actions share the dish's line where they fit. "Send again" (paper pill) reopens the same WhatsApp message; "Stop waiting" drops it. Kept in `localStorage` (`pk.asks`); it goes when a non-sample card for the same ask (`draftId`) is saved |
@@ -45,33 +46,38 @@ Each piece and the mark it borrows:
 
 ## Colour roles
 
-Ground is 80% of a screen, paper 15%, accents 5%. Green and red appear only on buttons.
+Ground is 80% of a screen, paper 15%, accents 5%. Green and red appear only on buttons; green also lights the voice bars and the Answer ring, the call is live.
 
 | Token | Value | Job | Never | Contrast |
 |---|---|---|---|---|
 | `--counter` | #1C1308 | Page ground | Text | |
 | `--counter-2` | #2A1E10 | Raised surface on the ground: fields, settings | Paper | |
-| `--cream` | #F3E7CF | Main text on the ground | On paper | 14.6:1 |
-| `--cream-2` | cream 75% | Secondary text on the ground; on the Call screen, also the timer, hints and half-heard captions | Body over 3 lines | 8.75:1, 8.02:1 on `--counter-2` |
+| `--cream` | #F3E7CF | Main text on the ground; status notes on Ring (lines saved, recipe already given), weight 600 | On paper | 14.6:1 |
+| `--cream-2` | cream 75% | Secondary text on the ground; "✓ saved" by a key; on the Call screen, also the timer, hints and half-heard captions | Body over 3 lines | 8.75:1, 8.02:1 on `--counter-2` |
 | `--cream-3` | cream 60% | Tertiary text on asker screens: hints, section labels | Anything to act on; text on the Call screen | 5.99:1 |
-| `--line` | cream 45% | Field and chrome-button borders on the ground | Text, secondary-button borders | 3.90:1 |
+| `--line` | cream 45% | Field and chrome-button borders on the ground; dashed, the hold and "start again?" boxes | Text, secondary-button borders | 3.90:1 |
 | `--raised` | cream 20% | Secondary-button fill (`.ghost`, `.type` button), with a `--cream-2` border | Fields (they use `--counter-2`) | fill 1.73:1 on the ground, border 8.74:1, cream text 8.67:1 |
+| `--raised-quiet` | cream 12% | Fill of chrome buttons and off pills on the ground | Secondary buttons | fill 1.35:1 on the ground, cream text 11.1:1 |
+| `--ink-raised` | ink 22% | Secondary-button fill on paper (`.card .ghost`, step tools), picked step | Off pills | fill 1.56:1 on paper, ink text 8.95:1 |
+| `--ink-raised-quiet` | ink 12% | Fill of off pills, the play bar and unpicked steps on paper | Secondary buttons | fill 1.26:1 on paper, ink text 11.05:1 |
 | `--paper` | hsl(43 52% 91%) | Postcard, slips, card | Ground | |
 | `--ink` | #2A1E0E | Text on paper | Ground | 14:1 |
 | `--ink-soft` | #5A4B30 | Secondary text and placeholders on paper | | 7.25:1: the elder reads her card's "amount not said" lines |
 | `--ink-line` | ink-brown 60% | Field underlines and rules on paper | Text | 3.10:1 |
-| `--saffron` | #E8A33D | Voice: brand, ring, question bubble and the slip it asks about, hearing bar, demo button, Cook (it plays her voice) | Error | 8.5:1 both ways with counter |
+| `--saffron` | #E8A33D | Voice: brand, ring, question bubble and the slip it asks about, hearing bar, demo button, Cook (it plays her voice) | Error, status notes | 8.5:1 both ways with counter |
 | `--green` | #1E7E48 | Go: Answer, Ask, the elder's Send. On the asker's card, Share is a ghost button: Cook is the one fill | Text on the ground | 5.08:1 with white |
 | `--red` | #B3261E | End the call | Errors in forms | 6.54:1 with white |
-| `--postal` | #8B3A2A | Red pen on paper: stamp, vague slip, form hint, timing note | On the ground | 6.45:1 on paper |
-| `--postal-lit` | #D2634F | Rubber stamp on the ground (sample tag) | On paper | 4.92:1 |
-| `--postmark` | #2A4A78 | Card postmark | Anywhere else | 7.52:1 on paper |
-| `--pen` | #1F3F9A | The asker's notes on the card | Her words, UI | 7.93:1 on paper |
-| `--warn` | #4A2A12 | Banner fill | | cream on it passes |
+| `--postal` | #8B3A2A | Red pen on paper: stamp, vague slip, form hint, timing note | On the ground | 6.58:1 on paper |
+| `--postal-lit` | #D2634F | Rubber stamp on the ground (sample tag) | On paper | 4.92:1. Under the Call screen's 7:1 on purpose: it shows only in a sample, which no elder reads, and a 7:1 red reads pink |
+| `--postmark` | #2A4A78 | Card postmark | Anywhere else | 7.66:1 on paper |
+| `--pen` | #1F3F9A | The asker's notes on the card | Her words, UI | 8.05:1 on paper |
+| `--warn` | #4A2A12 | Banner fill | | cream on it 10.5:1 |
 | `--focus` | saffron on the ground, `--ink` inside `.postcard` and `.card` | 3px focus ring | Saffron on paper | saffron on paper 1.85:1 fails; ink 13.96:1 |
 | `--on-fill` | #FFFFFF | Text on green and red buttons | On the ground | see green, red |
 | `--ground` | counter + two brown radial gradients | Body background | | |
 | `--shadow-1`, `--shadow-2` | black 35%, 45% | Lift for slips and rows; postcard and card | On light | |
+
+Allowed values outside the tokens, each because the file cannot read `src/index.css`: `public/404.html` (the host serves it without the app), `public/favicon.svg` and `public/og.png` (the plate is #F4EDDC with a #C9B994 rim), and the Clearer colours block.
 
 Status signals and their second channel:
 
@@ -89,12 +95,14 @@ Three roles, each with one job:
 
 Loaded weights: Caveat 600; Lora 400, 600, italic 400; Noto Serif Tamil and Devanagari 400, 600. Set no other weight on a serif or hand face; 700 would be faked. The font stylesheet does not block the first paint: on a slow network the page shows in system fonts, then swaps.
 
-Scale: minor third (1.2) from 22px.
+Scale: minor third (1.2) from 22px. `--t-6` skips two steps (38, 46) so display type stands well clear of reading text.
+
+Leading: `--lh-body` 1.45 for text that wraps, `--lh-display` 1.1 for display type and short wrapping lines (saved rows), `--lh-tight` 1 for one-line labels and buttons.
 
 | Token | px | Use |
 |---|---|---|
-| `--t-1` | 15 | Stamp tag, small caps labels on the card |
-| `--t-2` | 18 | Asker labels, secondary lines, banners |
+| `--t-1` | 15 | Stamp tag, small caps labels on the card, key status |
+| `--t-2` | 18 | Asker labels, secondary lines, banners, timing note (she reads it while she cooks) |
 | `--t-3` | 22 | Body, buttons |
 | `--t-4` | 26 | Live captions, cook step, handwritten field values, saved rows |
 | `--t-5` | 32 | Postcard heading, stamp glyph |
@@ -115,10 +123,10 @@ Each button has one role. The role sets its look; the colour inside a role says 
 | Role | Look | Where | Rule |
 |---|---|---|---|
 | Primary | `.big` filled: green go, red end, saffron her voice | Ask, Answer, Send, Cook, End, Next, Yes, No | One per view, except a choice pair (Yes and No), which shows both fills |
-| Secondary | `.big.ghost`: `--raised` fill, `--cream-2` border. On the card (paper): ink text, `--ink-soft` border, ink 8% fill; the ground's cream was 1.04:1 there | Wait, Change that line, amounts, Edit, Share, Copy, cook Back and Repeat | Always filled. An outline alone read as a box round text, not a button, to an eye of 70 |
-| Choice | `.pill`: outline when off, cream or ink fill when on | language, engine, reading | Off may stay an outline: the filled one beside it shows they are a set |
-| Chrome | 44px pill, `--line` border, cream 600 `--t-2` | A+ Bigger text, Clearer colours, Voice to text, Close | Quieter than every action. One rule in the CSS for all four |
-| Link | underlined `--cream-2` text, 44px tall | other demo language, Remove from this phone, Start again | Rare or costly actions only |
+| Secondary | `.big.ghost`: `--raised` fill, `--cream-2` border. On the card (paper): ink text, `--ink-soft` border, `--ink-raised` fill; the ground's cream was 1.04:1 there, and ink 8% (1.17:1) read as bare paper | Wait, Change that line, amounts, Edit, Share, Copy, cook Back and Repeat | Always filled. An outline alone read as a box round text, not a button, to an eye of 70 |
+| Choice | `.pill`: quiet fill when off (`--raised-quiet`, on paper `--ink-raised-quiet`), cream or ink fill when on | language, engine, reading | Off has a fill too: a bare outline on its own ground read as a box round text |
+| Chrome | 44px pill, `--raised-quiet` fill, `--line` border, cream 600 `--t-2` | A+ Bigger text, Clearer colours, Voice to text, Close | Quieter than every action. One rule in the CSS for all four |
+| Link | underlined `--cream-2` text, 44px tall | other demo language, Remove from this phone, Start again | Rare or costly actions only. With the ▶ quote on an ingredient row and the ▸ folds, the only controls with no fill: the underline or the glyph is the cue, and a fill on every row would clutter the card |
 - Column: 430px on phones and for Ring and Call; 640px for the card.
 - Call: Wait and End sit in a full-width `--counter-2` tray, stuck to the bottom of the screen, with a `--line` top border. Without it, 12 ingredient slips pushed them below a 640px screen. Below 340px they stack: two side by side made End 324px wide at 195px. The two halves stay equal (`minmax(0, 1fr)`, 12px sides): "ஆமா, முடிச்சாச்சு" is one long word that pushed Yes past the gutter at 360px.
 - Asker's card: Cook sits in the same tray, stuck to the bottom, so it stays one tap away while the asker reads. Under the card, Share is full width, and Edit and Copy sit side by side. Below 340px they stack, and the tray stays under the card: pinned at 195px, it covered 40% of the screen. Five stacked full-width buttons read as one undivided wall. Read-only ingredient rows sit 8px apart; edit rows keep 12px, because they hold fields and Remove links.
@@ -131,18 +139,18 @@ Each button has one role. The role sets its look; the colour inside a role says 
 | `.big` button | fill token, white or counter text | brightness 1.08 | scale 0.98 | 3px `--focus` outline, 2px offset | 40% opacity, hint text says why | Form submit buttons never disable. A tap on an incomplete form focuses the empty field and shows the browser's "required" bubble |
 | `.red` End | `--red` | as `.big` | as `.big` | as `.big` | | Tap asks "Is the recipe finished?". Wait and End then become two `.big` buttons in the same row: No (`.green`, carries on) and Yes (`.red`, ends). Yes sits where End was, so it ignores taps for 1 s and shows it (`.arrive`, 40% to full): a double tap on End does not finish the call. A spoken yes or no works the same. A sample call's script waits while they show |
 | `.answer` | `--green` circle, 96px, the word under it (பேசுங்க, बोलिए, Answer under that) | brightness 1.08 | scale 0.96 | as `.big` | | Ring pulse comes from the circle. The word means the copy's "green button" is not a cue by colour alone. Pinned to the bottom (sticky) with a backdrop blur, no fill: a long name, a short phone or big text never pushes it off screen. |
-| `.pill` | `--line` border | border `--cream-2` | scale 0.98 | as `.big` | 40% | On: cream fill, counter text (on paper: ink fill). Pending (engine tapped, no key yet): dashed `--cream-2` border, its one key box shows below |
+| `.pill` | `--raised-quiet` fill, `--line` border | border `--cream-2` | scale 0.98 | as `.big` | 40% | On: cream fill, counter text (on paper: ink fill). Pending (engine tapped, no key yet): dashed `--cream-2` border, its one key box shows below |
 | field on ground | `--counter-2`, `--line` border | | | as `.big` | | |
 | field on paper | `--ink-line` dashed underline | | | as `.big` | | Placeholder `--ink-soft`, weight 400 |
 | `.saved-row` | paper, shadow, tilt ±0.4deg alternating | lifts 2px | scale 0.98 | as `.big` | | |
 | `.question` (button) | `--saffron` bubble, `--counter` text, speaker icon | | scale 0.98 | as `.big` | | Tap replays the question aloud |
-| Reading pill (`.card .pill`) | `--ink-line` border, `--ink` text | border `--ink-soft` | scale 0.98 | as `.big` | 40%: no key and no saved version. A line under the pills says a key unlocks them. The script pill never disables: with no tidied version it shows the spoken steps | On: `--ink` fill, `--cream` text |
+| Reading pill (`.card .pill`) | `--ink-raised-quiet` fill, `--ink-line` border, `--ink` text | border `--ink-soft` | scale 0.98 | as `.big` | 40%: no key and no saved version. A line under the pills says a key unlocks them. The script pill never disables: with no tidied version it shows the spoken steps | On: `--ink` fill, `--cream` text |
 | `.type` button | `--raised` fill, `--cream-2` border, 64px, `--r-field` | brightness 1.08 | scale 0.98 | as `.big` | | |
 | link button (`.demo-alt`, `.judge`) | `--cream-2`, underline | `--cream` | | as `.big` | | |
 | Amount buttons (`.amounts .big.ghost`) | four in a row under the "how many?" bubble: number, native unit under it | as `.big` | as `.big` | as `.big` | | Shown while an amount question waits, not in a sample, not for "how much?". A tap sends the same answer as speech (½ sends "half") |
 | Change (`.change`, `.big.ghost`) | under the captions, native word first (மாத்து, बदलो) | as `.big` | as `.big` | as `.big` | | Shown once a line exists, hidden while an amount question, the end question or a pause shows. A tap sends the spoken change word: the last line and its slips go |
-| Play voice (`.voice .play`) | on the card, above the browser's player: `--ink` border 2px, `--ink` text, transparent, full width; ▶ (❚❚ while playing), the voice label native first | as `.big` | as `.big` | as `.big` | | Plays and pauses the card's audio; the player under it still seeks. Outlined, so on the elder's card the green Send stays the one dominant action |
-| Chrome (`.a11y button`, `.gear`, `.cook-close`) | `--line` border 2px, `--cream` text, 44px, sans 600 `--t-2` | border `--cream-2` | | as `.big` | | Display toggle on (`aria-pressed`): cream fill, counter text |
+| Play voice (`.voice .play`) | on the card, above the browser's player: `--ink` border 2px, `--ink` text, `--ink-raised-quiet` fill, full width; ▶ (❚❚ while playing), the voice label native first | as `.big` | as `.big` | as `.big` | | Plays and pauses the card's audio; the player under it still seeks. Quiet fill, so on the elder's card the green Send stays the one dominant action |
+| Chrome (`.a11y button`, `.gear`, `.cook-close`) | `--raised-quiet` fill, `--line` border 2px, `--cream` text, 44px, sans 600 `--t-2` | border `--cream-2` | | as `.big` | | Display toggle on (`aria-pressed`): cream fill, counter text |
 
 ## Accessibility for elders
 
@@ -157,11 +165,12 @@ Checked per screen with a script: computed contrast with opacity, rendered text 
 - **Targets:** 64px or larger on Ring, Call and the elder's card. Asker screens keep 44px or larger.
 - **Call screen text is 7:1 or more.** Contrast sensitivity falls with age, and she reads mid-sentence, often without glasses. Half-heard captions are italic, not faint. Captions are ink on paper: dark text on a light ground reads better at every age (Piepenbrock et al., 2013). The paper grows with the words up to 40dvh, so it shows no blank sheet. Scrolled lines fade under its top and bottom edges instead of being cut.
 - **English line:** never under 15px. Faded white on green and red failed (3.6:1, 4.27:1).
-- **Zoom:** below 340px, side padding drops to 12px, display type (brand, caller, card title) drops to `--t-5`, the postcard stamp hides, the card header wraps, and amounts stack under ingredient names. Cook buttons and the display toggles wrap to new rows at any width where their labels do not fit, so large text never clips Next. Cook mode's buttons sit in the card's pinned tray (`.cook-nav` shares the `.cook-tray` rule): wrapped to two rows, Next fell below a 390 x 844 screen. Below 340px the toggles' own labels wrap too: the native "◐ தெளிவான நிறம்" ran 3px past a 195px screen. Nothing scrolls sideways at 195px, with either display toggle on.
-- **Ingredient rows:** the name column never shrinks below its longest word, so a long Tamil name never runs under its amount. A hairline (ink 18%, the same as the section rules) parts each row from the next. Without it, the said words and "amount not said" lines blurred one ingredient into the next. The shared card image draws no hairline.
+- **Zoom:** below 340px, side padding drops to 12px, display type (brand, caller, card title) drops to `--t-5`, the postcard stamp hides, the card header wraps, and amounts stack under ingredient names. Cook buttons and the display toggles wrap to new rows at any width where their labels do not fit, so large text never clips Next. Cook mode's buttons sit in the card's pinned tray (`.cook-nav` shares the `.cook-tray` rule): wrapped to two rows, Next fell below a 390 x 844 screen. Below 340px the toggles' own labels wrap too: the native "◐ தெளிவான நிறம்" ran 3px past a 195px screen. Nothing scrolls sideways at 195px, with either or both display toggles on. There, buttons, hints, pills and saved dish names may break mid-word: with bigger text, one Tamil word ("படிப்படியா") is wider than the screen.
+- **Ingredient rows:** the name never shrinks below its longest word, so a long Tamil name never runs under its amount. When the name leaves the amount less than 5em, that row's amount drops under the name, right-aligned; the other rows keep it beside. Tried a two-column grid; failed because "கறிவேப்பிலை" plus "“karuveppilai”" clipped 45px at 360px. A hairline (ink 18%, the same as the section rules) parts each row from the next. Without it, the said words and "amount not said" lines blurred one ingredient into the next. The shared card image draws no hairline.
 - **Speech:** `say()` speaks at rate 0.9. Older listeners follow synthetic speech better when it is a little slower.
 - **Captions follow the speaker:** the captions box scrolls to the newest line on each turn. Without this, the newest words fell below the fold after about 5 lines.
 - **Quiet brings the end question:** 30 s with no words after a step asks "Is the recipe finished?", as End does. Not on hold, on a sample, before the first step, or while an amount question waits. The mic is paused while the app speaks, so the question never becomes a step. A recipe line said after it closes the question and is kept. `?quiet=5` shortens the wait for testing.
+- **Silence before the first word:** a mic that is allowed but hears nothing (broken, covered, a far Bluetooth headset) would show "Listening…" for ever. After 20 s with no voice at all, the bubble shows and says "Can't hear you. Hold the phone close" (`PROMPTS.silent`). After 20 s more, the call shows "Call Priya" with Type instead, as a refused mic does. Any voice heard later clears both. Hold, the app talking and a dead mic pause the count. `?silent=4` shortens the wait for testing.
 - **No timeouts:** the end question stays until Yes or No, by tap or by voice. A line said before End but heard after it is added as a step, and the question stays. Without this, a late line answered the question and the buttons vanished under the finger.
 - **Motion:** every animation stops under `prefers-reduced-motion`. Each motion has a static cue: the voice bars turn saffron, and the end question stays as Yes and No buttons. Yes's arrival keeps its cue without the fade: 40% for 1 s, then full.
 - **Screen readers:**

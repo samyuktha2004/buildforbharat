@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { command, COOKS, cuesIn, extract, holds, pauses, handle, newSession, parseAnswer, PROMPTS, timesIn, vocab, typedQty, type Lang, type Session } from './parse.ts'
+import { askNext, command, COOKS, cuesIn, editStep, extract, holds, moveStep, pauses, handle, newSession, splitStep, parseAnswer, PROMPTS, timesIn, vocab, typedQty, type Lang, type Session } from './parse.ts'
 import { SAMPLES } from './samples.ts'
 import { HEARD } from './sampleHeard.ts'
 import { CLIPS } from './promptClips.ts'
@@ -438,7 +438,7 @@ test('English command words work in Latin, Tamil and Devanagari script', () => {
 test('every fixed spoken line has its recorded clip (re-run sample-voice.mjs --prompts after a wording change)', () => {
   for (const lang of ['ta', 'hi'] as const) {
     const p = PROMPTS[lang]
-    for (const t of [p.got, p.again, p.thanks, p.over, p.more, p.replay, p.micOff, p.allow, ...Object.keys(COOKS[lang]).map(p.hello)]) assert.ok(CLIPS[t], t)
+    for (const t of [p.got, p.again, p.thanks, p.over, p.more, p.replay, p.micOff, p.allow, p.finish, p.silent, p.offline, ...Object.keys(COOKS[lang]).map(p.hello)]) assert.ok(CLIPS[t], t)
   }
 })
 
@@ -694,4 +694,49 @@ test('"hello hello, kekkudha?" is answered, never saved as a step', () => {
   // A recipe line with a hello in it stays a step; so does "bas itna hi".
   assert.equal(run('ta', ['hello, rendu spoon uppu podunga']).s.steps.length, 1)
   assert.equal(run('hi', ['bas itna hi']).s.ending, true)
+})
+
+test('typed text: each sentence is a step at any length; spoken text keeps the 12-word rule', () => {
+  const line = 'கடுகு கொஞ்சம் போட்டு தாளிங்க. ரெண்டு வெங்காயம் நறுக்கி போடுங்க. உப்பு போடுங்க.'
+  assert.equal(splitStep(line, 'ta', true).length, 3)
+  assert.equal(splitStep(line, 'ta').length, 1)
+  assert.deepEqual(splitStep('Fry the onions well. Done.', 'ta', true), ['Fry the onions well. Done.'])
+  const r = handle(newSession('ta'), line, true)
+  assert.equal(r.session.steps.length, 3)
+  assert.equal(ing(r.session, 'onion')?.step, 1, 'each food sits on its own sentence')
+  assert.equal(ing(r.session, 'salt')?.step, 2, '"konjam uppu" is not placed by its first word, which step 1 also has')
+})
+
+test('moveStep: steps reorder and each food follows its step', () => {
+  let s = handle(newSession('ta'), 'ரெண்டு வெங்காயம் நறுக்கி போடுங்க', true).session
+  s = handle(s, 'மூணு தக்காளி போட்டு வதக்குங்க', true).session
+  const m = moveStep(s, 1, 0)
+  assert.deepEqual(m.steps, [s.steps[1], s.steps[0]])
+  assert.equal(ing(m, 'tomato')?.step, 0)
+  assert.equal(ing(m, 'onion')?.step, 1)
+  assert.equal(moveStep(s, 0, -1), s, 'off the end: no change')
+})
+
+test('editStep: an answered amount stays, a food no longer named leaves, a new one joins', () => {
+  let s = handle(newSession('ta'), 'கொஞ்சம் கடுகு போட்டு தாளிங்க, ரெண்டு வெங்காயம் போடுங்க', true).session
+  s = handle(s, '1', true).session
+  assert.equal(ing(s, 'mustard')?.std, '1 spoon')
+  const e = editStep(s, 0, 'கொஞ்சம் கடுகு போட்டு தாளிங்க, மூணு தக்காளி போடுங்க')
+  assert.equal(ing(e, 'mustard')?.std, '1 spoon')
+  assert.equal(ing(e, 'onion'), undefined)
+  assert.equal(ing(e, 'tomato')?.std, '3')
+  assert.equal(e.steps.length, 1)
+  // An edit that says the amount being asked closes that question.
+  const asked = handle(newSession('ta'), 'கொஞ்சம் உப்பு போடுங்க', true).session
+  assert.equal(asked.pending, 'salt')
+  assert.equal(editStep(asked, 0, 'அரை ஸ்பூன் உப்பு போடுங்க').pending, null)
+})
+
+test('askNext: each open amount is asked once, in turn', () => {
+  let s = handle(newSession('ta'), 'கொஞ்சம் கடுகு போட்டு தாளிங்க. கொஞ்சம் உப்பு போடுங்க.', true).session
+  assert.equal(s.pending, 'mustard')
+  s = handle(s, '1', true).session
+  const a = askNext(s)
+  assert.equal(a?.session.pending, 'salt')
+  assert.equal(askNext(handle(a!.session, '1', true).session), null, 'nothing left to ask')
 })

@@ -8,9 +8,14 @@
   --line: color-mix(in srgb, var(--cream) 45%, transparent);
   /* Secondary button fill: an outline alone does not read as a button to older eyes. */
   --raised: color-mix(in srgb, var(--cream) 20%, transparent);
+  /* Quieter fill for chrome and off pills: a button never shares its background. */
+  --raised-quiet: color-mix(in srgb, var(--cream) 12%, transparent);
   --paper: hsl(43, 52%, 91%);
   --ink: #2A1E0E;
   --ink-soft: #5A4B30;
+  /* The same two steps on paper: secondary buttons, then off pills and the play bar. */
+  --ink-raised: color-mix(in srgb, var(--ink) 22%, transparent);
+  --ink-raised-quiet: color-mix(in srgb, var(--ink) 12%, transparent);
   --ink-line: color-mix(in srgb, #5A3C14 60%, transparent);
   --on-fill: #FFFFFF;
   --green: #1E7E48;
@@ -43,7 +48,9 @@
   --t-6: 55px;
   --t-7: 66px;
   --lh-body: 1.45;
-  --lh-display: 1.05;
+  --lh-display: 1.1;
+  /* One-line labels and buttons: no wrap expected, so no leading. */
+  --lh-tight: 1;
 
   --r-paper: 4px;
   --r-field: 12px;
@@ -98,17 +105,20 @@ h1[tabindex="-1"]:focus { outline: none; }
 main { max-width: 430px; margin: 0 auto; padding: 24px 20px 40px; min-height: 100dvh; display: flex; flex-direction: column; }
 main.desk { max-width: 640px; }
 /* Every screen but Home names the app, so any screenshot does. Home has the big brand. */
-.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font: 600 var(--t-4)/1 var(--hand); color: var(--saffron); }
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font: 600 var(--t-4)/var(--lh-tight) var(--hand); color: var(--saffron); }
 section { display: flex; flex-direction: column; gap: 16px; flex: 1; }
 /* Text size and colour toggles: quiet chrome, so each screen's one action stays dominant. */
-.a11y { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; font: 600 var(--t-2)/1 var(--sans); }
+.a11y { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; font: 600 var(--t-2)/var(--lh-tight) var(--sans); }
 main > .a11y { align-self: flex-end; }
 /* Chrome buttons: display toggles, settings, close. One look, so they read as one family under the screen's real actions. */
-.a11y button, .gear, .cook-close { min-height: 44px; padding: 0 12px; border-radius: var(--r-pill); border: 2px solid var(--line); background: transparent; color: var(--cream); font: 600 var(--t-2)/1 var(--sans); white-space: nowrap; }
+.a11y button, .gear, .cook-close { min-height: 44px; padding: 0 12px; border-radius: var(--r-pill); border: 2px solid var(--line); background: var(--raised-quiet); color: var(--cream); font: 600 var(--t-2)/var(--lh-tight) var(--sans); white-space: nowrap; }
 .a11y button[aria-pressed="true"] { background: var(--cream); color: var(--counter); border-color: var(--cream); }
 .a11y button { display: inline-flex; align-items: center; gap: 8px; text-align: left; }
 
 .big { min-height: 64px; border-radius: var(--r-button); border: 0; padding: 0 24px; font-weight: 600; }
+/* A download is a link (download attribute), styled as a button. */
+a.big { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
+a.big:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .with-icon { display: inline-flex; align-items: center; gap: 12px; padding-block: 8px; text-align: left; }
 .with-icon svg { flex-shrink: 0; }
 .green { background: var(--green); color: var(--on-fill); }
@@ -126,25 +136,25 @@ main > .a11y { align-self: flex-end; }
 .card h2 span[lang] { text-transform: none; letter-spacing: normal; font-size: var(--t-2); }
 
 /* Home */
-.brand { font: 600 var(--t-6)/1 var(--hand); color: var(--saffron); margin: 16px 0 0; }
+.brand { font: 600 var(--t-6)/var(--lh-tight) var(--hand); color: var(--saffron); margin: 16px 0 0; }
 .lede { margin: 0 0 8px; color: var(--cream-2); }
 label { display: flex; flex-direction: column; gap: 8px; font-size: var(--t-2); color: var(--cream-2); }
 input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r-field); border: 2px solid var(--line); background: var(--counter-2); color: var(--cream); }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.pill { flex: 1; min-width: max-content; min-height: 56px; border-radius: var(--r-pill); border: 2px solid var(--line); background: transparent; color: var(--cream); }
+.pill { flex: 1; min-width: max-content; min-height: 56px; border-radius: var(--r-pill); border: 2px solid var(--line); background: var(--raised-quiet); color: var(--cream); }
 .pill.on { background: var(--cream); color: var(--counter); border-color: var(--cream); font-weight: 600; }
 .demo-row { display: flex; flex-direction: column; gap: 8px; }
 .demo-row .big { padding-block: 12px; }
 .demo-alt { align-self: center; background: none; border: 0; color: var(--cream-2); text-decoration: underline; font-size: var(--t-2); min-height: 44px; }
 /* Recipe box: each saved card shows its top edge, a ruled index card with the red header rule. */
 .saved { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
-.saved h2 { margin: 0; font: 600 var(--t-4)/1 var(--hand); color: var(--cream); }
+.saved h2 { margin: 0; font: 600 var(--t-4)/var(--lh-tight) var(--hand); color: var(--cream); }
 .saved-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; row-gap: 2px; text-align: left; min-height: 56px; padding: 10px 16px 14px;
   border-radius: var(--r-paper); border: 0; color: var(--ink); box-shadow: var(--shadow-1); transform: rotate(-0.4deg);
   background: linear-gradient(var(--postal), var(--postal)) left 16px bottom 8px / calc(100% - 32px) 2px no-repeat, var(--paper); }
 .saved-row:nth-of-type(even) { transform: rotate(0.4deg); }
-.saved-dish { flex: 1 0 auto; max-width: 100%; font: 600 var(--t-4)/1.1 var(--hand); }
-.saved-by { color: var(--ink-soft); font: italic var(--t-2)/1.2 var(--serif); }
+.saved-dish { flex: 1 0 auto; max-width: 100%; font: 600 var(--t-4)/var(--lh-display) var(--hand); }
+.saved-by { color: var(--ink-soft); font: italic var(--t-2)/var(--lh-display) var(--serif); }
 /* An ask not yet answered: a card with no recipe yet, edged in red pen like a vague slip. */
 .saved-row.waiting { background: var(--paper); outline: 2px dashed var(--postal); outline-offset: -6px; }
 .saved-row.waiting:hover { translate: none; }
@@ -163,7 +173,8 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .key-note { margin: 0; align-self: flex-end; max-width: 36ch; text-align: right; font-size: var(--t-2); color: var(--cream-2); }
 .key-note b { color: var(--cream); font-weight: 600; }
 .settings .pill { font-size: var(--t-2); }
-.keystate { font-size: var(--t-1); color: var(--saffron); margin-left: 8px; }
+.keystate { font-size: var(--t-1); color: var(--cream-2); margin-left: 8px; }
+.keystate::before { content: "✓ " / ""; }
 .key-hint { font-size: var(--t-1); color: var(--cream-3); }
 /* Tapped but not on yet: waits for its key. */
 .pill.pending { border-style: dashed; border-color: var(--cream-2); }
@@ -172,23 +183,23 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .postcard { position: relative; display: flex; flex-direction: column; gap: 12px; margin-top: 8px; padding: 24px 20px; border-radius: var(--r-paper); background: var(--paper); color: var(--ink); font-family: var(--serif); box-shadow: var(--shadow-2); transform: rotate(-0.6deg); }
 .form-head { margin: 0; padding-right: 72px; font: 600 var(--t-5)/var(--lh-display) var(--hand); color: var(--ink); }
 .postcard label { color: var(--ink-soft); font-style: italic; }
-.postcard input { min-height: 52px; border: 0; border-bottom: 2px dashed var(--ink-line); border-radius: 0; background: transparent; color: var(--ink); font: 600 var(--t-4)/1 var(--hand); padding: 0 4px; }
+.postcard input { min-height: 52px; border: 0; border-bottom: 2px dashed var(--ink-line); border-radius: 0; background: transparent; color: var(--ink); font: 600 var(--t-4)/var(--lh-tight) var(--hand); padding: 0 4px; }
 .postcard input::placeholder { color: var(--ink-soft); font-weight: 400; }
-.postcard .pill, .card .pill, .waiting .pill { border-color: var(--ink-line); color: var(--ink); font-family: var(--sans); }
+.postcard .pill, .card .pill, .waiting .pill { background: var(--ink-raised-quiet); border-color: var(--ink-line); color: var(--ink); font-family: var(--sans); }
 /* Secondary buttons on paper: `.ghost` is cream for the ground, about 1:1 on paper. Still filled, per the button roles. */
-.card .ghost { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); border-color: var(--ink-soft); }
+.card .ghost { background: var(--ink-raised); color: var(--ink); border-color: var(--ink-soft); }
 .postcard .pill.on, .card .pill.on { background: var(--ink); color: var(--cream); border-color: var(--ink); }
 .form-hint { margin: 0; font-size: var(--t-2); color: var(--postal); font-style: italic; }
-.post-stamp { position: absolute; top: 16px; right: 16px; width: 54px; height: 64px; display: grid; place-items: center; background: var(--postal); color: var(--cream); font: 600 var(--t-5)/1 var(--serif); outline: 4px dotted var(--paper); outline-offset: -2px; box-shadow: 0 0 0 4px var(--postal); transform: rotate(4deg); }
+.post-stamp { position: absolute; top: 16px; right: 16px; width: 54px; height: 64px; display: grid; place-items: center; background: var(--postal); color: var(--cream); font: 600 var(--t-5)/var(--lh-tight) var(--serif); outline: 4px dotted var(--paper); outline-offset: -2px; box-shadow: 0 0 0 4px var(--postal); transform: rotate(4deg); }
 
 /* Ring: the Answer button is the one moving thing, so the eye lands on it. */
 .ring { align-items: center; text-align: center; justify-content: center; }
 .caller-label { margin: 0; color: var(--cream-2); }
 /* Bold sans, not Caveat: the elder reads it first, often without glasses. The brand keeps the hand. */
 /* A pasted dish name can be one long run with no spaces: it breaks instead of pushing the screen 800px wide. */
-.caller, .caller-dish { font: 700 var(--t-6)/1.1 var(--sans); margin: 0; color: var(--cream); overflow-wrap: anywhere; }
+.caller, .caller-dish { font: 700 var(--t-6)/var(--lh-display) var(--sans); margin: 0; color: var(--cream); overflow-wrap: anywhere; }
 .caller-sub { margin: 0; color: var(--cream-2); }
-.draft-note { margin: 0; color: var(--saffron); font-weight: 600; }
+.draft-note { margin: 0; color: var(--cream); font-weight: 600; }
 /* The word under the circle: "the green button" alone is a cue by colour, and red-green blindness is common in older men. */
 /* A long name, a short phone or big text must never push Answer off screen: it pins to the bottom, as on a real incoming call. */
 .answer { position: sticky; bottom: 0; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 16px; padding: 24px 0 16px; border: 0; background: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--cream); font-weight: 600; }
@@ -222,7 +233,7 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .question .note { display: block; margin-top: 12px; padding-top: 10px; border-top: 2px dashed currentColor; }
 /* An elder reads the "can't hear, call Arjun" line: elder body size, not chrome size. */
 .call .banner { font-size: var(--t-3); }
-.paused { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--r-field); border: 2px dashed var(--saffron); }
+.paused { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--r-field); border: 2px dashed var(--line); }
 .paused p { margin: 0; font-size: var(--t-3); font-weight: 600; }
 /* Wait and End side by side: two big targets, End stays where it always was. */
 /* Sticky: a long recipe's captions and chips must never push End and Wait off the screen. */
@@ -246,9 +257,19 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .captions::after { bottom: 0; margin-top: -12px; background: linear-gradient(transparent, var(--paper)); }
 /* Stays mounted for the live region, but shows no blank paper. */
 .captions:empty { background: none; box-shadow: none; }
+.captions:empty::before, .captions:empty::after { display: none; }
 .captions p { margin: 0; font-size: var(--t-4); }
 /* Half-heard words are italic, not faint. */
 .captions .interim { font-style: italic; }
+/* Typed mode: each step is a 64px tap target on the paper; the picked one gets an ink edge and its tools below. */
+.typed-step { display: flex; flex-direction: column; gap: 8px; }
+.step-pick { display: flex; gap: 12px; align-items: baseline; min-height: 64px; padding: 8px 12px; text-align: left; font: inherit; font-size: var(--t-4); color: var(--ink); background: var(--ink-raised-quiet); border: 2px solid transparent; border-radius: var(--r-field); }
+.step-pick b { flex: none; color: var(--postal); }
+.step-pick[aria-pressed="true"] { border-color: var(--ink); background: var(--ink-raised); }
+.step-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.step-tools .big { padding: 4px; background: var(--ink-raised); color: var(--ink); border-color: var(--ink-soft); }
+.step-edit { display: flex; flex-direction: column; gap: 8px; }
+.step-edit textarea { font: inherit; font-size: var(--t-4); padding: 8px 12px; border-radius: var(--r-field); border: 2px solid var(--ink); background: var(--paper); color: var(--ink); resize: vertical; }
 .hint { color: var(--cream-3); }
 /* She reads the call screen mid-sentence, often without glasses: no text under 7:1. */
 .call .timer, .call .hint { color: var(--cream-2); }
@@ -306,23 +327,35 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .voice-label { margin: 16px 0 8px; font-size: var(--t-2); color: var(--ink-soft); font-style: italic; }
 .voice audio { width: 100%; margin-top: 8px; }
 /* Outlined, not filled: on the elder's card the green Send stays the one dominant action. */
-.voice .play { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 20px; text-align: left; background: transparent; color: var(--ink); border: 2px solid var(--ink); }.ing { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.voice .play { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 20px; text-align: left; background: var(--ink-raised-quiet); color: var(--ink); border: 2px solid var(--ink); }.ing { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 /* Read-only rows hold nothing to tap, so they sit closer; edit rows keep their room. */
 .ing:not(.editing) { gap: 8px; }
 /* min-content: a long Tamil name never runs under its amount. */
-.ing li { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; gap: 0 12px; }
+/* The amount drops under the name only in a row too wide for both: a long Tamil name and its said word clipped at 360px. */
+.ing li { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.ing .name { display: flex; flex-direction: column; min-width: 0; }
 /* A hairline between rows: the said words and "amount not said" lines blurred one ingredient into the next. */
 .ing li + li { border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); padding-top: 12px; }
 .ing:not(.editing) li + li { padding-top: 8px; }
 .ing .native { font-weight: 600; }
-.ing .en { grid-row: 2; color: var(--ink-soft); font-size: var(--t-2); }
-.ing .amt { grid-row: 1 / span 2; grid-column: 2; text-align: right; font-weight: 600; }
+.ing .en { color: var(--ink-soft); font-size: var(--t-2); }
+.ing .amt { flex: 1 1 5em; text-align: right; font-weight: 600; }
 .ing .amt .unsaid, .ing .amt em { font-weight: 400; font-size: var(--t-2); font-style: italic; color: var(--ink-soft); }
 .ing .amt em { display: block; }
+/* 44px tap target; the quote is the label, so the row reads the same with or without a voice. */
+.ing .hear { display: flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; margin-left: auto; padding: 0; background: none; border: 0; color: var(--ink-soft); font: inherit; text-align: inherit; cursor: pointer; }
+.ing .hear > span { font-size: var(--t-2); color: var(--ink); }
 .steps { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 12px; }
 /* Margin rule of an Indian ruled notebook: numbers left of it, her steps right. On the ol, so it runs unbroken through the gaps. */
 .card .steps:not(.editing) { background: linear-gradient(color-mix(in srgb, var(--postal) 55%, transparent), color-mix(in srgb, var(--postal) 55%, transparent)) 23px 0 / 1.5px 100% no-repeat; }
 .card .steps:not(.editing) li { padding-left: 12px; }
+/* The asker's tally, in the same blue ballpoint as their notes. */
+.made { margin: 4px 0 0; font: 600 var(--t-3)/1.2 var(--hand); color: var(--pen); }
+.tell { min-height: 44px; padding: 0; background: none; border: 0; font: 400 var(--t-2)/1.2 var(--serif); font-style: italic; color: var(--pen); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* Wear: each cook darkens the ring and the turmeric a little, up to three. */
+.card[data-wear="1"]::before { opacity: 0.2; }
+.card[data-wear="2"]::before { opacity: 0.23; }
+.card[data-wear="3"]::before { opacity: 0.26; }
 .notes { margin: 0; white-space: pre-line; font: 600 var(--t-4)/var(--lh-body) var(--hand); color: var(--pen); }
 .card .notes-edit { width: 100%; min-height: 96px; font: inherit; padding: 8px 12px; border-radius: var(--r-field); border: 2px solid var(--ink-soft); background: var(--cream); color: var(--ink); resize: vertical; }
 .card .editing input, .card .editing textarea { width: 100%; min-height: 48px; background: var(--cream); color: var(--ink); border-color: var(--ink-soft); }
@@ -333,7 +366,7 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .card .pill { font-size: var(--t-2); }
 .times { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 8px; vertical-align: 2px; }
 /* Red pen in the margin: a timing read from her words, visible even when a step reads wrong. */
-.time { font: 600 var(--t-1)/1.4 var(--sans); color: var(--postal); border: 1.5px solid currentColor; border-radius: var(--r-paper); padding: 0 6px; white-space: nowrap; }
+.time { font: 600 var(--t-2)/var(--lh-body) var(--sans); color: var(--postal); border: 1.5px solid currentColor; border-radius: var(--r-paper); padding: 0 6px; white-space: nowrap; }
 .tidy-note { margin: 12px 0 0; font-size: var(--t-2); font-style: italic; color: var(--ink-soft); }
 .said { margin-top: 16px; }
 .said summary { min-height: 44px; display: flex; gap: 8px; list-style: none; align-items: center; cursor: pointer; font-size: var(--t-2); font-style: italic; color: var(--ink-soft); }
@@ -393,6 +426,9 @@ html:has(.cook-tray, .cook-nav) { scroll-padding-bottom: 120px; }
   .card { padding: 20px 12px 24px; }
   .card .steps:not(.editing) li { padding-left: 4px; }
   .card-head { flex-wrap: wrap; }
-  .ing li { grid-template-columns: minmax(0, 1fr); }
-  .ing .amt { grid-row: auto; grid-column: 1; text-align: left; }
+  /* With bigger text, one Tamil word ("படிப்படியா", "கேட்கிறேன்…") ran 17px off screen. A mid-word break beats a hidden word. */
+  .big, .hint, .pill, .saved-dish { overflow-wrap: anywhere; }
+  .pill { min-width: 0; }
+  .ing .amt { flex-basis: 100%; text-align: left; }
+  .ing .hear { margin-left: 0; }
 }
