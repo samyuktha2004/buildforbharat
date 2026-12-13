@@ -160,6 +160,22 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 /* An ask not yet answered: a card with no recipe yet, edged in red pen like a vague slip. */
 .saved-row.waiting { background: var(--paper); outline: 2px dashed var(--postal); outline-offset: -6px; }
 .saved-row.waiting:hover { translate: none; }
+/* Shopping list: one ruled paper slip; a struck item is crossed out in pencil, not hidden, so a mis-tap is easy to undo. */
+.shopping .list-dish { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--cream); }
+.shopping .list-dish .saved-dish { color: var(--cream); }
+.shopping .list-dish label { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; white-space: nowrap; }
+.shopping select { min-height: 44px; padding: 0 8px; font: inherit; border-radius: var(--r-paper); }
+.list { list-style: none; margin: 0; padding: 8px 0; background: var(--paper); border-radius: var(--r-paper); box-shadow: var(--shadow-1); }
+.list-row { display: flex; flex-wrap: wrap; gap: 2px 12px; width: 100%; min-height: 56px; padding: 10px 16px; text-align: left; border: 0;
+  background: none; color: var(--ink); border-bottom: 1px solid var(--line); }
+.list li:last-child .list-row { border-bottom: 0; }
+.list-name { flex: 1 0 auto; font: 600 var(--t-3)/var(--lh-display) var(--hand); }
+.list-amt { font: var(--t-2)/var(--lh-display) var(--sans); }
+.list-for { flex-basis: 100%; color: var(--ink-soft); font: italic var(--t-1)/var(--lh-display) var(--serif); }
+.list-row.off .list-name, .list-row.off .list-amt { text-decoration: line-through; color: var(--ink-soft); }
+.list-add { display: flex; gap: 8px; }
+.list-add input { flex: 1; min-height: 56px; padding: 0 16px; font: inherit; border-radius: var(--r-paper); border: 2px solid var(--line); }
+.list-add .pill { flex: 0 0 auto; padding-inline: 24px; }
 .saved-row.waiting { align-items: center; padding: 14px 18px 16px; row-gap: 4px; }
 /* A rubber stamp in postal red, like the shelf's town plates: the slip is still out. */
 .due { padding: 2px 8px; border: 2px solid var(--postal); border-radius: 2px; color: var(--postal); font: 700 var(--t-1)/var(--lh-tight) var(--sans); letter-spacing: 0.12em; text-transform: uppercase; transform: rotate(-3deg); }
@@ -438,6 +454,10 @@ html:has(.cook-tray, .cook-nav) { scroll-padding-bottom: 120px; }
   .home { display: grid; grid-template-columns: 1fr minmax(0, 460px); column-gap: 72px; align-content: center; }
   /* Settings stack in the left column, so the ask column starts at the top and keeps its height. */
   .home > * { grid-column: 1; }
+  /* Recipes shares Home's container; racks fill it with more slots, prose keeps a readable line. */
+  main:has(.recipes) { max-width: 1040px; padding-inline: 40px; }
+  .recipes .rack { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .recipes .lede, .recipes .saved, .recipes .shopping { max-width: 60ch; }
   .home > .gear, .home > .key-note { justify-self: start; text-align: left; }
   .ask { grid-column: 2; grid-row: 1 / span 5; align-self: start; }
   .intro, .ask { display: flex; flex-direction: column; gap: 16px; }
@@ -473,6 +493,8 @@ html:has(.cook-tray, .cook-nav) { scroll-padding-bottom: 120px; }
 /* Shelf filters: one scrolling row each, so twelve chips never push the cards below the fold. */
 .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .filters.wrap { flex-wrap: wrap; margin-top: 8px; }
+/* A mouse cannot swipe a hidden-scrollbar row, so on pointer screens the chips wrap instead. */
+@media (hover: hover) { .filters { flex-wrap: wrap; } }
 .filters .pill { flex: 0 0 auto; min-height: 44px; padding-inline: 14px; font-size: var(--t-2); }
 .pantry summary { min-height: 44px; display: flex; align-items: center; color: var(--cream); font-weight: 600; cursor: pointer; }
 .note { font-size: var(--t-1); }

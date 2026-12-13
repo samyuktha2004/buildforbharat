@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { SHELF } from './seeds.ts'
-import { diet, fit, highProtein, jain, likeness, nutrition, qty, scale, tasteOf } from './food.ts'
+import { diet, fit, highProtein, jain, likeness, nutrition, qty, scale, shoppingList, tasteOf } from './food.ts'
 
 const card = (dish: string) => SHELF.find(s => s.card.dish === dish)!.card
 
@@ -66,4 +66,19 @@ test('high protein is the FSSAI per-100 kcal rule, not a flat gram count', () =>
   assert.equal(highProtein({ kcal: 400, protein: 15 }), false) // 3.75 g per 100 kcal
   assert.equal(highProtein(nutrition(card('meen kuzhambu'))), true)
   assert.equal(highProtein(nutrition(card('rava kesari'))), false)
+})
+
+test('shopping list adds the same unit, joins different units, never guesses an unsaid amount', () => {
+  const ing = (key: string, std: string | null) => ({ key, en: key, native: key, spoken: '', std, vague: !std, asked: false, step: 0 })
+  const a = { ...card('rajma'), dish: 'a', ingredients: [ing('onion', '2'), ing('rice', '1 cup'), ing('salt', null), ing('water', '2 cups')] }
+  const b = { ...card('rajma'), dish: 'b', ingredients: [ing('onion', '1'), ing('rice', '1 handful'), ing('chilli', null)] }
+  const rows = Object.fromEntries(shoppingList([{ card: a, serves: 4 }, { card: b, serves: 2 }]).map(r => [r.key, r]))
+  assert.equal(rows.onion.amount, '3', 'b is halved to ½ an onion, and a shop sells whole onions')
+  assert.equal(rows.rice.amount, '1 cup + ½ handful')
+  assert.equal(rows.chilli.amount, 'amount not said')
+  const c = { ...a, dish: 'c', ingredients: [ing('chilli', '2'), ing('chilli', '1 spoon')] }
+  assert.equal(shoppingList([{ card: c, serves: 4 }])[0].amount, '2 whole + 1 spoon', 'a bare count beside a measure says what it counts')
+  assert.equal(rows.salt.staple, true)
+  assert.equal(rows.water, undefined)
+  assert.deepEqual(rows.onion.dishes, ['a', 'b'])
 })

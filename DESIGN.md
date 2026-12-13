@@ -133,6 +133,8 @@ Each button has one role. The role sets its look; the colour inside a role says 
 - Call: Wait and End sit in a full-width `--counter-2` tray, stuck to the bottom of the screen, with a `--line` top border. Without it, 12 ingredient slips pushed them below a 640px screen. Below 340px they stack: two side by side made End 324px wide at 195px. The two halves stay equal (`minmax(0, 1fr)`, 12px sides): "ஆமா, முடிச்சாச்சு" is one long word that pushed Yes past the gutter at 360px.
 - Asker's card: Cook sits in the same tray, stuck to the bottom, so it stays one tap away while the asker reads. Under the card, Share is full width, and Edit and Copy sit side by side. Below 340px they stack, and the tray stays under the card: pinned at 195px, it covered 40% of the screen. Five stacked full-width buttons read as one undivided wall. Read-only ingredient rows sit 8px apart; edit rows keep 12px, because they hold fields and Remove links.
 - Home from 960px wide: two columns in 1040px. Pitch, demo and settings on the left; the postcard and both CTAs on the right, so they sit above the fold at 1280 x 720.
+- Recipes from 960px wide: the same 1040px container. Racks fill it with as many 190px slots as fit (4 at 1024). Prose, the recipe box and the shopping list stop at 60ch. The other screens keep the 430px phone column: they show one card or one call.
+- Shelf filters: on a phone each group is one swiped row, so the chips do not push the cards down. On a screen with a mouse they wrap: a mouse cannot swipe a row with a hidden scrollbar.
 
 ## State matrix
 

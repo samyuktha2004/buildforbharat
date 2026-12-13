@@ -29,7 +29,7 @@ const N: Record<string, [number, number, number?]> = {
   brinjal: [25, 1, 80], capsicum: [20, 0.9, 120], drumstick: [37, 2.1, 50], mango: [60, 0.8, 250], banana: [89, 1.1, 120], lemon: [29, 1.1, 60],
   chilli: [40, 2, 5], ginger: [80, 1.8, 20], garlic: [149, 6.4, 5], tamarind: [239, 2.8], cardamom: [...SPICE, 0.2], clove: [...SPICE, 0.1], bayleaf: [...SPICE, 0.2],
   cinnamon: [...SPICE, 2], cumin: [304, 13.9], mustard: [510, 19.5], fennel: SPICE, pepper: SPICE, chillipowder: [237, 12.7], corianderpowder: SPICE, turmeric: [281, 7.7],
-  masala: SPICE, methi: SPICE, hing: SPICE, ajwain: SPICE, sambarpowder: SPICE, rasampowder: SPICE, sesame: [573, 18],
+  dryginger: [335, 9], amchur: [320, 2.5], masala: SPICE, methi: SPICE, hing: SPICE, ajwain: SPICE, sambarpowder: SPICE, rasampowder: SPICE, sesame: [573, 18],
   water: [0, 0], salt: [0, 0], blacksalt: [0, 0], rocksalt: [0, 0], tea: [0, 0], curryleaf: [0, 0], coriander: [0, 0], mint: [0, 0],
 }
 // "Sadham", "bhaat": rice already cooked, which weighs about 2.7 times the raw rice (USDA: 130 kcal per 100 g, 158 g a cup).
@@ -144,4 +144,28 @@ export function likeness(c: Card, t: Taste): number {
   const base = keys.reduce((s, k) => s + (t.share.get(k) ?? 0), 0) / (keys.length || 1)
   const traits = TRAITS.filter(([n, has]) => t.traits.includes(n) && has(c)).length / (t.traits.length || 1)
   return base + 0.2 * traits + 0.1 * (t.lang.get(c.lang) ?? 0)
+}
+
+export type Pick = { id: string; serves: number }
+export type ListRow = { key: string; en: string; amount: string; dishes: string[]; staple: boolean }
+
+/** One shopping list from several cards, each scaled to its own servings. Same unit adds up, different units are joined
+ *  ("1 cup + 2"), and an amount nobody said stays unsaid: the list never guesses, like the card. */
+export function shoppingList(picks: { card: Card; serves: number }[]): ListRow[] {
+  const rows = new Map<string, { en: string; sums: Map<string, number>; unsaid: boolean; dishes: Set<string> }>()
+  for (const { card, serves } of picks) for (const i of card.ingredients) {
+    if (i.key === 'water') continue
+    const r = rows.get(i.key) ?? { en: i.en, sums: new Map(), unsaid: false, dishes: new Set() }
+    rows.set(i.key, r)
+    r.dishes.add(card.dish)
+    const q = i.std ? qty(i.std) : null
+    if (q) r.sums.set(q[1], (r.sums.get(q[1]) ?? 0) + q[0] * serves / SERVES)
+    else r.unsaid = true
+  }
+  // A shop sells whole onions: a count rounds up. A measure rounds to the nearest quarter.
+  return [...rows].map(([key, r]) => {
+    const parts = [...r.sums].map(([u, n]) => u ? formatQty(Math.max(0.25, Math.round(n * 4) / 4), u) : `${Math.ceil(n)}${r.sums.size > 1 ? ' whole' : ''}`)
+    if (r.unsaid) parts.push(parts.length ? 'some more' : 'amount not said')
+    return { key, en: r.en, amount: parts.join(' + '), dishes: [...r.dishes], staple: STAPLE.has(key) }
+  }).sort((a, b) => Number(a.staple) - Number(b.staple) || a.en.localeCompare(b.en))
 }

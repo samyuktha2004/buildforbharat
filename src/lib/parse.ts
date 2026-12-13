@@ -21,8 +21,8 @@ export const INGREDIENTS: Entry[] = [
   { key: 'salt', en: 'salt', ta: 'உப்பு', hi: 'नमक', aliases: ['salt', 'uppu', 'உப்பு', 'namak', 'नमक'] },
   // Before chilli, so "milagai thool" is the powder. Not "lal mirch": "do sookhi lal mirch" is 2 whole chillies.
   { key: 'chillipowder', en: 'chilli powder', ta: 'மிளகாய்த்தூள்', hi: 'लाल मिर्च पाउडर', aliases: ['chilli powder', 'mirch powder', 'mirchi powder', 'milagai thool', 'milagai podi', 'மிளகாய்த்தூள்', 'மிளகாய் தூள்', 'மிளகாய்ப்பொடி', 'மிளகாய் பொடி', 'मिर्च पाउडर', 'मिर्ची पाउडर'] },
-  { key: 'chilli', en: 'chilli', ta: 'மிளகாய்', hi: 'मिर्च', aliases: ['chilli', 'milagai', 'மிளகாய்', 'mirch', 'mirchi', 'मिर्च', 'मिर्ची'] },
-  { key: 'pepper', en: 'black pepper', ta: 'மிளகு', hi: 'काली मिर्च', aliases: ['pepper', 'milagu', 'மிளகு', 'kali mirch', 'काली मिर्च'] },
+  { key: 'chilli', en: 'chilli', ta: 'மிளகாய்', hi: 'मिर्च', aliases: ['chilli', 'milagai', 'milaga', 'molaga', 'மிளகாய்', 'மொளகாய்', 'பச்சைமிளகாய்', 'வரமிளகாய்', 'mirch', 'mirchi', 'मिर्च', 'मिर्ची'] },
+  { key: 'pepper', en: 'black pepper', ta: 'மிளகு', hi: 'काली मिर्च', aliases: ['pepper', 'milagu', 'molagu', 'மிளகு', 'மொளகு', 'kali mirch', 'काली मिर्च'] },
   { key: 'turmeric', en: 'turmeric', ta: 'மஞ்சள்', hi: 'हल्दी', aliases: ['turmeric', 'manjal', 'மஞ்சள்', 'haldi', 'हल्दी', 'manja podi', 'manjal podi', 'manjal thool', 'மஞ்சப்பொடி', 'மஞ்ச பொடி', 'மஞ்சத்தூள்', 'மஞ்சள்பொடி'] },
   { key: 'oil', en: 'oil', ta: 'எண்ணெய்', hi: 'तेल', aliases: ['ellu ennai', 'எள்ளு எண்ணெய்', 'til tel', 'oil', 'ennai', 'ennei', 'எண்ணெய்', 'எண்ணை', 'நல்லெண்ணெய்', 'நல்லெண்ணை', 'nallennai', 'sesame oil', 'tel', 'तेल'] },
   { key: 'ghee', en: 'ghee', ta: 'நெய்', hi: 'घी', aliases: ['ghee', 'nei', 'ney', 'நெய்', 'घी'] },
@@ -48,11 +48,11 @@ export const INGREDIENTS: Entry[] = [
   { key: 'dal', en: 'dal', ta: 'பருப்பு', hi: 'दाल', aliases: ['dal', 'paruppu', 'பருப்பு', 'दाल'] },
   { key: 'water', en: 'water', ta: 'தண்ணீர்', hi: 'पानी', aliases: ['water', 'thanni', 'thanneer', 'தண்ணீர்', 'தண்ணி', 'pani', 'पानी'] },
   { key: 'milk', en: 'milk', ta: 'பால்', hi: 'दूध', aliases: ['milk', 'paal', 'பால்', 'doodh', 'दूध'] },
-  { key: 'sugar', en: 'sugar', ta: 'சர்க்கரை', hi: 'चीनी', aliases: ['sugar', 'sakkarai', 'சர்க்கரை', 'cheeni', 'चीनी', 'shakkar', 'शक्कर', 'seeni', 'சீனி', 'சக்கரை'] },
+  { key: 'sugar', en: 'sugar', ta: 'சர்க்கரை', hi: 'चीनी', aliases: ['sugar', 'sakkarai', 'sakkara', 'சர்க்கரை', 'cheeni', 'चीनी', 'shakkar', 'शक्कर', 'seeni', 'சீனி', 'சக்கரை'] },
   { key: 'coconutoil', en: 'coconut oil', ta: 'தேங்காய் எண்ணெய்', hi: 'नारियल तेल', aliases: ['coconut oil', 'thengai ennai', 'thenga ennai', 'தேங்காய் எண்ணெய்', 'தேங்காயெண்ணெய்', 'nariyal tel', 'नारियल तेल'] },
   { key: 'coconutmilk', en: 'coconut milk', ta: 'தேங்காய்ப் பால்', hi: 'नारियल का दूध', aliases: ['coconut milk', 'thengai paal', 'thenga paal', 'தேங்காய் பால்', 'தேங்காய்ப் பால்', 'தேங்காய்ப்பால்', 'nariyal doodh', 'नारियल दूध'] },
   { key: 'coconut', en: 'coconut', ta: 'தேங்காய்', hi: 'नारियल', aliases: ['coconut', 'thengai', 'thenga', 'தேங்காய்', 'nariyal', 'नारियल'] },
-  { key: 'hing', en: 'asafoetida', ta: 'பெருங்காயம்', hi: 'हींग', aliases: ['asafoetida', 'hing', 'perungayam', 'பெருங்காயம்', 'हींग'] },
+  { key: 'hing', en: 'asafoetida', ta: 'பெருங்காயம்', hi: 'हींग', aliases: ['asafoetida', 'hing', 'perungayam', 'பெருங்காயம்', 'பெருங்காயத்தூள்', 'பெருங்காத்தூள்', 'हींग'] },
   { key: 'flour', en: 'wheat flour', ta: 'கோதுமை மாவு', hi: 'आटा', aliases: ['wheat flour', 'atta', 'आटा', 'godhumai maavu', 'gothumai maavu', 'கோதுமை மாவு', 'கோதுமைமாவு'] },
   // Tamil maavu is any flour or a ground batter; dosa and idli maavu are always batter.
   { key: 'batter', en: 'batter', ta: 'மாவு', hi: 'घोल', aliases: ['dosa maavu', 'dosai maavu', 'idli maavu', 'idly maavu', 'தோசை மாவு', 'தோசைமாவு', 'இட்லி மாவு', 'இட்லிமாவு', 'batter'] },
@@ -76,7 +76,7 @@ export const INGREDIENTS: Entry[] = [
   { key: 'ajwain', en: 'carom seeds', ta: 'ஓமம்', hi: 'अजवाइन', aliases: ['ajwain', 'ajwayan', 'अजवाइन', 'अजवायन', 'omam', 'ஓமம்'] },
   { key: 'cardamom', en: 'cardamom', ta: 'ஏலக்காய்', hi: 'इलायची', aliases: ['cardamom', 'elaichi', 'ilaichi', 'इलायची', 'elakkai', 'yelakkai', 'ஏலக்காய்'] },
   { key: 'tea', en: 'tea leaves', ta: 'டீ தூள்', hi: 'चाय पत्ती', aliases: ['chai patti', 'chaipatti', 'चाय पत्ती', 'चायपत्ती', 'tea leaves', 'tea powder', 'tea thool', 'டீ தூள்'] },
-  { key: 'sooji', en: 'semolina', ta: 'ரவை', hi: 'सूजी', aliases: ['sooji', 'सूजी', 'rava', 'ravai', 'रवा', 'ரவை', 'ரவா', 'semolina'] },
+  { key: 'sooji', en: 'semolina', ta: 'ரவை', hi: 'सूजी', aliases: ['sooji', 'सूजी', 'rava', 'ravai', 'रवा', 'ரவை', 'ரவா', 'ரவ', 'semolina'] },
   { key: 'cashew', en: 'cashew', ta: 'முந்திரி', hi: 'काजू', aliases: ['cashew', 'cashews', 'kaju', 'काजू', 'munthiri', 'mundhiri', 'முந்திரி'] },
   { key: 'raisin', en: 'raisins', ta: 'உலர் திராட்சை', hi: 'किशमिश', aliases: ['raisins', 'raisin', 'kishmish', 'kismis', 'किशमिश', 'கிஸ்மிஸ்', 'உலர் திராட்சை'] },
   // Keerai is any leafy green, so it is not spinach. Above drumstick: the first exact match wins, so முருங்கை கீரை is greens, not drumstick.
@@ -529,6 +529,8 @@ const isCommand = (text: string, list: string[]) => {
 const isAlone = (text: string, list: string[]) => list.map(norm).includes(tokens(text).filter(w => !FILLER.has(w)).join(' '))
 
 // Speech engines spell a word as it is said: Gnani wrote ஜீரகம் for சீரகம், பன்னீர் for பனீர், மிளகாத்தூள் for மிளகாய்த்தூள்.
+// Spoken Tamil drops a final ய் (மிளகா, தேங்கா) and a mid-word ை (கடலப்பருப்பு, வெண்டக்கா).
+// A final ை stays: எண்ணை would fold to என்ன (what).
 // Both sides fold to one spelling before they are compared. Vowels stay, so கொடமிளகாய் still needs its own alias.
 // English letters too, after indic-soundex's rewrites: aloo, aalu and alu are one word, so are dhaniya and daniya.
 // Not g/k: JioSaavn found that swap Tamil-only. NO_FOLD keeps three foods apart from words they would become:
@@ -538,7 +540,7 @@ const latinFold = (w: string) => w.replace(/zh/g, 'l').replace(/w/g, 'v').replac
   .replace(/([bdtkgjp])h/g, '$1').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/([a-z])\1/g, '$1')
 const fold = (w: string) => /^[a-z]+$/.test(w) ? (NO_FOLD.has(w) ? w : latinFold(w)) : w
   .replace(/[ஜஸஷ]/g, 'ச').replace(/[ணந]/g, 'ன').replace(/[ளழ]/g, 'ல').replace(/ற/g, 'ர')
-  .replace(/ய்(?=[க-ஹ])/g, '').replace(/([க-ஹ])்\1/g, '$1')
+  .replace(/ய்(?=[க-ஹ]|$)/g, '').replace(/ை(?=[க-ஹ])/g, '').replace(/([க-ஹ])்\1/g, '$1')
   .replace(/़/g, '').replace(/ँ/g, 'ं')
 
 // Tamil script inflects (வெல்லத்தை), so script aliases of 3+ letters match as prefixes.
@@ -1203,10 +1205,15 @@ export function moveStep(s: Session, from: number, to: number): Session {
   return { ...s, steps: order.map(k => s.steps[k]), ingredients: s.ingredients.map(i => ({ ...i, step: i.step < 0 ? i.step : order.indexOf(i.step) })), parts: 1 }
 }
 
-/** A step typed again. Amounts already answered stay; a known food no longer named leaves; a new one joins. */
+/** A step typed again. Amounts already answered stay; a known food no longer named leaves; a new one joins. Emptied, the step goes. */
 export function editStep(s: Session, n: number, text: string): Session {
   const t = text.trim()
-  if (!t || n < 0 || n >= s.steps.length) return s
+  if (n < 0 || n >= s.steps.length) return s
+  if (!t) {
+    const ingredients = s.ingredients.filter(i => i.step !== n).map(i => (i.step > n ? { ...i, step: i.step - 1 } : i))
+    const pending = s.pending === '?' || ingredients.some(i => i.key === s.pending && !i.std) ? s.pending : null
+    return { ...s, steps: s.steps.filter((_, k) => k !== n), ingredients, pending, parts: 1 }
+  }
   const found = extract(t, s.lang, n, true)
   const known = (key: string) => INGREDIENTS.some(e => e.key === key)
   const ingredients = s.ingredients

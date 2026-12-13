@@ -8,7 +8,7 @@ import { checkMethod, READING_NAME, READINGS, tidy, type Reading } from './lib/m
 import { decodeCard, deleteCard, draftId, encodeCard, getDraft, listCards, saveCard, type Card } from './lib/store.ts'
 import { SAMPLES } from './lib/samples.ts'
 import { COURSES, SHELF } from './lib/seeds.ts'
-import { diet, fit, highProtein, jain, likeness, mains, nutrition, scale, SERVES, tasteOf, type Diet } from './lib/food.ts'
+import { diet, fit, highProtein, jain, likeness, mains, nutrition, scale, SERVES, shoppingList, tasteOf, type Diet, type Pick } from './lib/food.ts'
 import { HEARD } from './lib/sampleHeard.ts'
 import { METHOD } from './lib/sampleMethod.ts'
 import { Stamp } from './Stamp.tsx'
@@ -445,6 +445,7 @@ function Recipes({ onOpen }: { onOpen: (c: Card) => void }) {
         {cards?.map(c => <RecipeRow key={c.id} c={c} onOpen={onOpen} all={cards} />)}
         {cards?.length === 0 && <p className="lede">Cards your family sends you are kept here.</p>}
       </div>
+      {cards && <Shopping cards={cards} have={have} />}
       {taste && <>
         <h2 className="rack-head">For your taste</h2>
         <p className="lede">Your box leans {[taste.region, ...taste.traits.map(t => t.toLowerCase())].filter(Boolean).join(', ') || 'many ways'}. These samples share the most with it.</p>
@@ -473,6 +474,58 @@ function Recipes({ onOpen }: { onOpen: (c: Card) => void }) {
           </div>
         ))}
     </section>
+  )
+}
+
+// Several dishes, one list to take to the shop. Export only for now: the list goes out as text a shop's search or a family member can use.
+function Shopping({ cards, have }: { cards: Card[]; have: Set<string> }) {
+  const [picks, setPicks] = useState(getPlan)
+  const [off, setOff] = useState(() => new Set(readJson<string[]>(PLAN.off, [])))
+  const [extra, setExtra] = useState(() => readJson<string[]>(PLAN.extra, []))
+  const [typed, setTyped] = useState('')
+  const [note, setNote] = useState<string | null>(null)
+  const all = [...cards, ...SHELF.map(s => s.card)]
+  const chosen = picks.flatMap(p => { const card = all.find(c => c.id === p.id); return card ? [{ card, serves: p.serves }] : [] })
+  if (!chosen.length) return null
+  const savePicks = (p: Pick[]) => { setPlan(p); setPicks(p) }
+  const saveOff = (s: Set<string>) => { local.set(PLAN.off, JSON.stringify([...s])); setOff(s) }
+  const saveExtra = (e: string[]) => { local.set(PLAN.extra, JSON.stringify(e)); setExtra(e) }
+  // What you said you have in the kitchen starts struck out; a tap brings it back.
+  const struck = (k: string) => off.has(k) !== have.has(k)
+  const rows = shoppingList(chosen)
+  const buy = rows.filter(r => !r.staple), shelf = rows.filter(r => r.staple)
+  const text = () => [`Shopping list: ${chosen.map(c => `${title(c.card.dish)} (${c.serves})`).join(', ')}`, '',
+    ...buy.filter(r => !struck(r.key)).map(r => `- ${title(r.en)}: ${r.amount}`), ...extra.map(e => `- ${e}`),
+    ...(shelf.some(r => !struck(r.key)) ? ['', `Check the shelf: ${shelf.filter(r => !struck(r.key)).map(r => r.en).join(', ')}`] : [])].join('\n')
+  const send = async () => {
+    try { if (navigator.share) return await navigator.share({ text: text(), title: 'Shopping list' }) } catch (e) { if ((e as Error).name === 'AbortError') return }
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text())}`, '_blank')
+  }
+  const row = (r: ReturnType<typeof shoppingList>[number]) => {
+    const x = struck(r.key)
+    return <li key={r.key}><button className={`list-row${x ? ' off' : ''}`} aria-pressed={!x} onClick={() => { const n = new Set(off); if (!n.delete(r.key)) n.add(r.key); saveOff(n) }}>
+      <span className="list-name">{title(r.en)}</span><span className="list-amt">{r.amount}</span>
+      {r.dishes.length > 1 && <span className="list-for">for {r.dishes.map(title).join(', ')}</span>}
+    </button></li>
+  }
+  return (
+    <div className="saved shopping">
+      <h2>Shopping list</h2>
+      {chosen.map(({ card, serves }) => <div key={card.id} className="list-dish">
+        <span className="saved-dish">{title(card.dish)}</span>
+        <label>for <select value={serves} onChange={e => savePicks(picks.map(p => p.id === card.id ? { ...p, serves: Number(e.target.value) } : p))}>{[1, 2, 4, 6, 8].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+        <button className="demo-alt" onClick={() => savePicks(picks.filter(p => p.id !== card.id))}>Remove</button>
+      </div>)}
+      <p className="lede note">Tap an item you already have to cross it out.</p>
+      <ul className="list">{buy.map(row)}{extra.map(e => <li key={e}><button className="list-row" onClick={() => saveExtra(extra.filter(x => x !== e))}><span className="list-name">{e}</span><span className="list-amt">tap to remove</span></button></li>)}</ul>
+      <form className="list-add" onSubmit={e => { e.preventDefault(); const t = typed.trim(); if (t && !extra.includes(t)) saveExtra([...extra, t]); setTyped('') }}>
+        <input value={typed} onChange={e => setTyped(e.target.value)} placeholder="Add an item, like milk" aria-label="Add an item" />
+        <button className="pill" type="submit">Add</button>
+      </form>
+      {shelf.length > 0 && <><h3 className="course-head">Check the shelf</h3><ul className="list">{shelf.map(row)}</ul></>}
+      <button className="big green" onClick={send}>Share list on WhatsApp</button>
+      <button className="big ghost" onClick={() => navigator.clipboard.writeText(text()).then(() => setNote('Copied'), () => setNote('Copy failed. Use Share.'))}>{note ?? 'Copy list'}</button>
+    </div>
   )
 }
 
@@ -1125,8 +1178,10 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
     setEditing(null)
     const next = editStep(s.current, n, text)
     if (next === s.current) return
+    const gone = next.steps.length < s.current.steps.length
+    if (gone) { marks.current.splice(n, 1); setPicked(null) }
     // A food the edit added with a vague amount is asked, as for a new line.
-    const a = next.pending ? null : askNext(next, n)
+    const a = next.pending || gone ? null : askNext(next, n)
     s.current = a?.session ?? next
     setSession(s.current)
     saveDraft()
@@ -1276,6 +1331,7 @@ function CardView({ card, saved, elder, linked, cookFor, setCookFor, onCook, onA
   }, [card.audio])
   const food = nutrition(card)
   const [note, setNote] = useState<string | null>(null)
+  const [planned, setPlanned] = useState(() => getPlan().some(x => x.id === card.id))
   const [voiceNote, setVoiceNote] = useState<string | null>(null)
   const pick = useRef<HTMLInputElement>(null)
   // A card from a link has no audio. The asker adds the WhatsApp voice file, and the step marks
@@ -1575,6 +1631,10 @@ function CardView({ card, saved, elder, linked, cookFor, setCookFor, onCook, onA
           ? <span className="with-icon"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden><path fill="currentColor" d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z" /></svg><span>{sent ? <Bi n={T.sent[card.lang](card.from)} e={T.sent.en(card.from)} /> : <Bi n={T.send[card.lang](card.from)} e={T.send.en(card.from)} />}</span></span>
           : 'Share on WhatsApp'}</button>
         {!elder && <button className="big ghost" onClick={() => shareText(card, shown ? reading : undefined, true).then(t => navigator.clipboard.writeText(t)).then(() => setNote('Copied'), () => setNote('Copy failed. Use Share.'))}>{note ?? 'Copy text'}</button>}
+        {!elder && card.ingredients.length > 0 && <button className="big ghost" onClick={() => {
+          const p = getPlan().filter(x => x.id !== card.id)
+          setPlan(planned ? p : [...p, { id: card.id, serves: cookFor }]); setPlanned(!planned)
+        }}>{planned ? `On your shopping list ✓ (tap to remove)` : `Add to shopping list, for ${cookFor}`}</button>}
         {/* The browser can clear this phone's copy; a file in Downloads or Files outlives it. */}
         {!elder && url && !card.sample && <a className="big ghost" href={url} download={voiceName}>Save {card.to}'s voice as a file</a>}
         {/* After a demo, the next step is the visitor's own voice, not "another" recording they never made. */}
@@ -1598,6 +1658,11 @@ function CardView({ card, saved, elder, linked, cookFor, setCookFor, onCook, onA
 // Cook mode reopens at the step the reader left, so a 3-hour bake does not send them back to step 1.
 // 12 hours covers soaking overnight; after that, or on the last step, it is a new cook.
 const cookKey = (id: string) => `vv.cook.${id}`
+// The shopping plan lives on this phone only, like the cards: dish ids with servings, struck items, typed extras.
+const PLAN = { picks: 'pk.plan', off: 'pk.plan.off', extra: 'pk.plan.extra' } as const
+const readJson = <T,>(k: string, empty: T): T => { try { return JSON.parse(local.get(k) ?? '') as T } catch { return empty } }
+const getPlan = () => readJson<Pick[]>(PLAN.picks, [])
+const setPlan = (p: Pick[]) => local.set(PLAN.picks, JSON.stringify(p))
 // Each Done in cook mode is one "made it": the asker's tally, the card's wear, and a thank-you not yet sent.
 const madeKey = (id: string) => `pk.made.${id}`
 // The "Plain card" toggle shows only once some card on this phone has been cooked.

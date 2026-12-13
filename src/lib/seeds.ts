@@ -105,6 +105,65 @@ const SEEDS: { town: string; cuisine: string; course: Course; lang: Lang; to: st
     'Oru spoon ennai la oru spoon kadugu, oru spoon ulutham paruppu, rendu kaaindha milagai, karuveppilai',
     'Kadalai pottu arai spoon uppu, naalu spoon thengai thuruval kilarunga',
   ] },
+  { town: 'Trichy', cuisine: 'Tamil', course: 'Breakfast', lang: 'ta', to: 'Amma', dish: 'rava upma', lines: [
+    'Oru cup ravai varuthu vechukonga',
+    'Rendu spoon ennai la oru spoon kadugu, oru spoon ulutham paruppu, oru vengayam, rendu pachai milagai, karuveppilai',
+    'Rendu cup thanni, oru spoon uppu pottu kothikka vidunga',
+    'Ravai pottu kattiyillama kilarunga',
+  ] },
+  { town: 'Patna', cuisine: 'Bihari', course: 'Main course', lang: 'hi', to: 'Nani', dish: 'dal tadka', lines: [
+    'एक कटोरी अरहर दाल कुकर में तीन सीटी',
+    'दो चम्मच घी में एक चम्मच जीरा, चार लहसुन, दो सूखी लाल मिर्च',
+    'एक प्याज, एक टमाटर, आधा चम्मच हल्दी, एक चम्मच नमक',
+    'तड़का दाल में डाल के पांच मिनट उबालो',
+  ] },
+  { town: 'Jalandhar', cuisine: 'Punjabi', course: 'Sides', lang: 'hi', to: 'Biji', dish: 'jeera aloo', lines: [
+    'चार आलू उबाल के काट लो',
+    'तीन चम्मच तेल में दो चम्मच जीरा, एक हरी मिर्च',
+    'आधा चम्मच हल्दी, एक चम्मच नमक, एक चम्मच अमचूर डाल के आलू भूनो',
+  ] },
+  { town: 'Kumbakonam', cuisine: 'Tamil', course: 'Sides', lang: 'ta', to: 'Paati', dish: 'keerai masiyal', lines: [
+    'Rendu cup keerai, kaal cup paasi paruppu, rendu pachai milagai, oru thakkali vega vechu masinga',
+    'Oru spoon ennai la oru spoon kadugu, oru spoon seeragam, oru vara milagai thaalichu kottunga',
+    'Arai spoon uppu pottu kalakkunga',
+  ] },
+  { town: 'Thiruvarur', cuisine: 'Tamil', course: 'Snacks', lang: 'ta', to: 'Paati', dish: 'medhu vadai', lines: [
+    'Oru cup ulutham paruppu rendu mani neram oora vechu araikkanum',
+    'Oru vengayam, rendu pachai milagai, oru spoon milagu, karuveppilai, arai spoon uppu kalakkunga',
+    'Rendu cup ennai kaaya vechu vadai suttu edunga',
+  ] },
+  { town: 'Amritsar', cuisine: 'Punjabi', course: 'Snacks', lang: 'hi', to: 'Biji', dish: 'aloo tikki', lines: [
+    'चार आलू उबाल के मसल लो',
+    'आधा कप मटर, एक चम्मच नमक, आधा चम्मच लाल मिर्च पाउडर, एक चम्मच अमचूर मिलाओ',
+    'तवे पे चार चम्मच तेल में टिक्की दोनों तरफ सेको',
+  ] },
+  { town: 'Kolkata', cuisine: 'Bengali', course: 'Sweets', lang: 'hi', to: 'Dida', dish: 'payesh', lines: [
+    'चार कप दूध उबालो',
+    'आधा कप चावल धो के दूध में डालो',
+    'आधा कप चीनी, चार इलायची, दस काजू, दस किशमिश डाल के बीस मिनट पकाओ',
+  ] },
+  { town: 'Srirangam', cuisine: 'Tamil', course: 'Sweets', lang: 'ta', to: 'Paati', dish: 'sakkarai pongal', lines: [
+    'Arai cup pachai arisi, kaal cup paasi paruppu kukkar la moonu visil',
+    'Oru cup vellam kaal cup thanni la karaichu vadikattunga',
+    'Pongal la vellam paagu oothi, naalu spoon nei, pathu munthiri, rendu elakkai pottu kilarunga',
+  ] },
+  { town: 'Patiala', cuisine: 'Punjabi', course: 'Sweets', lang: 'hi', to: 'Biji', dish: 'sooji halwa', lines: [
+    'एक कप सूजी चार चम्मच घी में भूनो',
+    'दो कप पानी में एक कप चीनी उबालो',
+    'चाशनी सूजी में डाल के चार इलायची, दस बादाम मिलाओ',
+  ] },
+  { town: 'Madurai', cuisine: 'Tamil', course: 'Drinks', lang: 'ta', to: 'Amma', dish: 'neer mor', lines: [
+    'Oru cup thayir la moonu cup thanni oothi kadanjukonga',
+    'Oru thundu inji, oru pachai milagai, karuveppilai, arai spoon uppu pottu kalakkunga',
+  ] },
+  { town: 'Amritsar', cuisine: 'Punjabi', course: 'Drinks', lang: 'hi', to: 'Biji', dish: 'meethi lassi', lines: [
+    'दो कप दही, चार चम्मच चीनी, एक कप ठंडा पानी मथ लो',
+    'दो इलायची कूट के डालो',
+  ] },
+  { town: 'Thiruvaiyaru', cuisine: 'Tamil', course: 'Drinks', lang: 'ta', to: 'Paati', dish: 'panakam', lines: [
+    'Arai cup vellam naalu cup thanni la karaichukonga',
+    'Oru spoon sukku podi, rendu elakkai, oru elumichai pizhinju kalakkunga',
+  ] },
 ]
 
 // Run through the real parser, so a shelf card is exactly what a call would have made.

@@ -549,6 +549,9 @@ test('spoken spellings fold to the listed one, without new false matches', () =>
   assert.equal(key('ஜீரகம்'), 'cumin')
   assert.equal(key('பன்னீர்'), 'paneer')
   assert.equal(key('மிளகாத்தூள்'), 'chillipowder')
+  for (const t of ['மிளகா', 'மொளகா', 'milaga', 'molaga']) assert.equal(key(`2 ${t}`), 'chilli', t)
+  assert.equal(key('தேங்கா'), 'coconut', 'spoken Tamil drops a final ய்')
+  for (const [t, k] of [['கடலப்பருப்பு', 'chana'], ['உருளக்கிழங்கு', 'potato'], ['வெண்டக்கா', 'okra'], ['முருங்கக்கா', 'drumstick'], ['பச்சமிளகா', 'chilli'], ['வரமிளகா', 'chilli'], ['மொளகு', 'pepper'], ['பெருங்காத்தூள்', 'hing'], ['ரவ', 'sooji'], ['sakkara', 'sugar']]) assert.equal(key(`2 ${t}`), k, t)
   assert.equal(key('வெள்ளை உளுந்து'), 'urad', 'வெள்ளை (white) is not வெல்லம் (jaggery)')
   for (const t of ['அரை முட்டைகோஸ்', 'muttagose', 'முட்டைகோஸை']) assert.equal(key(t), 'cabbage', t)
   assert.equal(key('rendu muttai'), 'egg')
@@ -792,6 +795,14 @@ test('editStep: an answered amount stays, a food no longer named leaves, a new o
   const asked = handle(newSession('ta'), 'கொஞ்சம் உப்பு போடுங்க', true).session
   assert.equal(asked.pending, 'salt')
   assert.equal(editStep(asked, 0, 'அரை ஸ்பூன் உப்பு போடுங்க').pending, null)
+})
+
+test('editStep: an emptied step goes, with its foods; later foods move up', () => {
+  const s = { ...newSession('ta'), steps: ['a', 'b'], ingredients: [{ key: 'salt', step: 0 }, { key: 'onion', step: 1 }], pending: 'salt' } as unknown as Session
+  const e = editStep(s, 0, '   ')
+  assert.deepEqual(e.steps, ['b'])
+  assert.deepEqual(e.ingredients.map(i => [i.key, i.step]), [['onion', 0]])
+  assert.equal(e.pending, null)
 })
 
 test('askNext: each open amount is asked once, in turn', () => {

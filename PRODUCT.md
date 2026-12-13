@@ -65,7 +65,7 @@ The claim a neighbouring product cannot copy: the call asks about a vague amount
 - Scripted samples: a Hindi and a Tamil demo call (`src/lib/samples.ts`, `public/sample/`). The sample voice is AI (Sarvam Bulbul) and is labelled as a sample.
 - Accuracy: 13 scripted recipe calls, 144 of 144 ingredient checks (`src/lib/recipes.test.ts`). These are typed lines, not recordings.
 - One real 70 s Tamil voice note: all 13 ingredients found (`src/lib/parse.test.ts`).
-- Users: only Samyu's own family has tested the app. There are no user quotes, testimonials or usage numbers. Do not invent any.
+- Users: Samyu's own family, and three people at the finale venue who filled in an ask for Amma (photos on the stage deck's `tried` slide). There are no user quotes, testimonials or usage numbers. Do not invent any.
 - Market figures in the deck are targets, not measurements.
 
 ## Product Principles
