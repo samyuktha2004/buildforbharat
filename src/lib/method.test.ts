@@ -15,7 +15,8 @@ const sample = (): Source => {
 const src = sample()
 const turnsWithIngredients = [...new Set(src.ingredients.map(i => i.step))]
 // A method that cites every spoken turn, so coverage always holds unless a test removes it.
-const good = () => src.steps.map((_, i) => ({ t: `Step from line ${i + 1}`.replace(/\d+/, ''), from: [i] }))
+// Each step carries its line's numbers, because a dropped amount fails.
+const good = () => src.steps.map((l, i) => ({ t: `Step ${[...numbersIn(l)].join(' ')}`, from: [i] }))
 
 test('numbersIn reads digits, Tamil and Devanagari digits, fractions and number words', () => {
   assert.deepEqual([...numbersIn('rendu maanga, 3 spoon')].sort(), [2, 3])
@@ -58,7 +59,7 @@ test('a line number that does not exist fails', () => {
 
 test('script must match the reading', () => {
   assert.equal(checkMethod(good(), src, 'native'), null, 'native steps with no Tamil script')
-  const tamil = good().map(s => ({ ...s, t: 'மாங்காயை நறுக்கவும்' }))
+  const tamil = good().map(s => ({ ...s, t: s.t.replace('Step', 'மாங்காயை நறுக்கவும்') }))
   assert.ok(checkMethod(tamil, src, 'native'))
   assert.equal(checkMethod(tamil, src, 'roman'), null, 'romanised steps with Tamil script')
 })
@@ -92,6 +93,20 @@ test('a tidied method that drops a spoken time fails', () => {
   const timed: Source = { lang: 'hi', steps: ['teen seeti aane do'], ingredients: [] }
   assert.ok(checkMethod([{ t: 'Pressure cook for 3 whistles', from: [0] }], timed, 'en'))
   assert.equal(checkMethod([{ t: 'Pressure cook it', from: [0] }], timed, 'en'), null)
+})
+
+// A live Hindi reply turned "दो आलू, एक गोभी काट लो" into "आलू और गोभी को काट लें".
+test('a tidied method that drops an amount said in that line fails; an amount from a follow-up need not appear', () => {
+  let s: Session = newSession('hi')
+  for (const l of HEARD.hi) s = handle(s, l).session
+  const hi: Source = { lang: 'hi', steps: s.steps, ingredients: s.ingredients }
+  const kept = METHOD.hi.native.map(x => ({ ...x }))
+  assert.ok(checkMethod(kept, hi, 'native'))
+  kept[0].t = 'आलू और गोभी को काट लें।'
+  assert.equal(checkMethod(kept, hi, 'native'), null, 'two potatoes and one cauliflower dropped')
+  // "थोड़ा जीरा" was asked about and answered ½ spoon on another line: the step keeps "थोड़ा".
+  assert.equal(hi.ingredients.find(i => i.key === 'cumin')?.std, '½ spoon')
+  assert.ok(!numbersIn(hi.steps[1]).has(0.5))
 })
 
 test('a tidied method that drops a heat or doneness sign fails, in any reading', () => {

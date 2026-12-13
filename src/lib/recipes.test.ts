@@ -65,7 +65,7 @@ const RECIPES: { name: string; lang: Lang; lines: string[]; expect: Record<strin
     'Oru pidi chinna vengayam, rendu thakkali, rendu murungakkai, moonu kathirikkai podunga',
     'Rendu spoon sambar podi, uppu pottu, paruppu sethu kothikka vidunga',
     'Kothamalli thoovi irakkunga',
-  ], expect: { dal: '1 bowl', water: '3 bowls', turmeric: '?', tamarind: '?', oil: '2 spoons', mustard: '', methi: '', hing: '', curryleaf: '', onion: '1 handful', tomato: '2', drumstick: '2', brinjal: '3', sambarpowder: '2 spoons', salt: '', coriander: '' } },
+  ], expect: { dal: '1 bowl', water: '3 bowls', turmeric: '?', tamarind: '?', oil: '2 spoons', mustard: '', methi: '', hing: '', curryleaf: '', shallot: '1 handful', tomato: '2', drumstick: '2', brinjal: '3', sambarpowder: '2 spoons', salt: '', coriander: '' } },
   { name: 'sambar (script)', lang: 'ta', lines: [
     'ஒரு கிண்ணம் துவரம் பருப்பு கழுவி குக்கர்ல போடுங்க மூணு கிண்ணம் தண்ணி கொஞ்சம் மஞ்சள்',
     'நாலு விசில் விடுங்க',
@@ -74,7 +74,7 @@ const RECIPES: { name: string; lang: Lang; lines: string[]; expect: Record<strin
     'ஒரு பிடி சின்ன வெங்காயம் ரெண்டு தக்காளி ரெண்டு முருங்கைக்காய் மூணு கத்தரிக்காய் போடுங்க',
     'ரெண்டு ஸ்பூன் சாம்பார் பொடி உப்பு போட்டு பருப்பு சேர்த்து கொதிக்க விடுங்க',
     'கொத்தமல்லி தூவி இறக்குங்க',
-  ], expect: { dal: '1 bowl', water: '3 bowls', turmeric: '?', tamarind: '?', oil: '2 spoons', mustard: '', methi: '', hing: '', curryleaf: '', onion: '1 handful', tomato: '2', drumstick: '2', brinjal: '3', sambarpowder: '2 spoons', salt: '', coriander: '' } },
+  ], expect: { dal: '1 bowl', water: '3 bowls', turmeric: '?', tamarind: '?', oil: '2 spoons', mustard: '', methi: '', hing: '', curryleaf: '', shallot: '1 handful', tomato: '2', drumstick: '2', brinjal: '3', sambarpowder: '2 spoons', salt: '', coriander: '' } },
   { name: 'rasam (roman)', lang: 'ta', lines: [
     'Nellikai alavu puli rendu tumbler thanni la karaichukonga',
     'Rendu thakkali pisanju podunga, oru spoon rasam podi, uppu, manjal',
@@ -166,4 +166,30 @@ test('Hindi stage cue lines', () => {
   assert.deepEqual(Object.fromEntries(s.ingredients.map(i => [i.key, i.std ?? ''])), {
     dal: '1 bowl', water: '3 bowls', turmeric: '½ spoon', salt: '', ghee: '1 spoon', cumin: '1 spoon',
     chilli: '2', hing: '1 pinch', onion: '1', tomato: '3', ginger: '1 inch', coriander: '' })
+})
+
+// From recipe.harushi.com's Tamil-English word lists: words the parser lacked or named wrong.
+test('regional vegetables, keerai, maavu and shallots', () => {
+  const k = (line: string, lang: Lang) => extract(line, lang, 0).map(i => `${i.key}:${i.std ?? ''}`)
+  assert.deepEqual(k('oru pidi chinna vengayam, rendu vengayam', 'ta'), ['shallot:1 handful', 'onion:2'])
+  assert.deepEqual(k('முருங்கை கீரை ஒரு கட்டு', 'ta'), ['greens:1 bunch'])
+  // Keerai is any green; palak or pasalai keerai is spinach, one row even when said as two words.
+  assert.deepEqual(k('oru kattu palak keerai', 'ta'), ['spinach:1 bunch'])
+  assert.deepEqual(k('பாலக் கீரை ஒரு கட்டு', 'ta'), ['spinach:1 bunch'])
+  assert.deepEqual(k('oru kattu pasalai keerai', 'ta'), ['spinach:1 bunch'])
+  assert.deepEqual(k('rendu cup dosa maavu, oru cup kadalai maavu', 'ta'), ['batter:2 cups', 'besan:1 cup'])
+  assert.deepEqual(k('நெல்லிக்காய் அளவு புளி', 'ta'), ['tamarind:'])
+  assert.deepEqual(k('oru suraikkai, rendu pudalangai, oru pidi sundakkai, oru spoon perunjeeragam', 'ta'),
+    ['bottlegourd:1', 'snakegourd:2', 'turkeyberry:1 handful', 'fennel:1 spoon'])
+  assert.deepEqual(k('ek lauki, do karela, पाव किलो अरबी', 'hi'), ['bottlegourd:1', 'bittergourd:2', 'taro:¼ kg'])
+  // From Kaggle indian-food-101: two-word foods are one row, not two.
+  assert.deepEqual(k('rendu cup arisi maavu, oru spoon thengai ennai, oru cup thengai paal, rendu spoon ellu ennai', 'ta'),
+    ['riceflour:2 cups', 'coconutoil:1 spoon', 'coconutmilk:1 cup', 'oil:2 spoons'])
+  // A comma or an amount between them makes two foods: a list, not coconut milk.
+  assert.deepEqual(k('thengai, paal', 'ta'), ['coconut:', 'milk:'])
+  assert.deepEqual(k('oru thengai rendu cup paal', 'ta'), ['coconut:1', 'milk:2 cups'])
+  assert.deepEqual(k('arai spoon soda uppu, oru spoon ellu', 'ta'), ['bakingsoda:½ spoon', 'sesame:1 spoon'])
+  assert.deepEqual(k('ek katori chole, ek katori chana dal, do kele', 'hi'), ['chickpeas:1 bowl', 'chana:1 bowl', 'banana:2'])
+  // அவரை is also "him": only அவரைக்காய் is the bean.
+  assert.deepEqual(k('அவரை கேளுங்க', 'ta'), [])
 })

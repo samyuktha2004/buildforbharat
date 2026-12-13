@@ -7,12 +7,13 @@ import { ENGINE_NAME, EngineError, KEYED, getEngine, getKey, retryable, serverOf
 import { checkMethod, READING_NAME, READINGS, tidy, type Reading } from './lib/method.ts'
 import { decodeCard, deleteCard, draftId, encodeCard, getDraft, listCards, saveCard, type Card } from './lib/store.ts'
 import { SAMPLES } from './lib/samples.ts'
+import { COURSES, SHELF } from './lib/seeds.ts'
 import { HEARD } from './lib/sampleHeard.ts'
 import { METHOD } from './lib/sampleMethod.ts'
 import { Stamp } from './Stamp.tsx'
 import { cardImage } from './cardImage.ts'
 
-type Screen = 'home' | 'ring' | 'call' | 'card' | 'cook'
+type Screen = 'home' | 'recipes' | 'ring' | 'call' | 'card' | 'cook'
 type Ear = { start(): void; flush(): void | Promise<void>; pause(): void; resume(): void; stop(): void }
 type Who = { from: string; to: string; dish: string; lang: Lang }
 
@@ -222,7 +223,8 @@ export default function App() {
       {view !== 'home' && <header className="topbar"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={28} height={28} />Pakwaani<Display lang={view === 'ring' || view === 'call' || (view === 'card' && !!fromUrl && !cardInLink) ? who.lang : null} /></header>}
       {view === 'home' && <Display lang={null} />}
       {view === 'home' && badLink && <p className="banner" role="alert">This recipe link is broken or cut short. Ask them to send it again.</p>}
-      {view === 'home' && <Home who={who} setWho={setWho} onDemo={demo} onRecord={w => { setWho(w); setScreen('ring') }} onOpen={c => { setCard(c); setSaved(true); setScreen('card') }} />}
+      {view === 'home' && <Home who={who} setWho={setWho} onDemo={demo} onRecord={w => { setWho(w); setScreen('ring') }} onOpen={c => { setCard(c); setSaved(true); setScreen('card') }} onBrowse={() => setScreen('recipes')} />}
+      {view === 'recipes' && <Recipes onOpen={c => { setCard(c); setSaved(true); setScreen('card') }} />}
       {view === 'ring' && <Ring who={who} saved={draft?.steps.length ?? 0} onSee={given ? () => { setCard(given); setSaved(true); setScreen('card') } : null} onAnswer={() => startCall(who, false)} onSample={fromUrl ? null : () => demo(who.lang)}
         onRestart={() => { if (draft) void deleteCard(draft.id).then(() => setDraft(null)) }} />}
       {view === 'call' && <Call who={who} sample={sample} draft={sample ? null : draft} onDone={(c, ok) => { setDraft(null); setCard(c); setSaved(ok); setScreen('card', true) }} />}
@@ -256,7 +258,7 @@ const isAsk = (a: Ask) => [a?.from, a?.to, a?.dish, a?.lang].every(v => typeof v
 const readAsks = (): Ask[] => { try { const v = JSON.parse(local.get(ASKS) ?? '[]'); return Array.isArray(v) ? v.filter(isAsk) : [] } catch { return [] } }
 const ago = (t: number) => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago` }
 
-function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w: Who) => void; onDemo: (l: Lang) => void; onRecord: (w: Who) => void; onOpen: (c: Card) => void }) {
+function Home({ who, setWho, onDemo, onRecord, onOpen, onBrowse }: { who: Who; setWho: (w: Who) => void; onDemo: (l: Lang) => void; onRecord: (w: Who) => void; onOpen: (c: Card) => void; onBrowse: () => void }) {
   const [cards, setCards] = useState<Card[]>([])
   const [loaded, setLoaded] = useState(false)
   // An ask lives on in WhatsApp, not here: kept on the phone until its card arrives, so the asker can send it again.
@@ -273,12 +275,7 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
   }, [])
   const ready = who.dish.trim() && who.to.trim()
   const [asked, setAsked] = useState(false)
-  const row = (c: Card) => (
-    <button key={c.id} className="saved-row" onClick={() => onOpen(c)}>
-      <span className="saved-dish">{title(c.dish)}</span>
-      <span className="saved-by">{c.to}'s recipe{c.sample && ' · sample'}</span>
-    </button>
-  )
+  const row = (c: Card) => <RecipeRow key={c.id} c={c} onOpen={onOpen} />
   const toRef = useRef<HTMLInputElement>(null)
   const dishRef = useRef<HTMLInputElement>(null)
   // Buttons stay tappable: a disabled button gives no feedback, so testers read it as broken.
@@ -360,6 +357,7 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
           )}
         </div>
       )}
+      <button className="demo-alt browse" onClick={onBrowse}>Recipes from other kitchens →</button>
       <div className="ask">
       <div className="postcard">
         <span className="post-stamp" aria-hidden lang={who.lang}>{who.lang === 'ta' ? 'த' : 'हि'}</span>
@@ -378,6 +376,50 @@ function Home({ who, setWho, onDemo, onRecord, onOpen }: { who: Who; setWho: (w:
       <button className="big ghost" onClick={() => check() && onRecord(who)}>Record on this phone</button>
       </div>
       <Settings lang={who.lang} />
+    </section>
+  )
+}
+
+function RecipeRow({ c, onOpen }: { c: Card; onOpen: (c: Card) => void }) {
+  return (
+    <button className="saved-row" onClick={() => onOpen(c)}>
+      <span className="saved-dish">{title(c.dish)}</span>
+      <span className="saved-by">{c.to}'s recipe{c.sample && ' · sample'}</span>
+    </button>
+  )
+}
+
+// The post office's sorting rack: published recipes, one rack per course, each slot plated with its town. Until the archive exists, the slots hold samples.
+function Recipes({ onOpen }: { onOpen: (c: Card) => void }) {
+  const [cards, setCards] = useState<Card[] | null>(null)
+  useEffect(() => { listCards().then(setCards, () => setCards([])) }, [])
+  return (
+    <section className="recipes">
+      <h1>Recipes</h1>
+      <div className="saved">
+        <h2>Your recipe box</h2>
+        {cards?.map(c => <RecipeRow key={c.id} c={c} onOpen={onOpen} />)}
+        {cards?.length === 0 && <p className="lede">Cards your family sends you are kept here.</p>}
+      </div>
+      <h2 className="rack-head">From other kitchens</h2>
+      <p className="lede">Grouped by course, each with its town. These are samples for now: family recipes appear here once their owners publish them.</p>
+      {COURSES.filter(c => SHELF.some(s => s.course === c)).map(course => (
+        <div key={course}>
+          <h3 className="course-head">{course}</h3>
+          <div className="rack">
+            {SHELF.filter(s => s.course === course).map(({ town, card }) => (
+              <button key={card.id} className="hole" onClick={() => onOpen(card)}>
+                <span className="hole-card">
+                  <span className="hole-dish">{title(card.dish)}</span>
+                  <span className="hole-by">{card.to}'s recipe</span>
+                  <span className="tag">Sample</span>
+                </span>
+                <span className="plate">{town}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
     </section>
   )
 }
@@ -528,6 +570,10 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
   const [interim, setInterim] = useState('')
   const [question, setQuestion] = useState<{ say: string; show: string; note?: string; noteEn?: string } | null>(null)
   const l = who.lang
+  // The sample shows the whole talk, both sides, each with English: a judge sees the app ask and the elder answer.
+  const [talk, setTalk] = useState<{ app: boolean; n: string; e: string }[]>([])
+  // oxlint-disable-next-line react/set-state-in-effect -- every setQuestion in a sample is a turn; one hook beats a wrapper at each call
+  useEffect(() => { if (sample && question) setTalk(t => [...t, { app: true, n: question.say, e: question.show }]) }, [sample, question])
   const [banner, setBanner] = useState<ReactNode>(null)
   const [typed, setTyped] = useState('')
   // Typed mode: the mic cannot hear, so steps are typed one by one, then picked to move or edit.
@@ -653,7 +699,9 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
   const captions = useRef<HTMLDivElement>(null)
   // The slip being asked about can sit under the sticky tray in a long call.
   useEffect(() => { document.querySelector('.call .chips .asking')?.scrollIntoView({ block: 'nearest' }) }, [session.pending])
-  useEffect(() => { const c = captions.current; if (c) c.scrollTop = c.scrollHeight }, [session.steps.length, interim])
+  useEffect(() => { const c = captions.current; if (c) c.scrollTop = c.scrollHeight }, [session.steps.length, interim, talk.length])
+  // A new slip lands in the last row, which a long call puts under the sticky tray.
+  useEffect(() => { document.querySelector('.call .chips li:last-child')?.scrollIntoView({ block: 'nearest' }) }, [session.ingredients.length])
   // A picked step's tools can sit under the paper's bottom edge.
   const isEditing = editing !== null
   useEffect(() => { document.querySelector('.call .step-tools, .call .typed-step form')?.scrollIntoView({ block: 'nearest' }) }, [picked, isEditing])
@@ -812,6 +860,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
     warm(who.lang)
     ;(async () => {
       if (sample) {
+        setQuestion({ say: greeting(who), show: `Hello ${who.to}! ${who.from} is asking for your ${who.dish} recipe. Go ahead.` })
         await say(greeting(who), who.lang, intro(who))
         // After a tapped End the script waits, so its next line cannot answer for the user. Its own "done" it answers itself.
         const wait = async () => { while (s.current.ending && tapped.current && !finished.current && !gone.current) await sleep(200) }
@@ -834,6 +883,8 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
           })
           for (let i = 1; i <= line.length; i += 3) { setInterim(line.slice(0, i)); await sleep(30) }
           await voice
+          setInterim('')
+          setTalk(t => [...t, { app: false, n: line, e: SAMPLES[who.lang].en[k] }])
           if (clip && m) { take_.clips.push(clip); take_.at = m[1] } else take_.ok = false
           await sleep(500)
           await wait()
@@ -1034,7 +1085,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
       {banner && <p className="banner" role="status">{banner}</p>}
       {!sample && deaf && fromUrl && !typing && <button className="big ghost" onClick={() => setTyping(true)}><Bi n={T.typeInstead[l]} e={T.typeInstead.en} /></button>}
       {/* The live region stays mounted, so a new question is announced; display: contents keeps it out of the layout. */}
-      <div className="question-live" aria-live="polite">{question && !paused && <button className="question" aria-description="Tap to hear again" onClick={() => void speak(question.say)}><Bi n={question.say} e={question.show} />{question.note && <span className="note"><Bi n={question.note} e={question.noteEn ?? ''} /></span>}<svg className="replay" viewBox="0 0 24 24" aria-hidden><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>}</div>
+      <div className="question-live" aria-live="polite">{question && !paused && !sample && <button className="question" aria-description="Tap to hear again" onClick={() => void speak(question.say)}><Bi n={question.say} e={question.show} />{question.note && <span className="note"><Bi n={question.note} e={question.noteEn ?? ''} /></span>}<svg className="replay" viewBox="0 0 24 24" aria-hidden><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>}</div>
       {!sample && !paused && !session.ending && session.pending && session.pending !== '?' && askIn(session.pending) !== 'much' && (() => {
         const a = AMOUNTS[askIn(session.pending) as keyof typeof AMOUNTS]
         return <div className="amounts">{a.picks.map(n => (
@@ -1046,7 +1097,8 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
         : replaying ? <button className="big green" onClick={skipReplay}><Bi n={T.resume[l]} e={T.resume.en} /></button>
         : null}
       <div className="captions" ref={captions} role="log" aria-live="polite" aria-label="What was heard" tabIndex={0}>
-        {session.steps.map((t, i) => !typedMode ? <p key={i} lang={scriptLang(t)}>{t}</p> : (
+        {sample && talk.map((t, i) => <p key={i} className={t.app ? 'turn app' : 'turn'}>{t.app ? null : <b className="who-said">{who.to}</b>}<Bi n={t.n} e={t.e} /></p>)}
+        {!sample && session.steps.map((t, i) => !typedMode ? <p key={i} lang={scriptLang(t)}>{t}</p> : (
           // Tap a step to pick it; one row of tools shows under the picked step only.
           <div key={i} className="typed-step">
             {picked === i && editing !== null
@@ -1065,7 +1117,7 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
         ))}
         {/* Half-heard words change every few ms: announced, they would talk over her and the app's voice. */}
         {interim && <p className="interim" aria-hidden>{interim}</p>}
-        {!session.steps.length && !interim && !banner && <p className="hint">{engine !== 'browser' || canRecognise ? <Bi n={T.listening[l]} e={engine !== 'browser' ? `Listening with ${ENGINE_NAME[engine]}` : T.listening.en} /> : 'Type below'}</p>}
+        {!session.steps.length && !talk.length && !interim && !banner && <p className="hint">{engine !== 'browser' || canRecognise ? <Bi n={T.listening[l]} e={engine !== 'browser' ? `Listening with ${ENGINE_NAME[engine]}` : T.listening.en} /> : 'Type below'}</p>}
       </div>
       {!sample && !typedMode && !paused && !session.ending && session.steps.length > 0 && !session.pending &&
         <button className="big ghost change" onClick={() => void take(T.change[l])}><Bi n={T.change[l]} e={T.change.en} /></button>}

@@ -62,6 +62,14 @@ export function checkMethod(raw: unknown, src: Source, reading: Reading): Step[]
     // And every heat or doneness sign: "dheemi aanch" must not become just "cook".
     for (const c of cuesIn(src.steps[f])) if (!out.some(s => s.from.includes(f) && keepsCue(s.t, c))) return null
   }
+  // And every amount said in a cited line ("do aloo" must not become "aloo"). An amount answered
+  // on a later line is not in this line's words, so the step may keep "thoda".
+  // ponytail: 1 is exempt, because "oru", "ek" and English "a" are also articles; a dropped "1 spoon" still passes.
+  for (const i of src.ingredients) {
+    if (!i.std || !cited.has(i.step)) continue
+    const said = numbersIn(src.steps[i.step])
+    for (const x of numbersIn(i.std)) if (x !== 1 && said.has(x) && !out.some(s => s.from.includes(i.step) && numbersIn(s.t).has(x))) return null
+  }
   // Steps follow the spoken order: the model returns the Tamil Tanglish reading backwards. Sort is stable.
   return out.sort((a, b) => Math.min(...a.from) - Math.min(...b.from))
 }

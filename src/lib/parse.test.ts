@@ -140,7 +140,7 @@ test('continue words resume; repeat and next still win when both appear', () => 
 test('number words past five, and amounts of unlisted ingredients become "check" rows', () => {
   const rows = (t: string, lang: 'ta' | 'hi' = 'ta') => extract(t, lang, 0, true).map(i => [i.native, i.std])
   assert.deepEqual(rows('aaru milagai podanum'), [['மிளகாய்', '6']])
-  assert.deepEqual(rows('annasi rendu jathikkai moonu'), [['annasi', '2'], ['jathikkai', '3']])
+  assert.deepEqual(rows('annasi rendu kalpasi moonu'), [['annasi', '2'], ['kalpasi', '3']])
   assert.deepEqual(rows('rendu annasi podanum'), [['annasi', '2']])
   assert.deepEqual(rows('athula oru spoon podunga'), [], 'a verb is not a name')
   assert.deepEqual(rows('moonu visil vaikkanum'), [], 'time is not an amount')
@@ -379,11 +379,11 @@ test('ml and lumps of jaggery keep their unit, never spoons or cups', () => {
 test('everyday measures keep their unit (old rice measures, bunch, sprig, drops, packet, typed short forms)', () => {
   const cases: [Lang, string, string, string][] = [
     ['ta', 'oru padi arisi', 'rice', '1 padi'], ['ta', 'rendu aazhakku arisi', 'rice', '2 aazhakku'], ['ta', 'oru ulakku arisi', 'rice', '1 ulakku'],
-    ['ta', 'oru kattu keerai', 'spinach', '1 bunch'], ['hi', 'do gaddi dhaniya', 'coriander', '2 bunches'], ['ta', 'oru kothu karuveppilai', 'curryleaf', '1 sprig'],
+    ['ta', 'oru kattu keerai', 'greens', '1 bunch'], ['hi', 'do gaddi dhaniya', 'coriander', '2 bunches'], ['ta', 'oru kothu karuveppilai', 'curryleaf', '1 sprig'],
     ['ta', 'rendu sottu ennai', 'oil', '2 drops'], ['hi', 'char boond tel', 'oil', '4 drops'], ['ta', 'oru packet paal', 'milk', '1 packet'],
     ['ta', 'oru paakettu sambar podi', 'sambarpowder', '1 packet'], ['ta', 'rendu dumbler thanni', 'water', '2 glasses'], ['hi', 'do gilas paani', 'water', '2 glasses'],
     ['hi', 'ek lota paani', 'water', '1 lota'], ['ta', '200 gm paneer', 'paneer', '200 g'], ['ta', '200 gms paneer', 'paneer', '200 g'],
-    ['ta', '2 kgs arisi', 'rice', '2 kg'], ['ta', '1 ltr paal', 'milk', '1 litre'], ['ta', 'oru karandi maavu', 'flour', '1 ladle'],
+    ['ta', '2 kgs arisi', 'rice', '2 kg'], ['ta', '1 ltr paal', 'milk', '1 litre'], ['ta', 'oru karandi maavu', 'maavu', '1 ladle'],
     // சின்ன கரண்டி: the small ladle for ghee, oil or rasam. The size word stays on the card.
     ['ta', 'oru chinna karandi nei', 'ghee', '1 small ladle'], ['ta', 'rendu periya karandi thanni', 'water', '2 big ladles'],
   ]
@@ -396,7 +396,7 @@ test('more household measures: ladle and spoon synonyms, pav, rounds, tins, spel
     // Pav is a fixed 250 g, so it converts (padi varies by home, so it does not).
     ['hi', 'ek pav dahi', 'curd', '250 g'], ['hi', 'aadha pav paneer', 'paneer', '125 g'], ['hi', 'dedh pav cheeni', 'sugar', '375 g'], ['hi', 'pav kilo paneer', 'paneer', '¼ kg'],
     ['ta', 'oru suthu ennai', 'oil', '1 round'], ['ta', 'oru kai pidi kothamalli', 'coriander', '1 handful'],
-    ['ta', 'oru kuzhi karandi maavu', 'flour', '1 big ladle'], ['ta', 'oru kopai paal', 'milk', '1 cup'], ['ta', 'oru thamlar arisi', 'rice', '1 glass'],
+    ['ta', 'oru kuzhi karandi maavu', 'maavu', '1 big ladle'], ['ta', 'oru kopai paal', 'milk', '1 cup'], ['ta', 'oru thamlar arisi', 'rice', '1 glass'],
     ['ta', 'oru sittikai perungayam', 'hing', '1 pinch'], ['ta', 'oru tin paal', 'milk', '1 tin'], ['ta', 'oru dabba thayir', 'curd', '1 box'],
   ]
   for (const [lang, line, key, want] of cases) assert.equal(run(lang, [line]).s.ingredients.find(i => i.key === key)?.std, want, line)
@@ -663,6 +663,56 @@ test('spoon fullness keeps the amount; sombu before water is the pot; colour sig
   assert.deepEqual(cuesIn('sunehra hone tak bhuno'), ['colour'])
   assert.deepEqual(cuesIn('ponniram varra varaikkum'), ['colour'])
   assert.deepEqual(cuesIn('brown sugar podunga'), [])
+})
+
+test('an amount after a verb goes to the food after it, not the food before', () => {
+  const keys = (t: string, lang: Lang) => extract(t, lang, 0).map(i => `${i.key}:${i.std ?? ''}`)
+  assert.deepEqual(keys('Beans pottu arai spoon manjal', 'ta'), ['beans:', 'turmeric:½ spoon'])
+  assert.deepEqual(keys('uppu oru spoon manjal arai spoon', 'ta'), ['salt:1 spoon', 'turmeric:½ spoon'], 'right after the food, it is still that food')
+})
+
+test('written vague amounts, two-word tablespoon, and medium, aroma and thick cues', () => {
+  const keys = (t: string, lang: Lang) => extract(t, lang, 0).map(i => `${i.key}:${i.vague ? '?' : i.std ?? ''}`)
+  assert.deepEqual(keys('சிறிதளவு மஞ்சள் தூள்', 'ta'), ['turmeric:?'])
+  assert.deepEqual(keys('கைப்பிடி கொத்தமல்லி', 'ta'), ['coriander:?'])
+  assert.deepEqual(keys('மிளகாய்த்தூள் காரத்திற்கேற்ப', 'ta'), ['chillipowder:?'])
+  assert.deepEqual(keys('ஒரு மேஜை கரண்டி எண்ணெய்', 'ta'), ['oil:1 tbsp'])
+  assert.deepEqual(cuesIn('மிதமான தீயில் வதக்கவும்'), ['medium'])
+  assert.deepEqual(cuesIn('medium flame la vadhakkunga'), ['medium'])
+  assert.deepEqual(cuesIn('nalla vaasanai varra varaikkum varunga'), ['aroma'])
+  assert.deepEqual(cuesIn('pacha vaasanai pogum varai'), ['raw'], 'raw smell is not aroma')
+  assert.deepEqual(cuesIn('गाढ़ा होने तक पकाओ'), ['thick'])
+  assert.deepEqual(cuesIn('kettiyaagum varai kilarunga'), ['thick'])
+  assert.deepEqual(cuesIn('oru katti vellam'), [], 'katti is a lump, not thick')
+})
+
+test('Hebbar Hindi signs and spice-table names: caught, and their look-alikes left alone', () => {
+  const keys = (t: string, lang: Lang) => extract(t, lang, 0).map(i => `${i.key}:${i.std ?? ''}`)
+  assert.deepEqual(cuesIn('तब तक पकाएं जब तक तेल अलग न हो जाए'), ['oil'])
+  assert.deepEqual(cuesIn('tel alag hone tak bhuno'), ['oil'])
+  assert.deepEqual(cuesIn('दाल को खुशबूदार होने तक भूनें'), ['aroma'])
+  assert.deepEqual(cuesIn('khushbu aane tak bhuno'), ['aroma'])
+  assert.deepEqual(cuesIn('manam varra varaikkum varuthu'), ['aroma'])
+  assert.deepEqual(cuesIn('तड़के को फूटने दें'), ['splutter'])
+  assert.deepEqual(cuesIn('pacha vaasanai pogum varai'), ['raw'], 'raw smell is not aroma')
+  assert.deepEqual(cuesIn('alag kadhai mein tel garam karo'), [], 'another pan is not oil separating')
+  assert.deepEqual(keys('ek chammach kala namak', 'hi'), ['blacksalt:1 spoon'])
+  assert.deepEqual(keys('sendha namak daalo', 'hi'), ['rocksalt:'])
+  assert.deepEqual(keys('ek chammach namak', 'hi'), ['salt:1 spoon'])
+  assert.deepEqual(keys('kal uppu podunga', 'ta'), ['salt:'], 'kal uppu is everyday salt')
+  assert.deepEqual(keys('do kali mirch', 'hi'), ['pepper:2'])
+  assert.deepEqual(keys('ek chammach sabut dhaniya', 'hi'), ['corianderseed:1 spoon'])
+  assert.deepEqual(keys('hara dhaniya daalo', 'hi'), ['coriander:'])
+  assert.deepEqual(keys('dhaniya powder', 'hi'), ['corianderpowder:'])
+  assert.deepEqual(keys('அரை ஸ்பூன் சுக்கு', 'ta'), ['dryginger:½ spoon'])
+  assert.deepEqual(keys('thoda adrak', 'hi').map(k => k.split(':')[0]), ['ginger'])
+  assert.deepEqual(keys('ek chutki jaiphal', 'hi'), ['nutmeg:1 pinch'])
+  assert.deepEqual(keys('ek chammach shahi jeera', 'hi'), ['shahjeera:1 spoon'])
+  assert.deepEqual(keys('ek chammach jeera', 'hi'), ['cumin:1 spoon'])
+  assert.deepEqual(keys('do chammach shahad', 'hi'), ['honey:2 spoons'])
+  assert.deepEqual(keys('ஒரு ஸ்பூன் தேன்', 'ta'), ['honey:1 spoon'])
+  assert.deepEqual(keys('ஒரு தேங்காய்', 'ta'), ['coconut:1'], 'தேங்காய் is not தேன்')
+  assert.deepEqual(keys('then add salt', 'ta'), ['salt:'], 'English "then" is not honey')
 })
 
 test('spelling hints: the asked dish first, then that language staples, inside Sarvam 50', () => {

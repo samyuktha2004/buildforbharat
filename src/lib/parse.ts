@@ -10,26 +10,37 @@ export const INGREDIENTS: Entry[] = [
   { key: 'jaggery', en: 'jaggery', ta: 'வெல்லம்', hi: 'गुड़', aliases: ['jaggery', 'vellam', 'வெல்லம்', 'வெல்ல', 'gud', 'gur', 'गुड़'] },
   { key: 'mustard', en: 'mustard seeds', ta: 'கடுகு', hi: 'राई', aliases: ['mustard', 'kadugu', 'கடுகு', 'rai', 'राई', 'sarson', 'सरसों'] },
   { key: 'cumin', en: 'cumin', ta: 'சீரகம்', hi: 'जीरा', aliases: ['cumin', 'jeera', 'jeeragam', 'seeragam', 'சீரகம்', 'சீரக', 'जीरा'] },
+  { key: 'sweetpotato', en: 'sweet potato', ta: 'சர்க்கரைவள்ளிக்கிழங்கு', hi: 'शकरकंद', aliases: ['sweet potato', 'sakkaravalli kizhangu', 'sakkaravalli', 'சர்க்கரைவள்ளிக்கிழங்கு', 'சர்க்கரைவள்ளி', 'shakarkandi', 'शकरकंद', 'शकरकंदी'] },
   { key: 'potato', en: 'potato', ta: 'உருளைக்கிழங்கு', hi: 'आलू', aliases: ['potato', 'potatoes', 'aloo', 'आलू', 'urulai', 'உருளைக்கிழங்கு', 'உருளை'] },
   { key: 'cauliflower', en: 'cauliflower', ta: 'காலிஃபிளவர்', hi: 'गोभी', aliases: ['cauliflower', 'gobhi', 'गोभी', 'காலிஃபிளவர்'] },
+  // Found missing or split in two by checking Kaggle indian-food-101's ingredient names (facts only) against the parser.
+  { key: 'bakingsoda', en: 'baking soda', ta: 'சோடா உப்பு', hi: 'मीठा सोडा', aliases: ['baking soda', 'soda uppu', 'சோடா உப்பு', 'meetha soda', 'मीठा सोडा', 'soda', 'சோடா', 'सोडा'] },
+  // Two-word names, so "kala namak" is not plain salt. Tamil "kal uppu" is everyday crystal salt and stays salt.
+  { key: 'blacksalt', en: 'black salt', ta: 'கருப்பு உப்பு', hi: 'काला नमक', aliases: ['black salt', 'kala namak', 'kaala namak', 'काला नमक', 'कला नमक', 'karuppu uppu', 'கருப்பு உப்பு'] },
+  { key: 'rocksalt', en: 'rock salt', ta: 'இந்துப்பு', hi: 'सेंधा नमक', aliases: ['rock salt', 'sendha namak', 'sendha', 'सेंधा नमक', 'सेंधा', 'induppu', 'இந்துப்பு'] },
   { key: 'salt', en: 'salt', ta: 'உப்பு', hi: 'नमक', aliases: ['salt', 'uppu', 'உப்பு', 'namak', 'नमक'] },
   // Before chilli, so "milagai thool" is the powder. Not "lal mirch": "do sookhi lal mirch" is 2 whole chillies.
   { key: 'chillipowder', en: 'chilli powder', ta: 'மிளகாய்த்தூள்', hi: 'लाल मिर्च पाउडर', aliases: ['chilli powder', 'mirch powder', 'mirchi powder', 'milagai thool', 'milagai podi', 'மிளகாய்த்தூள்', 'மிளகாய் தூள்', 'மிளகாய்ப்பொடி', 'மிளகாய் பொடி', 'मिर्च पाउडर', 'मिर्ची पाउडर'] },
   { key: 'chilli', en: 'chilli', ta: 'மிளகாய்', hi: 'मिर्च', aliases: ['chilli', 'milagai', 'மிளகாய்', 'mirch', 'mirchi', 'मिर्च', 'मिर्ची'] },
   { key: 'pepper', en: 'black pepper', ta: 'மிளகு', hi: 'काली मिर्च', aliases: ['pepper', 'milagu', 'மிளகு', 'kali mirch', 'काली मिर्च'] },
   { key: 'turmeric', en: 'turmeric', ta: 'மஞ்சள்', hi: 'हल्दी', aliases: ['turmeric', 'manjal', 'மஞ்சள்', 'haldi', 'हल्दी', 'manja podi', 'manjal podi', 'manjal thool', 'மஞ்சப்பொடி', 'மஞ்ச பொடி', 'மஞ்சத்தூள்', 'மஞ்சள்பொடி'] },
-  { key: 'oil', en: 'oil', ta: 'எண்ணெய்', hi: 'तेल', aliases: ['oil', 'ennai', 'ennei', 'எண்ணெய்', 'எண்ணை', 'நல்லெண்ணெய்', 'நல்லெண்ணை', 'nallennai', 'sesame oil', 'tel', 'तेल'] },
+  { key: 'oil', en: 'oil', ta: 'எண்ணெய்', hi: 'तेल', aliases: ['ellu ennai', 'எள்ளு எண்ணெய்', 'til tel', 'oil', 'ennai', 'ennei', 'எண்ணெய்', 'எண்ணை', 'நல்லெண்ணெய்', 'நல்லெண்ணை', 'nallennai', 'sesame oil', 'tel', 'तेल'] },
   { key: 'ghee', en: 'ghee', ta: 'நெய்', hi: 'घी', aliases: ['ghee', 'nei', 'ney', 'நெய்', 'घी'] },
+  // Before onion: chinna vengayam is the small sambar onion, not a big one.
+  { key: 'shallot', en: 'shallots (small onions)', ta: 'சின்ன வெங்காயம்', hi: 'छोटा प्याज़', aliases: ['pearl onions', 'pearl onion', 'chinna vengayam', 'chinna venkayam', 'sambar vengayam', 'சின்ன வெங்காயம்', 'சின்னவெங்காயம்', 'சாம்பார் வெங்காயம்', 'shallot', 'shallots', 'small onion', 'small onions', 'छोटा प्याज़', 'छोटा प्याज'] },
   { key: 'onion', en: 'onion', ta: 'வெங்காயம்', hi: 'प्याज़', aliases: ['onion', 'onions', 'vengayam', 'venkayam', 'வெங்காயம்', 'வெங்காயத்தாள்', 'pyaz', 'प्याज', 'प्याज़', 'kanda'] },
   { key: 'tomato', en: 'tomato', ta: 'தக்காளி', hi: 'टमाटर', aliases: ['tomato', 'tomatoes', 'thakkali', 'தக்காளி', 'tamatar', 'टमाटर'] },
   { key: 'tamarind', en: 'tamarind', ta: 'புளி', hi: 'इमली', aliases: ['tamarind', 'puli', 'புளி', 'imli', 'इमली'] },
   { key: 'curryleaf', en: 'curry leaves', ta: 'கறிவேப்பிலை', hi: 'करी पत्ता', aliases: ['curry leaves', 'karuveppilai', 'kariveppilai', 'கறிவேப்பிலை', 'கருவேப்பிலை', 'கறிவேப்பில', 'கருவேப்பில', 'kadi patta', 'curry patta', 'करी पत्ता', 'कड़ी पत्ता'] },
   // Before coriander, so "dhaniya powder" is the powder and "hara dhaniya" the leaves.
   { key: 'corianderpowder', en: 'coriander powder', ta: 'மல்லித்தூள்', hi: 'धनिया पाउडर', aliases: ['coriander powder', 'dhaniya powder', 'dhania powder', 'malli thool', 'malli podi', 'மல்லித்தூள்', 'மல்லி தூள்', 'மல்லிப்பொடி', 'மல்லி பொடி', 'கொத்தமல்லித்தூள்', 'கொத்தமல்லி தூள்', 'धनिया पाउडर'] },
+  { key: 'corianderseed', en: 'coriander seeds', ta: 'மல்லி விதை', hi: 'साबुत धनिया', aliases: ['coriander seeds', 'coriander seed', 'sabut dhaniya', 'sabut dhania', 'साबुत धनिया', 'dhaniya beej', 'धनिया बीज', 'malli vidhai', 'மல்லி விதை'] },
   { key: 'coriander', en: 'coriander', ta: 'கொத்தமல்லி', hi: 'धनिया', aliases: ['coriander', 'kothamalli', 'கொத்தமல்லி', 'dhaniya', 'धनिया'] },
   { key: 'garlic', en: 'garlic', ta: 'பூண்டு', hi: 'लहसुन', aliases: ['garlic', 'poondu', 'பூண்டு', 'lehsun', 'lahsun', 'लहसुन'] },
+  { key: 'dryginger', en: 'dry ginger', ta: 'சுக்கு', hi: 'सोंठ', aliases: ['dry ginger', 'sonth', 'saunth', 'सोंठ', 'सौंठ', 'sukku', 'சுக்கு'] },
   { key: 'ginger', en: 'ginger', ta: 'இஞ்சி', hi: 'अदरक', aliases: ['ginger', 'inji', 'இஞ்சி', 'adrak', 'अदरक'] },
-  { key: 'rice', en: 'rice', ta: 'அரிசி', hi: 'चावल', aliases: ['rice', 'arisi', 'அரிசி', 'chawal', 'चावल', 'sadham', 'சாதம்', 'pachcharisi', 'pacharisi', 'பச்சரிசி', 'bhaat', 'भात'] },
+  { key: 'riceflour', en: 'rice flour', ta: 'அரிசி மாவு', hi: 'चावल का आटा', aliases: ['rice flour', 'arisi maavu', 'அரிசி மாவு', 'அரிசிமாவு'] },
+  { key: 'rice', en: 'rice', ta: 'அரிசி', hi: 'चावल', aliases: ['rice', 'arisi', 'அரிசி', 'chawal', 'चावल', 'sadham', 'சாதம்', 'sooru', 'soru', 'சோறு', 'pachcharisi', 'pacharisi', 'பச்சரிசி', 'bhaat', 'भात'] },
   // Two-word dals first, so "kadalai paruppu" is one chana dal, not chana and dal.
   { key: 'moong', en: 'moong dal', ta: 'பாசிப்பருப்பு', hi: 'मूंग दाल', aliases: ['moong dal', 'pasi paruppu', 'pasiparuppu', 'பாசிப்பருப்பு', 'பாசி பருப்பு', 'मूंग दाल', 'moong', 'मूंग'] },
   { key: 'chana', en: 'chana dal', ta: 'கடலைப்பருப்பு', hi: 'चना दाल', aliases: ['chana dal', 'kadalai paruppu', 'kadala paruppu', 'கடலைப்பருப்பு', 'கடலை பருப்பு', 'चना दाल', 'चने की दाल'] },
@@ -38,14 +49,19 @@ export const INGREDIENTS: Entry[] = [
   { key: 'water', en: 'water', ta: 'தண்ணீர்', hi: 'पानी', aliases: ['water', 'thanni', 'thanneer', 'தண்ணீர்', 'தண்ணி', 'pani', 'पानी'] },
   { key: 'milk', en: 'milk', ta: 'பால்', hi: 'दूध', aliases: ['milk', 'paal', 'பால்', 'doodh', 'दूध'] },
   { key: 'sugar', en: 'sugar', ta: 'சர்க்கரை', hi: 'चीनी', aliases: ['sugar', 'sakkarai', 'சர்க்கரை', 'cheeni', 'चीनी', 'shakkar', 'शक्कर', 'seeni', 'சீனி', 'சக்கரை'] },
+  { key: 'coconutoil', en: 'coconut oil', ta: 'தேங்காய் எண்ணெய்', hi: 'नारियल तेल', aliases: ['coconut oil', 'thengai ennai', 'thenga ennai', 'தேங்காய் எண்ணெய்', 'தேங்காயெண்ணெய்', 'nariyal tel', 'नारियल तेल'] },
+  { key: 'coconutmilk', en: 'coconut milk', ta: 'தேங்காய்ப் பால்', hi: 'नारियल का दूध', aliases: ['coconut milk', 'thengai paal', 'thenga paal', 'தேங்காய் பால்', 'தேங்காய்ப் பால்', 'தேங்காய்ப்பால்', 'nariyal doodh', 'नारियल दूध'] },
   { key: 'coconut', en: 'coconut', ta: 'தேங்காய்', hi: 'नारियल', aliases: ['coconut', 'thengai', 'thenga', 'தேங்காய்', 'nariyal', 'नारियल'] },
   { key: 'hing', en: 'asafoetida', ta: 'பெருங்காயம்', hi: 'हींग', aliases: ['asafoetida', 'hing', 'perungayam', 'பெருங்காயம்', 'हींग'] },
-  { key: 'flour', en: 'wheat flour', ta: 'கோதுமை மாவு', hi: 'आटा', aliases: ['flour', 'atta', 'आटा', 'maavu', 'மாவு'] },
+  { key: 'flour', en: 'wheat flour', ta: 'கோதுமை மாவு', hi: 'आटा', aliases: ['wheat flour', 'atta', 'आटा', 'godhumai maavu', 'gothumai maavu', 'கோதுமை மாவு', 'கோதுமைமாவு'] },
+  // Tamil maavu is any flour or a ground batter; dosa and idli maavu are always batter.
+  { key: 'batter', en: 'batter', ta: 'மாவு', hi: 'घोल', aliases: ['dosa maavu', 'dosai maavu', 'idli maavu', 'idly maavu', 'தோசை மாவு', 'தோசைமாவு', 'இட்லி மாவு', 'இட்லிமாவு', 'batter'] },
+  { key: 'maavu', en: 'flour or batter', ta: 'மாவு', hi: 'आटा', aliases: ['flour', 'maavu', 'mavu', 'மாவு'] },
   { key: 'masala', en: 'garam masala', ta: 'மசாலா', hi: 'गरम मसाला', aliases: ['masala', 'garam masala', 'மசாலா', 'मसाला', 'गरम मसाला'] },
   { key: 'rasampowder', en: 'rasam powder', ta: 'ரசப்பொடி', hi: 'रसम पाउडर', aliases: ['rasam podi', 'rasapodi', 'rasam powder', 'ரசப்பொடி', 'ரசம் பொடி', 'रसम पाउडर'] },
   { key: 'sambarpowder', en: 'sambar powder', ta: 'சாம்பார் பொடி', hi: 'सांभर पाउडर', aliases: ['sambar podi', 'sambar powder', 'சாம்பார் பொடி', 'சாம்பார்பொடி', 'सांभर पाउडर'] },
   { key: 'methi', en: 'fenugreek', ta: 'வெந்தயம்', hi: 'मेथी', aliases: ['kasuri methi', 'methi', 'fenugreek', 'vendhayam', 'வெந்தயம்', 'मेथी', 'कसूरी मेथी'] },
-  { key: 'paneer', en: 'paneer', ta: 'பனீர்', hi: 'पनीर', aliases: ['paneer', 'पनीर', 'பனீர்'] },
+  { key: 'paneer', en: 'paneer', ta: 'பனீர்', hi: 'पनीर', aliases: ['cottage cheese', 'paneer', 'पनीर', 'பனீர்', 'chhena', 'chenna', 'छेना'] },
   { key: 'curd', en: 'curd', ta: 'தயிர்', hi: 'दही', aliases: ['curd', 'yogurt', 'thayir', 'தயிர்', 'dahi', 'दही'] },
   { key: 'peas', en: 'green peas', ta: 'பட்டாணி', hi: 'मटर', aliases: ['peas', 'matar', 'मटर', 'pattani', 'பட்டாணி'] },
   // Before egg: முட்டைகோஸ் starts with முட்டை.
@@ -63,28 +79,61 @@ export const INGREDIENTS: Entry[] = [
   { key: 'sooji', en: 'semolina', ta: 'ரவை', hi: 'सूजी', aliases: ['sooji', 'सूजी', 'rava', 'ravai', 'रवा', 'ரவை', 'ரவா', 'semolina'] },
   { key: 'cashew', en: 'cashew', ta: 'முந்திரி', hi: 'काजू', aliases: ['cashew', 'cashews', 'kaju', 'काजू', 'munthiri', 'mundhiri', 'முந்திரி'] },
   { key: 'raisin', en: 'raisins', ta: 'உலர் திராட்சை', hi: 'किशमिश', aliases: ['raisins', 'raisin', 'kishmish', 'kismis', 'किशमिश', 'கிஸ்மிஸ்', 'உலர் திராட்சை'] },
+  // Keerai is any leafy green, so it is not spinach. Above drumstick: the first exact match wins, so முருங்கை கீரை is greens, not drumstick.
+  { key: 'greens', en: 'greens (keerai)', ta: 'கீரை', hi: 'साग', aliases: ['murungai keerai', 'முருங்கைக்கீரை', 'முருங்கை கீரை', 'arai keerai', 'arakeerai', 'அரைக்கீரை', 'mulai keerai', 'முளைக்கீரை', 'siru keerai', 'சிறுகீரை', 'keerai', 'கீரை', 'saag', 'साग', 'greens'] },
   { key: 'drumstick', en: 'drumstick', ta: 'முருங்கைக்காய்', hi: 'सहजन', aliases: ['drumstick', 'drumsticks', 'murungakkai', 'முருங்கைக்காய்', 'முருங்கை', 'sahjan', 'सहजन'] },
   { key: 'brinjal', en: 'brinjal', ta: 'கத்தரிக்காய்', hi: 'बैंगन', aliases: ['brinjal', 'eggplant', 'kathirikkai', 'kathrikai', 'கத்தரிக்காய்', 'கத்திரிக்காய்', 'baingan', 'बैंगन'] },
   // "elumichai alavu puli" is lemon-sized tamarind, not lemon: SIZE_REF skips it before "alavu".
   { key: 'lemon', en: 'lemon', ta: 'எலுமிச்சை', hi: 'नींबू', aliases: ['lemon', 'lemons', 'elumichai', 'எலுமிச்சை', 'எலுமிச்சம்', 'nimbu', 'नींबू', 'निंबू'] },
   { key: 'peanut', en: 'peanuts', ta: 'வேர்க்கடலை', hi: 'मूंगफली', aliases: ['peanut', 'peanuts', 'verkadalai', 'nilakadalai', 'வேர்க்கடலை', 'நிலக்கடலை', 'moongphali', 'mungfali', 'मूंगफली'] },
-  { key: 'besan', en: 'gram flour', ta: 'கடலை மாவு', hi: 'बेसन', aliases: ['besan', 'बेसन', 'kadalai maavu', 'கடலை மாவு', 'gram flour'] },
-  { key: 'cinnamon', en: 'cinnamon', ta: 'பட்டை', hi: 'दालचीनी', aliases: ['cinnamon', 'dalchini', 'दालचीनी', 'pattai', 'பட்டை'] },
+  { key: 'besan', en: 'gram flour', ta: 'கடலை மாவு', hi: 'बेसन', aliases: ['besan flour', 'chickpea flour', 'besan', 'बेसन', 'kadalai maavu', 'கடலை மாவு', 'gram flour'] },
+  { key: 'cinnamon', en: 'cinnamon', ta: 'பட்டை', hi: 'दालचीनी', aliases: ['cinnamon', 'dalchini', 'दालचीनी', 'ilavangapattai', 'ilavangappattai', 'லவங்கப்பட்டை', 'இலவங்கப்பட்டை', 'pattai', 'பட்டை'] },
   { key: 'clove', en: 'cloves', ta: 'கிராம்பு', hi: 'लौंग', aliases: ['laung', 'लौंग', 'krambu', 'kirambu', 'கிராம்பு'] },
-  { key: 'fennel', en: 'fennel seeds', ta: 'சோம்பு', hi: 'सौंफ', aliases: ['fennel', 'saunf', 'सौंफ', 'sombu', 'சோம்பு'] },
+  { key: 'fennel', en: 'fennel seeds', ta: 'சோம்பு', hi: 'सौंफ', aliases: ['fennel', 'saunf', 'सौंफ', 'sombu', 'சோம்பு', 'perunjeeragam', 'perunjeerakam', 'பெருஞ்சீரகம்'] },
   { key: 'mint', en: 'mint', ta: 'புதினா', hi: 'पुदीना', aliases: ['mint', 'pudina', 'पुदीना', 'புதினா'] },
-  { key: 'spinach', en: 'spinach', ta: 'கீரை', hi: 'पालक', aliases: ['spinach', 'palak', 'पालक', 'keerai', 'கீரை', 'பாலக்', 'பாலக்கீரை'] },
+  { key: 'spinach', en: 'spinach', ta: 'பசலைக்கீரை', hi: 'पालक', aliases: ['palak keerai', 'பாலக் கீரை', 'spinach', 'palak', 'पालक', 'pasalai keerai', 'pasali keerai', 'பசலைக்கீரை', 'பசலை கீரை', 'பாலக்', 'பாலக்கீரை'] },
   { key: 'okra', en: 'okra', ta: 'வெண்டைக்காய்', hi: 'भिंडी', aliases: ['okra', 'ladies finger', 'bhindi', 'भिंडी', 'vendakkai', 'வெண்டைக்காய்'] },
   { key: 'carrot', en: 'carrot', ta: 'கேரட்', hi: 'गाजर', aliases: ['carrot', 'carrots', 'gajar', 'गाजर', 'கேரட்'] },
-  { key: 'capsicum', en: 'capsicum', ta: 'குடைமிளகாய்', hi: 'शिमला मिर्च', aliases: ['capsicum', 'shimla mirch', 'शिमला मिर्च', 'kudaimilagai', 'kudamilagai', 'kodamilagai', 'குடைமிளகாய்', 'குடமிளகாய்', 'கொடமிளகாய்'] },
+  { key: 'capsicum', en: 'capsicum', ta: 'குடைமிளகாய்', hi: 'शिमला मिर्च', aliases: ['bell pepper', 'bell peppers', 'capsicum', 'shimla mirch', 'शिमला मिर्च', 'kudaimilagai', 'kudamilagai', 'kodamilagai', 'குடைமிளகாய்', 'குடமிளகாய்', 'கொடமிளகாய்'] },
   { key: 'butter', en: 'butter', ta: 'வெண்ணெய்', hi: 'मक्खन', aliases: ['butter', 'makhan', 'मक्खन', 'vennai', 'வெண்ணெய்'] },
   { key: 'poha', en: 'flattened rice', ta: 'அவல்', hi: 'पोहा', aliases: ['poha', 'पोहा', 'aval', 'அவல்'] },
   // Found missing by running 50 everyday kitchen words in both languages through the parser.
-  { key: 'maida', en: 'maida (refined flour)', ta: 'மைதா', hi: 'मैदा', aliases: ['maida', 'மைதா', 'मैदा'] },
+  { key: 'maida', en: 'maida (refined flour)', ta: 'மைதா', hi: 'मैदा', aliases: ['maida flour', 'all purpose flour', 'refined flour', 'maida', 'மைதா', 'मैदा'] },
   { key: 'beans', en: 'beans', ta: 'பீன்ஸ்', hi: 'बीन्स', aliases: ['beans', 'பீன்ஸ்', 'बीन्स'] },
   { key: 'radish', en: 'radish', ta: 'முள்ளங்கி', hi: 'मूली', aliases: ['radish', 'mooli', 'mullangi', 'முள்ளங்கி', 'मूली'] },
   { key: 'buttermilk', en: 'buttermilk', ta: 'மோர்', hi: 'छाछ', aliases: ['buttermilk', 'mor', 'moru', 'மோர்', 'chaas', 'छाछ', 'mattha', 'मट्ठा'] },
   { key: 'cream', en: 'cream', ta: 'க்ரீம்', hi: 'मलाई', aliases: ['cream', 'malai', 'मलाई', 'க்ரீம்', 'கிரீம்'] },
+  // Found missing by checking recipe.harushi.com's Tamil-English word lists against the parser.
+  { key: 'broadbeans', en: 'broad beans', ta: 'அவரைக்காய்', hi: 'सेम', aliases: ['broad beans', 'avarakkai', 'avaraikkai', 'avarakai', 'அவரைக்காய்', 'sem', 'सेम'] },
+  { key: 'ridgegourd', en: 'ridge gourd', ta: 'பீர்க்கங்காய்', hi: 'तुरई', aliases: ['ridge gourd', 'peerkangai', 'beerkangai', 'peerkankai', 'பீர்க்கங்காய்', 'பீர்க்கை', 'turai', 'tori', 'torai', 'तुरई', 'तोरी'] },
+  { key: 'snakegourd', en: 'snake gourd', ta: 'புடலங்காய்', hi: 'चिचिंडा', aliases: ['snake gourd', 'pudalangai', 'pudalankai', 'புடலங்காய்', 'புடலை', 'chichinda', 'चिचिंडा'] },
+  { key: 'bottlegourd', en: 'bottle gourd', ta: 'சுரைக்காய்', hi: 'लौकी', aliases: ['bottle gourd', 'suraikkai', 'suraikai', 'soraikkai', 'சுரைக்காய்', 'சொரைக்காய்', 'lauki', 'ghiya', 'doodhi', 'लौकी', 'घीया'] },
+  { key: 'bittergourd', en: 'bitter gourd', ta: 'பாகற்காய்', hi: 'करेला', aliases: ['bitter gourd', 'pavakkai', 'paavakkai', 'pagarkai', 'பாகற்காய்', 'பாவக்காய்', 'karela', 'करेला'] },
+  { key: 'rawbanana', en: 'raw banana', ta: 'வாழைக்காய்', hi: 'कच्चा केला', aliases: ['raw banana', 'plantain', 'vazhakkai', 'valakkai', 'vazhaikkai', 'வாழைக்காய்', 'kachcha kela', 'कच्चा केला'] },
+  { key: 'cucumber', en: 'cucumber', ta: 'வெள்ளரிக்காய்', hi: 'खीरा', aliases: ['cucumber', 'vellarikkai', 'vellari', 'வெள்ளரிக்காய்', 'வெள்ளரி', 'kheera', 'khira', 'खीरा'] },
+  { key: 'taro', en: 'taro (colocasia)', ta: 'சேப்பங்கிழங்கு', hi: 'अरबी', aliases: ['taro', 'colocasia', 'seppankizhangu', 'seppankilangu', 'சேப்பங்கிழங்கு', 'arbi', 'arvi', 'अरबी', 'अरवी'] },
+  { key: 'yam', en: 'elephant yam', ta: 'கருணைக்கிழங்கு', hi: 'जिमीकंद', aliases: ['elephant yam', 'yam', 'karunaikizhangu', 'karunai kizhangu', 'கருணைக்கிழங்கு', 'jimikand', 'suran', 'जिमीकंद', 'सूरन'] },
+  // No common Hindi name: the Hindi field is the Tamil word in Devanagari, for the native-speaker check.
+  { key: 'turkeyberry', en: 'turkey berry', ta: 'சுண்டைக்காய்', hi: 'सुंडैक्काय', aliases: ['turkey berry', 'sundakkai', 'sundaikkai', 'சுண்டைக்காய்'] },
+  // Also a size ("nellikai alavu puli"): SIZE_REF skips it before "alavu".
+  { key: 'amla', en: 'amla (gooseberry)', ta: 'நெல்லிக்காய்', hi: 'आंवला', aliases: ['amla', 'gooseberry', 'nellikkai', 'nellikai', 'நெல்லிக்காய்', 'aonla', 'आंवला', 'आँवला'] },
+  { key: 'guava', en: 'guava', ta: 'கொய்யாக்காய்', hi: 'अमरूद', aliases: ['guava', 'koyyakkai', 'koyya', 'கொய்யாக்காய்', 'கொய்யா', 'amrood', 'amrud', 'अमरूद'] },
+  // Sesame below oil: "ellu ennai" is oil.
+  { key: 'sesame', en: 'sesame seeds', ta: 'எள்ளு', hi: 'तिल', aliases: ['sesame seeds', 'sesame', 'ellu', 'எள்ளு', 'எள்', 'til', 'तिल'] },
+  { key: 'saffron', en: 'saffron', ta: 'குங்குமப்பூ', hi: 'केसर', aliases: ['saffron', 'kesar', 'केसर', 'kungumapoo', 'kungumappoo', 'குங்குமப்பூ'] },
+  { key: 'pistachio', en: 'pistachios', ta: 'பிஸ்தா', hi: 'पिस्ता', aliases: ['pistachio', 'pistachios', 'pista', 'पिस्ता', 'பிஸ்தா'] },
+  { key: 'poppy', en: 'poppy seeds', ta: 'கசகசா', hi: 'खसखस', aliases: ['poppy seeds', 'khus khus', 'khuskhus', 'खसखस', 'kasakasa', 'கசகசா'] },
+  { key: 'amchur', en: 'dry mango powder', ta: 'ஆம்சூர் பொடி', hi: 'अमचूर', aliases: ['amchur powder', 'amchur', 'amchoor', 'अमचूर', 'आमचूर'] },
+  { key: 'staranise', en: 'star anise', ta: 'அன்னாசிப்பூ', hi: 'चक्र फूल', aliases: ['star anise', 'annachi poo', 'annasi poo', 'அன்னாசிப்பூ', 'chakra phool', 'चक्र फूल'] },
+  { key: 'chickpeas', en: 'chickpeas', ta: 'கொண்டைக்கடலை', hi: 'छोले', aliases: ['chickpeas', 'kabuli chana', 'chole', 'chhole', 'छोले', 'काबुली चना', 'kondakadalai', 'konda kadalai', 'கொண்டைக்கடலை', 'chana', 'चना'] },
+  { key: 'nigella', en: 'nigella seeds', ta: 'கருஞ்சீரகம்', hi: 'कलौंजी', aliases: ['nigella seeds', 'kalonji', 'कलौंजी', 'karunjeeragam', 'கருஞ்சீரகம்'] },
+  { key: 'banana', en: 'banana', ta: 'வாழைப்பழம்', hi: 'केला', aliases: ['banana', 'bananas', 'vazhaipazham', 'valaipalam', 'வாழைப்பழம்', 'kela', 'kele', 'केला', 'केले'] },
+  { key: 'pomegranate', en: 'pomegranate', ta: 'மாதுளை', hi: 'अनार', aliases: ['pomegranate', 'anar', 'अनार', 'maadhulai', 'mathulai', 'மாதுளை'] },
+  { key: 'prawns', en: 'prawns', ta: 'இறால்', hi: 'झींगा', aliases: ['prawns', 'prawn', 'shrimp', 'eral', 'iral', 'இறால்', 'jhinga', 'झींगा'] },
+  // Found missing by checking a 7-language spice table against the parser. Not "then" for honey: it is an English word.
+  { key: 'nutmeg', en: 'nutmeg', ta: 'ஜாதிக்காய்', hi: 'जायफल', aliases: ['nutmeg', 'jaiphal', 'जायफल', 'jathikai', 'jathikkai', 'ஜாதிக்காய்'] },
+  { key: 'shahjeera', en: 'caraway (shahi jeera)', ta: 'ஷாஹி ஜீரா', hi: 'शाही जीरा', aliases: ['caraway', 'shahi jeera', 'shah jeera', 'shahjeera', 'शाही जीरा', 'शाहजीरा'] },
+  { key: 'honey', en: 'honey', ta: 'தேன்', hi: 'शहद', aliases: ['honey', 'shahad', 'shehad', 'शहद', 'thaen', 'தேன்'] },
   { key: 'almond', en: 'almonds', ta: 'பாதாம்', hi: 'बादाम', aliases: ['almond', 'almonds', 'badam', 'பாதாம்', 'बादाम'] },
 ]
 // Words that start like a food and are not one: புளிப்பு is sour, உப்புமா is upma (not salt).
@@ -118,10 +167,10 @@ for (const e of INGREDIENTS) e.aliases.push(...(LOAN[e.key] ?? []))
 export type AskIn = 'spoon' | 'count' | 'cup' | 'handful' | 'much'
 const ASK_IN: Record<string, AskIn> = {
   mango: 'count', potato: 'count', cauliflower: 'count', onion: 'count', tomato: 'count', chilli: 'count', egg: 'count', lemon: 'count',
-  drumstick: 'count', brinjal: 'count', cabbage: 'count', radish: 'count', almond: 'count', carrot: 'count', capsicum: 'count', cardamom: 'count', clove: 'count', bayleaf: 'count', cashew: 'count', okra: 'count',
-  water: 'cup', milk: 'cup', curd: 'cup', rice: 'cup', dal: 'cup', moong: 'cup', flour: 'cup', sooji: 'cup', besan: 'cup', rajma: 'cup', poha: 'cup', maida: 'cup', buttermilk: 'cup',
-  coriander: 'handful', curryleaf: 'handful', mint: 'handful', spinach: 'handful', peanut: 'handful', raisin: 'handful',
-  tamarind: 'much', ginger: 'much', garlic: 'much', chicken: 'much', mutton: 'much', fish: 'much', paneer: 'much', butter: 'much', coconut: 'much', beans: 'much',
+  drumstick: 'count', brinjal: 'count', ridgegourd: 'count', snakegourd: 'count', bottlegourd: 'count', bittergourd: 'count', rawbanana: 'count', cucumber: 'count', taro: 'count', amla: 'count', guava: 'count', sweetpotato: 'count', banana: 'count', pomegranate: 'count', staranise: 'count', cabbage: 'count', radish: 'count', almond: 'count', carrot: 'count', capsicum: 'count', cardamom: 'count', clove: 'count', bayleaf: 'count', cashew: 'count', okra: 'count',
+  water: 'cup', milk: 'cup', curd: 'cup', rice: 'cup', dal: 'cup', moong: 'cup', flour: 'cup', sooji: 'cup', besan: 'cup', rajma: 'cup', poha: 'cup', maida: 'cup', buttermilk: 'cup', maavu: 'cup', batter: 'cup', riceflour: 'cup', coconutmilk: 'cup', chickpeas: 'cup',
+  coriander: 'handful', curryleaf: 'handful', shallot: 'handful', turkeyberry: 'handful', mint: 'handful', spinach: 'handful', peanut: 'handful', raisin: 'handful',
+  tamarind: 'much', ginger: 'much', garlic: 'much', chicken: 'much', mutton: 'much', fish: 'much', paneer: 'much', butter: 'much', coconut: 'much', beans: 'much', broadbeans: 'much', yam: 'much', greens: 'much', saffron: 'much', prawns: 'much', pistachio: 'handful',
 }
 // An ingredient we do not know could be counted or measured, so it gets "how much".
 export const askIn = (key: string): AskIn => ASK_IN[key] ?? (key.startsWith('unlisted-') ? 'much' : 'spoon')
@@ -132,7 +181,7 @@ export const namedIn = (text: string, key: string) => {
 }
 // Foods in src/lib/recipes.test.ts, most used first, so a capped hint list (Sarvam: 50) keeps that language's staples.
 const STAPLES: Record<Lang, string[]> = {
-  ta: ['salt', 'mustard', 'curryleaf', 'water', 'turmeric', 'oil', 'tamarind', 'hing', 'tomato', 'coriander', 'rice', 'dal', 'methi', 'onion', 'drumstick', 'brinjal', 'sambarpowder', 'pepper', 'cumin', 'ghee', 'ginger', 'chilli', 'rasampowder', 'garlic', 'moong', 'cashew', 'curd', 'milk', 'urad', 'chana', 'peanut', 'lemon'],
+  ta: ['salt', 'mustard', 'curryleaf', 'water', 'turmeric', 'oil', 'tamarind', 'hing', 'tomato', 'coriander', 'rice', 'dal', 'methi', 'onion', 'shallot', 'drumstick', 'brinjal', 'sambarpowder', 'pepper', 'cumin', 'ghee', 'ginger', 'chilli', 'rasampowder', 'garlic', 'moong', 'cashew', 'curd', 'milk', 'urad', 'chana', 'peanut', 'lemon'],
   hi: ['water', 'salt', 'chilli', 'turmeric', 'ghee', 'cumin', 'onion', 'tomato', 'ginger', 'coriander', 'dal', 'hing', 'garlic', 'rajma', 'oil', 'bayleaf', 'corianderpowder', 'masala', 'cardamom', 'sugar', 'flour', 'potato', 'ajwain', 'tea', 'milk', 'sooji', 'cashew', 'raisin'],
 }
 const rank = (lang: Lang, key: string) => { const r = STAPLES[lang].indexOf(key); return r < 0 ? STAPLES[lang].length : r }
@@ -150,7 +199,7 @@ const ASK_EN: Record<AskIn, (en: string) => string> = {
 }
 
 // Size words, not ingredients, when followed by "alavu" or "jitna" ("elumichai alavu", "nimbu jitna").
-const SIZE_REF = new Set(['lemon', 'peas'])
+const SIZE_REF = new Set(['lemon', 'peas', 'amla'])
 // "daal ke", "daal do": the Hindi verb "put in", not dal.
 const PUT = new Set(['ke', 'kar', 'kr', 'do', 'de', 'dena', 'dijiye', 'diya', 'dein', 'dete', 'deti'])
 
@@ -271,6 +320,8 @@ const UNITS: Record<string, string> = {
   kali: 'clove', 'कली': 'clove', 'कलियां': 'clove', pal: 'clove', 'பல்': 'clove', 'பல்லு': 'clove',
   piece: 'piece', pieces: 'piece', tukda: 'piece', tukde: 'piece', 'टुकड़ा': 'piece', 'टुकड़े': 'piece', thundu: 'piece', 'துண்டு': 'piece',
 }
+// Written spoon words split in two; "கரண்டி" alone is a ladle, so the pair must win.
+const TWO_UNITS: Record<string, string> = { 'மேஜை கரண்டி': 'tbsp', 'மேசை கரண்டி': 'tbsp', 'தேக் கரண்டி': 'tsp', 'table spoon': 'tbsp', 'tea spoon': 'tsp' }
 // "do bada chammach" is 2 tablespoons: a size word between the number and the unit.
 // Kuzhi karandi: the deep ladle.
 const BIG = new Set(['bada', 'badi', 'bade', 'बड़ा', 'बड़ी', 'बड़े', 'periya', 'பெரிய', 'kuzhi', 'குழி'])
@@ -281,6 +332,8 @@ const SMALL = new Set(['chhota', 'chota', 'chhoti', 'choti', 'छोटा', '�
 const PAV = new Set(['pav', 'paav', 'pao', 'पाव'])
 function unitAt(toks: string[], k: number, answer = false): { unit: string; len: number } | null {
   if (PAV.has(toks[k])) return matchAt(toks, k + 1) || (answer && k === toks.length - 1) ? { unit: 'pav', len: 1 } : null
+  const two = TWO_UNITS[`${toks[k]} ${toks[k + 1]}`]
+  if (two) return { unit: two, len: 2 }
   const u = UNITS[toks[k]] ?? SIZES[toks[k]]
   if (u) return { unit: u, len: 1 }
   const v = UNITS[toks[k + 1]]
@@ -301,6 +354,8 @@ const VAGUE = new Set([
   // "chammach ki nok", "spoon nuni": a spoon's tip. "ek dhaar tel": a drizzle.
   'nok', 'नोक', 'nuni', 'நுனி', 'dhaar', 'dhar', 'धार',
   'sittikai', 'sitikai', 'chittikai',
+  // Written Tamil, as typed: "சிறிதளவு மஞ்சள்", "கைப்பிடி கொத்தமல்லி", "காரத்திற்கேற்ப" (to your spice level).
+  'siridhu', 'siridhalavu', 'சிறிது', 'சிறிதளவு', 'kaipidi', 'கைப்பிடி', 'karathukku', 'kaarathukku', 'காரத்துக்கு', 'காரத்திற்கேற்ப',
 ])
 const LIKE = new Set(['alavu', 'அளவு', 'jitna', 'jitni', 'जितना', 'जितनी'])
 // "thodi der pakao", "konjam neram": a little time, not a little of something. Exact pairs, because
@@ -571,6 +626,8 @@ function qtyIn(toks: string[], start: number, end: number, forward: boolean): Qt
       const unit = forward || j + 1 < end ? unitAt(toks, j + 1)?.unit : undefined
       if (TIME[toks[j + 1]] || vessel(toks[j + 1])) continue
       if (forward && !unit && (j !== start || matchAt(toks, j + 1) || VAGUE.has(toks[j + 1]))) continue
+      // "beans pottu arai spoon manjal": past a verb, an amount right before another food is that food's.
+      if (forward && j !== start && matchAt(toks, j + 1 + (unitAt(toks, j + 1)?.len ?? 0))) continue
       return { std: showQty(t, unit), vague: false, from: j }
     }
   }
@@ -594,16 +651,25 @@ const CUES: Record<string, { said: string[]; kept: string[] }> = {
     kept: ['simmer-', 'low', 'slow-', 'gentle-', 'குறைந்த', 'குறைவான'] },
   high: { said: ['tez aanch', 'tej aanch', 'तेज़ आंच', 'तेज आंच', 'तेज़ आँच', 'तेज आँच', 'high flame', 'full flame', 'periya thee', 'பெரிய தீ', 'அதிக தீ'],
     kept: ['high', 'tez', 'tej', 'तेज़', 'तेज', 'அதிக'] },
-  oil: { said: ['tel chhod-', 'tel chod-', 'तेल छोड़', 'तेल छोड', 'oil separat-', 'oil leaves', 'ennai pirin-', 'ennai thaniya-', 'எண்ணெய் பிரி', 'எண்ணெய் தனியா'],
-    kept: ['separat-', 'releas-', 'chhod-', 'chod-', 'छोड़', 'छोड', 'pirin-', 'பிரி', 'தனியா'] },
+  oil: { said: ['tel chhod-', 'tel chod-', 'तेल छोड़', 'तेल छोड', 'oil separat-', 'oil leaves', 'tel alag', 'तेल अलग', 'ennai pirin-', 'ennai thaniya-', 'எண்ணெய் பிரி', 'எண்ணெய் தனியா'],
+    kept: ['separat-', 'releas-', 'alag', 'अलग', 'chhod-', 'chod-', 'छोड़', 'छोड', 'pirin-', 'பிரி', 'தனியா'] },
   raw: { said: ['pacha vasan-', 'pachai vasan-', 'பச்சை வாசனை', 'பச்ச வாசனை', 'kachi mehak', 'kachchi mehak', 'kacchi mahak', 'कच्ची महक', 'kachapan-', 'कच्चापन', 'raw smell'],
     kept: ['raw', 'smell-', 'vasan-', 'வாசனை', 'mehak-', 'mahak-', 'महक', 'gandh', 'गंध'] },
-  splutter: { said: ['vedich-', 'vedikk-', 'vedi-', 'வெடிக்க', 'வெடிச்', 'வெடித்', 'chatakn-', 'चटकन', 'चटकने', 'tadakn-', 'तड़कन', 'तड़कने', 'splutter-', 'crackl-'],
-    kept: ['sputter-', 'pop-', 'burst-', 'chatak-', 'चटक', 'tadak-', 'तड़क', 'வெடி'] },
+  splutter: { said: ['vedich-', 'vedikk-', 'vedi-', 'வெடிக்க', 'வெடிச்', 'வெடித்', 'chatakn-', 'चटकन', 'चटकने', 'tadakn-', 'तड़कन', 'तड़कने', 'phootn-', 'phutn-', 'फूटन', 'फूटने', 'splutter-', 'crackl-'],
+    kept: ['sputter-', 'pop-', 'burst-', 'chatak-', 'चटक', 'tadak-', 'तड़क', 'phoot-', 'फूट', 'வெடி'] },
   string: { said: ['ek taar', 'एक तार', 'do taar', 'दो तार', 'kambi padh-', 'kambi pad-', 'கம்பி பதம்', 'கம்பி பத', 'one string', 'string consistency'],
     kept: ['string-', 'thread-', 'taar', 'तार', 'kambi', 'கம்பி'] },
   colour: { said: ['golden', 'sunehr-', 'sunahr-', 'सुनहर', 'ponniram', 'pon niram', 'பொன்னிற', 'பொன் நிற'],
     kept: ['gold-', 'brown-', 'सुनहर', 'ponn-', 'பொன்', 'colour', 'color', 'niram', 'நிற', 'रंग', 'rang'] },
+  // Written Tamil recipes say these where English ones give minutes: "மிதமான தீ", "வாசனை வரும்", "கெட்டி ஆகும் வரை".
+  medium: { said: ['medium flame', 'medium heat', 'madhyam aanch', 'मध्यम आंच', 'मध्यम आँच', 'mithamana thee', 'மிதமான'],
+    kept: ['medium', 'moderate', 'madhyam', 'मध्यम', 'மிதமான', 'நடுத்தர'] },
+  aroma: { said: ['vasanai vara-', 'vaasanai vara-', 'vasanai van-', 'vaasanai van-', 'வாசனை வர', 'வாசனை வந்', 'manam vara-', 'மணம் வர', 'khushboo aa-', 'khushbu aa-', 'खुशबू आ', 'aroma comes', 'till fragrant',
+    // Hebbar's Hindi: "dal ko khushbudar hone tak bhunein".
+    'khushbudar', 'khushboodar', 'खुशबूदार', 'ख़ुशबू आ', 'ख़ुशबूदार', 'aromatic'],
+    kept: ['aroma-', 'fragran-', 'khushb-', 'खुशबू', 'vasan-', 'vaasan-', 'வாசனை', 'மணம்', 'manam'] },
+  thick: { said: ['ketti-', 'கெட்டி', 'gaadha', 'gadha', 'gaadhi', 'गाढ़ा', 'गाढ़ी', 'गाढा'],
+    kept: ['thick-', 'gaadh-', 'गाढ़', 'गाढ', 'கெட்டி', 'ketti-'] },
 }
 // A spelling matches at a word start. A Latin one must end the word too, or "sim" would catch "simla mirch";
 // a trailing "-" marks a stem ("tel chhod-" for chhodne). Script inflects, so it is always a stem.

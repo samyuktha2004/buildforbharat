@@ -34,6 +34,8 @@
     radial-gradient(ellipse at 82% 16%, rgba(40, 28, 10, 0.4), transparent 50%), var(--counter);
   --shadow-1: 0 5px 12px rgba(0, 0, 0, 0.35);
   --shadow-2: 0 16px 36px rgba(0, 0, 0, 0.45);
+  /* Depth inside a slot of the sorting rack. */
+  --shadow-in: inset 0 12px 16px rgba(0, 0, 0, 0.6);
 
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Tamil', 'Noto Sans Devanagari', sans-serif;
   --serif: 'Lora', 'Noto Serif Tamil', 'Noto Serif Devanagari', Georgia, serif;
@@ -162,6 +164,24 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .waiting-acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .saved-row.waiting { padding-block: 6px 8px; }
 .waiting .pill { flex: 0 1 auto; min-height: 44px; padding-inline: 16px; font-size: var(--t-2); font-weight: 600; }
+
+.browse { align-self: flex-start; margin-top: 4px; }
+.recipes { display: flex; flex-direction: column; gap: 8px; }
+.recipes h1 { margin: 0; font: 600 var(--t-5)/var(--lh-tight) var(--hand); color: var(--cream); }
+.rack-head { margin: 24px 0 0; font: 600 var(--t-4)/var(--lh-tight) var(--hand); color: var(--cream); }
+/* A painted label above each rack, like a sorting office's row sign. */
+.course-head { margin: 16px 0 8px; font: 700 var(--t-2)/var(--lh-tight) var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cream-2); }
+/* The post office's sorting rack: each slot holds a card pulled half out, a town plate on its front edge. */
+.rack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px; background: var(--counter-2); border-radius: var(--r-paper); box-shadow: var(--shadow-1); }
+.hole { display: flex; flex-direction: column; justify-content: flex-end; min-height: 176px; padding: 20px 10px 0; border: 0; border-radius: 2px; background: var(--counter); box-shadow: var(--shadow-in); color: var(--ink); text-align: left; overflow: hidden; }
+.hole-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 12px 34px; background: var(--paper); border-radius: var(--r-paper) var(--r-paper) 0 0; box-shadow: var(--shadow-1); transform: rotate(-1.5deg); transition: translate 0.2s ease-out; }
+.hole:nth-child(even) .hole-card { transform: rotate(1.5deg); }
+.hole-dish { font: 600 var(--t-4)/var(--lh-display) var(--hand); overflow-wrap: anywhere; }
+.hole-by { color: var(--ink-soft); font: italic var(--t-1)/var(--lh-display) var(--serif); }
+.hole .tag { align-self: flex-start; margin-top: 4px; color: var(--postal); }
+.plate { position: relative; margin: -22px -10px 0; padding: 8px 4px; background: var(--postal); color: var(--cream); font: 700 var(--t-1)/var(--lh-tight) var(--sans); letter-spacing: 0.12em; text-transform: uppercase; text-align: center; box-shadow: var(--shadow-1); }
+@media (hover: hover) { .hole:hover .hole-card { translate: 0 -10px; } }
+.hole:active .hole-card { translate: 0 -10px; }
 .waiting .demo-alt { color: var(--ink-soft); }
 /* Demo for a returning asker: one quiet saffron-edged banner, so the recipe box sits under the lede. */
 .demo-banner { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; border: 2px solid var(--saffron); border-radius: var(--r-field); font-size: var(--t-2); color: var(--cream); }
@@ -432,3 +452,7 @@ html:has(.cook-tray, .cook-nav) { scroll-padding-bottom: 120px; }
   .ing .amt { flex-basis: 100%; text-align: left; }
   .ing .hear { margin-left: 0; }
 }
+/* Sample only: the talk as turns. The app's lines are small saffron bubbles; the elder's are paper. */
+.captions .turn { font-size: var(--t-3); }
+.captions .turn.app { align-self: flex-start; max-width: 88%; padding: 8px 14px; border-radius: 16px 16px 16px 4px; background: var(--saffron); color: var(--counter); font-weight: 600; font-size: var(--t-2); }
+.who-said { display: block; font-size: var(--t-1); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.6; }
