@@ -437,33 +437,34 @@ function Recipes({ onOpen }: { onOpen: (c: Card) => void }) {
   const taste = own.length > 0 ? tasteOf(own) : null
   const picks = taste ? SHELF.filter(s => !own.some(c => c.dish.trim().toLowerCase() === s.card.dish)).sort((a, b) => likeness(b.card, taste) - likeness(a.card, taste)).slice(0, 4) : []
   const chip = (on: boolean, label: string, act: () => void) => <button key={label} className={`pill${on ? ' on' : ''}`} aria-pressed={on} onClick={act}>{label}</button>
+  const group = (name: string, chips: ReactNode) => <div className="fgroup" role="group" aria-label={name}><span className="flabel" aria-hidden="true">{name}</span><div className="pills filters">{chips}</div></div>
   return (
     <section className="recipes">
       <h1>Recipes</h1>
-      <div className="saved">
-        <h2>Your recipe box</h2>
-        {cards?.map(c => <RecipeRow key={c.id} c={c} onOpen={onOpen} all={cards} />)}
-        {cards?.length === 0 && <p className="lede">Cards your family sends you are kept here.</p>}
-      </div>
-      {cards && <Shopping cards={cards} have={have} />}
-      {taste && <>
+      <section className="rsec kitchen" aria-label="Your recipes">
+        <div className="saved">
+          <h2>Your recipe box</h2>
+          {cards?.map(c => <RecipeRow key={c.id} c={c} onOpen={onOpen} all={cards} />)}
+          {cards?.length === 0 && <p className="lede">Cards your family sends you are kept here.</p>}
+        </div>
+        {cards && <Shopping cards={cards} have={have} />}
+      </section>
+      {taste && <section className="rsec">
         <h2 className="rack-head">For your taste</h2>
         <p className="lede">Your box leans {[taste.region, ...taste.traits.map(t => t.toLowerCase())].filter(Boolean).join(', ') || 'many ways'}. These samples share the most with it.</p>
         <div className="rack">{picks.map(slot)}</div>
-      </>}
+      </section>}
+      <section className="rsec">
       <h2 className="rack-head">From other kitchens</h2>
       <p className="lede">Grouped by course, each with its town. These are samples for now: family recipes appear here once their owners publish them.</p>
-      <div className="pills filters">{(['Jain', 'Veg', 'Egg', 'Non-veg'] as const).map(d => chip(want === d, d, () => setWant(want === d ? '' : d)))}</div>
-      <div className="pills filters">{[...new Set(SHELF.map(s => s.cuisine))].sort().map(c => chip(cuisine === c, c, () => setCuisine(cuisine === c ? '' : c)))}</div>
-      <div className="pills filters">
-        {chip(goal === 'protein', 'High protein', () => setGoal(goal === 'protein' ? '' : 'protein'))}
-        {chip(goal === 'light', 'Under 250 kcal', () => setGoal(goal === 'light' ? '' : 'light'))}
-      </div>
+      {group('Diet', (['Jain', 'Veg', 'Egg', 'Non-veg'] as const).map(d => chip(want === d, d, () => setWant(want === d ? '' : d))))}
+      {group('Cuisine', [...new Set(SHELF.map(s => s.cuisine))].sort().map(c => chip(cuisine === c, c, () => setCuisine(cuisine === c ? '' : c))))}
+      {group('Goal', [chip(goal === 'protein', 'High protein', () => setGoal(goal === 'protein' ? '' : 'protein')),
+        chip(goal === 'light', 'Under 250 kcal', () => setGoal(goal === 'light' ? '' : 'light'))])}
       <details className="pantry">
         <summary>What's in your kitchen?{have.size > 0 && ` (${have.size})`}</summary>
         <div className="pills filters wrap">{pantry.map(([k, { en }]) => chip(have.has(k), en, () => toggle(k)))}</div>
       </details>
-      <p className="lede note">Calories and protein are rough, per serving for {SERVES}, from India's food table (IFCT 2017). High protein: 5.4 g or more per 100 kcal, the FSSAI rule.</p>
       {shown.length === 0 && <p className="lede">No sample matches all of these. Tap a filter again to clear it.</p>}
       {have.size > 0
         ? <div className="rack">{[...shown].sort((a, b) => { const [ga, oa] = fit(a.card, have), [gb, ob] = fit(b.card, have); return (oa - ga) - (ob - gb) || gb - ga }).map(slot)}</div>
@@ -473,6 +474,8 @@ function Recipes({ onOpen }: { onOpen: (c: Card) => void }) {
             <div className="rack">{shown.filter(s => s.course === course).map(slot)}</div>
           </div>
         ))}
+      <p className="lede note">Calories and protein are rough, per serving for {SERVES}, from India's food table (IFCT 2017). High protein: 5.4 g or more per 100 kcal, the FSSAI rule.</p>
+      </section>
     </section>
   )
 }
@@ -509,8 +512,14 @@ function Shopping({ cards, have }: { cards: Card[]; have: Set<string> }) {
     </button></li>
   }
   return (
-    <div className="saved shopping">
-      <h2>Shopping list</h2>
+    // Folded to one paper slip, so an 800px list never stands between the recipe box and the shelf.
+    <details className="listfold">
+      <summary className="list-slip">
+        <h2>Shopping list</h2>
+        {/* Names, not a count: the folded slip must say which dishes it plans. */}
+        <span className="saved-by">For {chosen.slice(0, 2).map(c => title(c.card.dish)).join(', ')}{chosen.length > 2 && ` +${chosen.length - 2}`} · {buy.filter(r => !struck(r.key)).length + extra.length} to buy</span>
+      </summary>
+      <div className="saved shopping">
       {chosen.map(({ card, serves }) => <div key={card.id} className="list-dish">
         <span className="saved-dish">{title(card.dish)}</span>
         <label>for <select value={serves} onChange={e => savePicks(picks.map(p => p.id === card.id ? { ...p, serves: Number(e.target.value) } : p))}>{[1, 2, 4, 6, 8].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
@@ -525,7 +534,8 @@ function Shopping({ cards, have }: { cards: Card[]; have: Set<string> }) {
       {shelf.length > 0 && <><h3 className="course-head">Check the shelf</h3><ul className="list">{shelf.map(row)}</ul></>}
       <button className="big green" onClick={send}>Share list on WhatsApp</button>
       <button className="big ghost" onClick={() => navigator.clipboard.writeText(text()).then(() => setNote('Copied'), () => setNote('Copy failed. Use Share.'))}>{note ?? 'Copy list'}</button>
-    </div>
+      </div>
+    </details>
   )
 }
 

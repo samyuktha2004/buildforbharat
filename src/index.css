@@ -186,8 +186,24 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 
 .browse { align-self: flex-start; margin-top: 4px; }
 .recipes { display: flex; flex-direction: column; gap: 8px; }
-.recipes h1 { margin: 0; font: 600 var(--t-5)/var(--lh-tight) var(--hand); color: var(--cream); }
+.recipes h1 { margin: 0; font: 600 var(--t-6)/var(--lh-tight) var(--hand); color: var(--cream); }
 .rack-head { margin: 24px 0 0; font: 600 var(--t-4)/var(--lh-tight) var(--hand); color: var(--cream); }
+/* Three sections: yours, picked for you, everyone's. Space and one hairline part them; the h2 outranks the rack signs. */
+.rsec { display: flex; flex-direction: column; gap: 8px; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+.rsec .rack-head, .rsec .saved > h2 { margin: 0 0 4px; font-size: var(--t-5); }
+.rsec .saved { margin-top: 0; }
+.fgroup { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.flabel { font: 600 var(--t-1)/var(--lh-tight) var(--sans); color: var(--cream-2); }
+.recipes .note { margin-top: 16px; }
+/* The folded shopping list is one more paper slip: plain paper, no index-card rule, since it is a list, not a recipe. */
+.list-slip { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; min-height: 64px; padding: 14px 16px; list-style: none; cursor: pointer;
+  border-radius: var(--r-paper); background: var(--paper); color: var(--ink); box-shadow: var(--shadow-1); }
+.list-slip::-webkit-details-marker, .pantry summary::-webkit-details-marker { display: none; }
+.list-slip::before, .pantry summary::before { content: '▸' / ''; align-self: center; }
+.listfold[open] .list-slip::before, .pantry[open] summary::before { content: '▾' / ''; }
+.list-slip h2 { margin: 0; flex: 1 0 auto; font: 600 var(--t-4)/var(--lh-display) var(--hand); color: var(--ink); }
+.listfold[open] .shopping { margin-top: 16px; }
+.rsec.kitchen > .listfold { margin-top: 16px; }
 /* A painted label above each rack, like a sorting office's row sign. */
 .course-head { margin: 16px 0 8px; font: 700 var(--t-2)/var(--lh-tight) var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cream-2); }
 /* The post office's sorting rack: each slot holds a card pulled half out, a town plate on its front edge. */
@@ -458,6 +474,12 @@ html:has(.cook-tray, .cook-nav) { scroll-padding-bottom: 120px; }
   main:has(.recipes) { max-width: 1040px; padding-inline: 40px; }
   .recipes .rack { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
   .recipes .lede, .recipes .saved, .recipes .shopping { max-width: 60ch; }
+  /* Box and list side by side, so the list opens beside the box, not between it and the shelf. */
+  .rsec.kitchen { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; align-items: start; }
+  .rsec.kitchen > .listfold { margin-top: calc(var(--t-5) + 12px); }
+  /* Labels in one column, so the three chip rows start on one edge. */
+  .fgroup { flex-direction: row; align-items: center; gap: 16px; }
+  .flabel { flex: 0 0 72px; }
   .home > .gear, .home > .key-note { justify-self: start; text-align: left; }
   .ask { grid-column: 2; grid-row: 1 / span 5; align-self: start; }
   .intro, .ask { display: flex; flex-direction: column; gap: 16px; }
@@ -496,7 +518,7 @@ html:has(.cook-tray, .cook-nav) { scroll-padding-bottom: 120px; }
 /* A mouse cannot swipe a hidden-scrollbar row, so on pointer screens the chips wrap instead. */
 @media (hover: hover) { .filters { flex-wrap: wrap; } }
 .filters .pill { flex: 0 0 auto; min-height: 44px; padding-inline: 14px; font-size: var(--t-2); }
-.pantry summary { min-height: 44px; display: flex; align-items: center; color: var(--cream); font-weight: 600; cursor: pointer; }
+.pantry summary { min-height: 44px; display: flex; align-items: center; gap: 8px; list-style: none; color: var(--cream); font-weight: 600; cursor: pointer; }
 .note { font-size: var(--t-1); }
 .hole-fit { font: 700 var(--t-1)/1.2 var(--sans); color: var(--postal); }
 /* India's food mark (FSSAI): green square for veg, brown for egg and meat. Its colours are the law's, not the palette's. */
