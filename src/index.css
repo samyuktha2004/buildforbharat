@@ -79,7 +79,7 @@ body[data-contrast="high"] {
   --hand: var(--serif);
 }
 body[data-contrast="high"] .en-line { opacity: 1; }
-body[data-contrast="high"] .card::before, body[data-contrast="high"] .card::after { display: none; }
+body[data-contrast="high"] .card::before, body[data-contrast="high"] .card::after, body[data-contrast="high"] .mark { display: none; }
 
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100dvh; font-size: var(--t-3); color: var(--cream);
@@ -204,7 +204,8 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .form-head { margin: 0; padding-right: 72px; font: 600 var(--t-5)/var(--lh-display) var(--hand); color: var(--ink); }
 .postcard label { color: var(--ink-soft); font-style: italic; }
 .postcard input { min-height: 52px; border: 0; border-bottom: 2px dashed var(--ink-line); border-radius: 0; background: transparent; color: var(--ink); font: 600 var(--t-4)/var(--lh-tight) var(--hand); padding: 0 4px; }
-.postcard input::placeholder { color: var(--ink-soft); font-weight: 400; }
+.postcard input::placeholder { color: #8A7F6A; font-style: italic; font-weight: 400; opacity: 1; }
+body[data-contrast="high"] .postcard input::placeholder { color: #6B6455; }
 .postcard .pill, .card .pill, .waiting .pill { background: var(--ink-raised-quiet); border-color: var(--ink-line); color: var(--ink); font-family: var(--sans); }
 /* Secondary buttons on paper: `.ghost` is cream for the ground, about 1:1 on paper. Still filled, per the button roles. */
 .card .ghost { background: var(--ink-raised); color: var(--ink); border-color: var(--ink-soft); }
@@ -372,16 +373,32 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 /* The asker's tally, in the same blue ballpoint as their notes. */
 .made { margin: 4px 0 0; font: 600 var(--t-3)/1.2 var(--hand); color: var(--pen); }
 .tell { min-height: 44px; padding: 0; background: none; border: 0; font: 400 var(--t-2)/1.2 var(--serif); font-style: italic; color: var(--pen); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* One mark per cook, on the card's edge (src/lib/wear.ts). Backgrounds, as with the ring: a failed load draws nothing. */
+.mark { position: absolute; pointer-events: none; mix-blend-mode: multiply; background: center / contain no-repeat; }
+.m1 { width: 72px; height: 75px; background-image: url('./assets/mark-1.png'); }
+.m2 { width: 92px; height: 69px; background-image: url('./assets/mark-2.png'); }
+.m3 { width: 44px; height: 44px; background-image: url('./assets/mark-3.png'); }
+.m4 { width: 68px; height: 54px; background-image: url('./assets/mark-4.png'); }
 /* Wear: each cook darkens the ring and the turmeric a little, up to three. */
 .card[data-wear="1"]::before { opacity: 0.2; }
 .card[data-wear="2"]::before { opacity: 0.23; }
 .card[data-wear="3"]::before { opacity: 0.26; }
 .notes { margin: 0; white-space: pre-line; font: 600 var(--t-4)/var(--lh-body) var(--hand); color: var(--pen); }
 .card .notes-edit { width: 100%; min-height: 96px; font: inherit; padding: 8px 12px; border-radius: var(--r-field); border: 2px solid var(--ink-soft); background: var(--cream); color: var(--ink); resize: vertical; }
-.card .editing input, .card .editing textarea { width: 100%; min-height: 48px; background: var(--cream); color: var(--ink); border-color: var(--ink-soft); }
+.card .editing input, .card .editing textarea, .card .editing select { width: 100%; min-height: 48px; background: var(--cream); color: var(--ink); border-color: var(--ink-soft); }
 .card .editing textarea { font: inherit; padding: 8px 12px; border-radius: var(--r-field); border: 2px solid var(--ink-soft); resize: vertical; }
-.ing.editing li { display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; border-bottom: 1px dashed var(--ink-soft); }
-.ing.editing .demo-alt { align-self: flex-start; color: var(--ink-soft); }
+.ing li.editing { display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; border-bottom: 1px dashed var(--ink-soft); }
+.ing li.editing .demo-alt { align-self: flex-start; color: var(--ink-soft); }
+.card .editing select { padding: 0 12px; border-radius: var(--r-field); border: 2px solid var(--ink-soft); font: inherit; font-size: var(--t-2); }
+.in-step { color: var(--ink-soft); font-size: var(--t-2); }
+/* A card line is its own edit button: it reads as the card until tapped. */
+.tap-edit { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ing .tap-edit.name { display: flex; width: auto; flex: 1 1 auto; }
+@media (hover: hover) { .tap-edit:hover { text-decoration: underline dotted var(--ink-soft); text-underline-offset: 4px; } }
+.steps li.editing, div.editing { display: flex; flex-direction: column; gap: 6px; }
+/* Links on paper take ink: the ground's cream link is near invisible here. */
+.card .add-line { display: block; color: var(--ink-soft); }
+.ing-acts { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .card .pills { margin-bottom: 16px; }
 .card .pill { font-size: var(--t-2); }
 .times { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 8px; vertical-align: 2px; }
@@ -405,10 +422,8 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 
 /* The elder's job ends when the card is sent, so Send comes before the card. */
 .card-wrap.elder .actions { order: -1; margin: 0 0 8px; }
-/* Asker: Share full width, the two short utilities side by side. */
-.card-wrap:not(.elder) .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.card-wrap:not(.elder) .actions > * { grid-column: 1 / -1; }
-.card-wrap:not(.elder) .actions > .pair { grid-column: auto; padding-inline: 12px; }
+/* Asker: one full-width button per row. */
+.card-wrap:not(.elder) .actions { display: grid; gap: 8px; }
 /* Cook stays in reach while the asker reads the card: the call's tray, pinned to the bottom.
    Cook mode's Back, Stop and Next use it too: wrapped to two rows, Next fell below a 390 x 844 screen. */
 .cook-tray, .cook-nav { position: sticky; bottom: 0; z-index: 1; margin-inline: -20px; padding: 12px 20px 16px; background: var(--counter-2); border-top: 1px solid var(--line); }

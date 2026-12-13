@@ -14,7 +14,7 @@ const ok = { file: clip(), language_code: 'hi-IN', keyterms: '["dal"]', model: '
 test('the server sends Sarvam its own model and key, and passes the transcript back', async () => {
   let sent: FormData | null = null
   let headers: HeadersInit | undefined
-  const res = await handle(ask(ok), 'k', async (_url, init) => { sent = init?.body as FormData; headers = init?.headers; return Response.json({ transcript: 'do aloo' }) })
+  const res = await handle(ask(ok), ['k'], async (_url, init) => { sent = init?.body as FormData; headers = init?.headers; return Response.json({ transcript: 'do aloo' }) })
   assert.equal(res.status, 200)
   assert.deepEqual(await res.json(), { transcript: 'do aloo' })
   assert.equal(sent!.get('model'), 'saaras:v4')
@@ -25,16 +25,33 @@ test('the server sends Sarvam its own model and key, and passes the transcript b
 
 test('the server refuses before spending credit', async () => {
   const never = async () => { throw new Error('Sarvam was called') }
-  assert.equal((await handle(ask(ok), undefined, never)).status, 503)
-  assert.equal((await handle(ask(ok, { origin: 'https://other.site' }), 'k', never)).status, 403)
-  assert.equal((await handle(ask({ ...ok, language_code: 'en-US' }), 'k', never)).status, 400)
-  assert.equal((await handle(ask({ language_code: 'hi-IN' }), 'k', never)).status, 400)
-  assert.equal((await handle(ask({ ...ok, file: clip(1_000_001) }), 'k', never)).status, 413)
+  assert.equal((await handle(ask(ok), [undefined, undefined], never)).status, 503)
+  assert.equal((await handle(ask(ok, { origin: 'https://other.site' }), ['k'], never)).status, 403)
+  assert.equal((await handle(ask({ ...ok, language_code: 'en-US' }), ['k'], never)).status, 400)
+  assert.equal((await handle(ask({ language_code: 'hi-IN' }), ['k'], never)).status, 400)
+  assert.equal((await handle(ask({ ...ok, file: clip(1_000_001) }), ['k'], never)).status, 413)
 })
 
 test('a Sarvam refusal keeps its status, so the app can switch to browser listening', async () => {
-  const res = await handle(ask(ok), 'k', async () => new Response('', { status: 402 }))
+  const res = await handle(ask(ok), ['k'], async () => new Response('', { status: 402 }))
   assert.equal(res.status, 402)
+})
+
+test('a spent first key falls back to the second; a good first key is the only one used', async () => {
+  const used: string[] = []
+  const send = (dead: string) => async (_u: unknown, init?: RequestInit) => {
+    const k = (init!.headers as Record<string, string>)['api-subscription-key']
+    used.push(k)
+    return k === dead ? new Response('', { status: 402 }) : Response.json({ transcript: 'do aloo' })
+  }
+  const res = await handle(ask(ok), ['a', undefined, 'b'], send('a'))
+  assert.deepEqual(await res.json(), { transcript: 'do aloo' })
+  assert.deepEqual(used, ['a', 'b'])
+  used.length = 0
+  await handle(ask(ok), ['a', 'b'], send('none'))
+  assert.deepEqual(used, ['a'])
+  // both keys spent: the last status passes through
+  assert.equal((await handle(ask(ok), ['a', 'b'], async () => new Response('', { status: 402 }))).status, 402)
 })
 
 test('one address gets 120 turns in 10 minutes', () => {

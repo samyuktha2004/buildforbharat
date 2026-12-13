@@ -999,6 +999,28 @@ function amendLast(s: Session, text: string, afterNo = false): { session: Sessio
   return { session: { ...s, steps, ingredients, pending: null, unclear: null }, reply: { say: PROMPTS[s.lang].got, show: changed.length ? `Changed: ${changed.join('; ')}` : 'Changed the last line.' }, done: false }
 }
 
+// Two foods that sound like one when said side by side. "illa, thenga vera paal vera" splits the row back.
+const PARTS: Record<string, [string, string]> = { coconutmilk: ['coconut', 'milk'], coconutoil: ['coconut', 'oil'], riceflour: ['rice', 'maavu'] }
+const SEPARATE = new Set(['vera', 'veru', 'வேற', 'வேறு', 'thaniya', 'தனியா', 'alag', 'अलग', 'separate', 'separately'].map(norm))
+function splitCompound(s: Session, text: string): { session: Session; reply: Reply; done: boolean } | null {
+  if (!tokens(text).some(w => SEPARATE.has(w))) return null
+  const named = new Set(extract(text, s.lang, 0).map(f => f.key))
+  const at = s.ingredients.map(i => !!PARTS[i.key]?.every(k => named.has(k))).lastIndexOf(true)
+  if (at < 0) return null
+  const was = s.ingredients[at]
+  // The amount was said for the pair, so neither part keeps it; a vague pair makes both parts vague, to be asked.
+  const parts = PARTS[was.key].map(key => {
+    const e = INGREDIENTS.find(x => x.key === key)!
+    return { ...was, key, en: e.en, native: e[s.lang], std: null, asked: false }
+  })
+  const next: Session = { ...s, ingredients: [...s.ingredients.slice(0, at), ...parts, ...s.ingredients.slice(at + 1)], pending: null }
+  const heard = `${parts.map(x => x.en).join(' and ')}, separately.`
+  const ask = was.vague ? askNext(next, was.step) : null
+  return ask
+    ? { session: ask.session, reply: { ...ask.reply, show: `${heard[0].toUpperCase()}${heard.slice(1)} ${ask.reply.show}` }, done: false }
+    : { session: next, reply: { say: PROMPTS[s.lang].got, show: `Got it: ${heard}` }, done: false }
+}
+
 export function handle(s: Session, text: string, typed = false): { session: Session; reply: Reply; done: boolean } {
   const p = PROMPTS[s.lang]
   if (!norm(text)) return { session: s, reply: null, done: false }
@@ -1021,6 +1043,8 @@ export function handle(s: Session, text: string, typed = false): { session: Sess
   // After "is it finished?", "illa, moonu thakkali" is more recipe, not a correction.
   const amended = wasEnding ? null : amendLast(s, text, afterNo)
   if (amended) return amended
+  const split = wasEnding ? null : splitCompound(s, text)
+  if (split) return split
 
   // "illa illa, maathu, ...": leading fillers do not hide a change word.
   const toks = tokens(text)

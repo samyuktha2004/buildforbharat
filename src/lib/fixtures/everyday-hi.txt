@@ -1,0 +1,16 @@
+# Everyday Hindi a cook says on a call. None of these lines may become an ingredient.
+# Add one line for each trap found (a word that looks like a food), with a comment on why.
+# "daal do" is the verb "put in", not dal.
+isme daal do
+# "do" after a verb is "give", not 2.
+dhak do
+thoda ruko
+bas ho gaya
+haan ji achha theek hai
+andaaz se
+phir se bolo
+thodi der pakao
+garam hone do
+sunehra hone tak bhuno
+ढक के पांच मिनट रखो
+धीमी आंच पे पकने दो

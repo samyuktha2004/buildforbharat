@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ASK_END, COOKS, handle, INGREDIENTS, newSession, PROMPTS, vocab } from '../src/lib/parse.ts'
+import { CLIPS as MADE } from '../src/lib/promptClips.ts'
 import { READINGS, tidy } from '../src/lib/method.ts'
 import { SAMPLES } from '../src/lib/samples.ts'
 
@@ -111,8 +112,8 @@ if (prompts) {
     for (const [key, text, read] of [...lines, ...parts]) {
       const file = `public/prompt/${lang}-${key}.mp3`
       clips[text] = `/prompt/${lang}-${key}.mp3`
-      // A clip already made is kept: delete the file to make it again.
-      if (existsSync(file)) continue
+      // A clip already made for the same words is kept; changed words (a renamed ingredient) are said again.
+      if (existsSync(file) && MADE[text] === clips[text]) continue
       writeFileSync(file, await gnaniSpeak(read, lang))
       trim(file, parts.some(x => x[0] === key))
       // Hearing every short part back would spend speech-to-text credit on 150 words.

@@ -1,0 +1,20 @@
+# Everyday Tamil a cook says on a call. None of these lines may become an ingredient.
+# Add one line for each trap found (a word that looks like a food), with a comment on why.
+# அவரை is "him"; only அவரைக்காய் is broad beans.
+அவரை கேளுங்க
+# எள் (sesame) must not catch எளிதா (easy).
+இது எளிதா செய்யலாம்
+# vera is "another" here, not the split word.
+vera paathiram la vechu kothikka vidunga
+# புளிப்பு is sour, not tamarind.
+புளிப்பா இருக்கும்
+pulippa irukkum
+konjam irunga
+unaku porthu
+aama sari
+appuram kadaisiya mella mella kilarunga
+nalla vadhangattum
+romba nalla irukku
+நல்லா வதங்கட்டும்
+அடுத்து என்ன
+மூடி வெச்சு அஞ்சு நிமிஷம்

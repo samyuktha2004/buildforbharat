@@ -12,6 +12,7 @@ import { HEARD } from './lib/sampleHeard.ts'
 import { METHOD } from './lib/sampleMethod.ts'
 import { Stamp } from './Stamp.tsx'
 import { cardImage } from './cardImage.ts'
+import { marks } from './lib/wear.ts'
 
 type Screen = 'home' | 'recipes' | 'ring' | 'call' | 'card' | 'cook'
 type Ear = { start(): void; flush(): void | Promise<void>; pause(): void; resume(): void; stop(): void }
@@ -223,7 +224,7 @@ export default function App() {
       {view !== 'home' && <header className="topbar"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={28} height={28} />Pakwaani<Display lang={view === 'ring' || view === 'call' || (view === 'card' && !!fromUrl && !cardInLink) ? who.lang : null} /></header>}
       {view === 'home' && <Display lang={null} />}
       {view === 'home' && badLink && <p className="banner" role="alert">This recipe link is broken or cut short. Ask them to send it again.</p>}
-      {view === 'home' && <Home who={who} setWho={setWho} onDemo={demo} onRecord={w => { setWho(w); setScreen('ring') }} onOpen={c => { setCard(c); setSaved(true); setScreen('card') }} onBrowse={() => setScreen('recipes')} />}
+      {view === 'home' && <Home who={sample ? { ...who, from: '', to: '', dish: '' } : who} setWho={w => { setSample(false); setWho(w) }} onDemo={demo} onRecord={w => { setSample(false); setWho(w); setScreen('ring') }} onOpen={c => { setCard(c); setSaved(true); setScreen('card') }} onBrowse={() => setScreen('recipes')} />}
       {view === 'recipes' && <Recipes onOpen={c => { setCard(c); setSaved(true); setScreen('card') }} />}
       {view === 'ring' && <Ring who={who} saved={draft?.steps.length ?? 0} onSee={given ? () => { setCard(given); setSaved(true); setScreen('card') } : null} onAnswer={() => startCall(who, false)} onSample={fromUrl ? null : () => demo(who.lang)}
         onRestart={() => { if (draft) void deleteCard(draft.id).then(() => setDraft(null)) }} />}
@@ -1160,6 +1161,8 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
           // A double tap on Wait lands here as Wait vanishes: the first second of a pause ignores End.
           if (paused && performance.now() - pausedAt.current < 1000) return
           // Nothing heard yet: an empty card helps no one. A dead mic says again who to call (the banner shows it), never "start talking".
+          // A demo ended before its first line has no card to show: leave it, as Back does.
+          if (sample && !s.current.steps.length) { history.back(); return }
           if (!sample && !s.current.steps.length) {
             if (!deaf) { setQuestion({ say: T.empty[l], show: T.empty.en }); void speak(T.empty[l]) }
             else if (fromUrl && who.from) void speak(T.stuck[l](who.from))
@@ -1265,23 +1268,49 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
     onChange(c)
   }
   const setIng = (n: number, p: Partial<Card['ingredients'][number]>) => edit && setEdit({ ...edit, ingredients: edit.ingredients.map((i, k) => (k === n ? { ...i, ...p } : i)) })
-  const saveEdit = () => {
-    if (!edit) return
-    const steps = edit.steps.map((t, n) => t.trim() || card.steps[n])
-    const ingredients = edit.ingredients.map(i => ({ ...i, native: i.native.trim() || i.spoken || i.en.trim(), en: i.en.trim(), std: typedQty(i.std?.trim() ?? '') || null })).filter(i => i.native)
+  // One entry open at a time: tapping a line edits only that line, the rest of the card stays as it reads.
+  const [open, setOpen] = useState<{ k: 'ing' | 'step' | 'notes'; n: number } | null>(null)
+  const saveEdit = (e = edit): Card => {
+    setOpen(null)
+    if (!e) return card
+    const steps = e.steps.map((t, n) => t.trim() || card.steps[n])
+    const ingredients = e.ingredients.map(i => ({ ...i, native: i.native.trim() || i.spoken || i.en.trim(), en: i.en.trim(), std: typedQty(i.std?.trim() ?? '') || null })).filter(i => i.native)
+    const notes = e.notes?.trim() || undefined
+    setEdit(null)
+    if (JSON.stringify([steps, ingredients, notes ?? null]) === JSON.stringify([card.steps, card.ingredients, card.notes ?? null])) return card
     const c: Card = {
-      ...edit,
+      ...e,
       // An added row left empty is dropped; one typed only in English shows that name.
       ingredients,
       steps,
       // Tidied readings were made from the old words. A notes-only edit keeps them: each one cost a Sarvam call.
       method: JSON.stringify([steps, ingredients]) === JSON.stringify([card.steps, card.ingredients]) ? card.method : undefined,
-      notes: edit.notes?.trim() || undefined,
+      notes,
     }
-    setEdit(null)
     setUndo(card)
     put(c, 'Changed for now, but this phone would not keep it. Share or copy the card now, so the changes are not lost.')
+    return c
   }
+  const go = (o: NonNullable<typeof open>, from?: Card) => { setEdit(from ?? (edit ? saveEdit() : card)); setOpen(o) }
+  const cancel = () => { setEdit(null); setOpen(null) }
+  const can = !elder && !busy
+  const list = edit ?? card
+  const isOpen = (k: 'ing' | 'step' | 'notes', n = 0) => !!edit && open?.k === k && open.n === n
+  const doneRow = (
+    <span className="ing-acts">
+      <button type="button" className="pill on" onClick={() => saveEdit()}>Done</button>
+      <button type="button" className="demo-alt" onClick={cancel}>Cancel</button>
+    </span>
+  )
+  const spoken = (steps: string[]) => (
+    <ol className="steps">{steps.map((t, n) => isOpen('step', n) && edit
+      ? <li key={n} className="editing" onKeyDown={e => e.key === 'Escape' && cancel()}>
+          <textarea autoFocus lang={card.lang} aria-label={`Step ${n + 1}`} rows={3} value={edit.steps[n]} onChange={e => setEdit({ ...edit, steps: edit.steps.map((s, k) => (k === n ? e.target.value : s)) })} />
+          {doneRow}
+        </li>
+      : <li key={n}>{can ? <button type="button" className="tap-edit" onClick={() => go({ k: 'step', n })}>{t}</button> : t}<Times said={[t]} /></li>)}
+    </ol>
+  )
 
   // The elder's task ends only when the card reaches the asker, so say what to tap.
   useEffect(() => { if (elder && card.from) void say(T.send[card.lang](card.from), card.lang) }, [elder, card])
@@ -1368,6 +1397,7 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
     <section className={elder ? 'card-wrap elder' : 'card-wrap'}>
       {!saved && <p className="banner" role="status">This browser would not save the card (Private window?). Share or copy it now.</p>}
       <article className="card" ref={art} data-wear={Math.min(made, 3) || undefined}>
+        {marks(card.id, made).map((m, i) => <span key={i} className={`mark m${m.sprite}`} aria-hidden="true" style={{ left: `${m.x}%`, top: `${m.y}%`, opacity: m.opacity, transform: `translate(-50%, -50%) rotate(${m.rot}deg)` }} />)}
         <header className="card-head">
           <div>
             <h1 className="card-title">{title(card.dish)}</h1>
@@ -1391,41 +1421,40 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
             </div>
           // A forwarded link may arrive without the voice message, so a linked card does not promise it.
           : <p className="voice-label">{card.sample ? 'Sample: no voice was recorded.' : linked && !elder ? `If ${card.to}'s voice came as an audio message with this link in WhatsApp, tap the button below and choose that audio file. Then each step plays in ${card.to}'s voice.` : `${card.to}'s voice comes as a separate WhatsApp audio message.${elder ? '' : ` Add it below to hear each step in ${card.to}'s voice.`}`}</p>}
-        {edit ? <>
-          <h2><Bi n={T.ingredients[card.lang]} e={T.ingredients.en} /></h2>
-          <ul className="ing editing">
-            {edit.ingredients.map((i, n) => (
-              <li key={i.key}>
-                <input lang={card.lang} aria-label={`Name in ${LANG_NAME[card.lang]}`} value={i.native} onChange={e => setIng(n, { native: e.target.value })} placeholder={`Name in ${LANG_NAME[card.lang]}`} autoFocus={i.key.startsWith('added-') && !i.native && !i.en} />
+        <h2><Bi n={T.ingredients[card.lang]} e={T.ingredients.en} /></h2>
+        {can && <p className="tidy-note">Tap a line to fix it.</p>}
+        {list.ingredients.length === 0 && <p className="muted">No ingredients were recognised.</p>}
+        <ul className="ing">
+          {list.ingredients.map((i, n) => isOpen('ing', n) && edit
+            ? <li key={i.key} className="editing" onKeyDown={e => e.key === 'Escape' && cancel()}>
+                <input autoFocus lang={card.lang} aria-label={`Name in ${LANG_NAME[card.lang]}`} value={i.native} onChange={e => setIng(n, { native: e.target.value })} placeholder={`Name in ${LANG_NAME[card.lang]}`} />
                 <input aria-label="Name in English" placeholder="Name in English" value={i.en} onChange={e => setIng(n, { en: e.target.value })} />
                 <input aria-label={`Amount of ${i.en}`} placeholder="amount not said" value={i.std ?? ''} onChange={e => setIng(n, { std: e.target.value })} />
-                <button type="button" className="demo-alt" onClick={() => setEdit({ ...edit, ingredients: edit.ingredients.filter((_, k) => k !== n) })}>Remove {i.en || i.native || 'this row'}</button>
+                {/* Cook mode shows each ingredient on its step; the first words name the step, not a bare number. */}
+                <label className="in-step">In step
+                  <select value={i.step} onChange={e => setIng(n, { step: Number(e.target.value) })}>
+                    {i.step < 0 && <option value={-1}>Not in a step</option>}
+                    {edit.steps.map((t, k) => <option key={k} value={k}>{k + 1} · {t.length > 28 ? `${t.slice(0, 28)}…` : t}</option>)}
+                  </select>
+                </label>
+                <span className="ing-acts">
+                  {/* "Thenga paal" heard as one food: a blank copy under it, in the same step, opened to name the second. */}
+                  <button type="button" className="demo-alt" onClick={() => go({ k: 'ing', n: n + 1 }, { ...edit, ingredients: [...edit.ingredients.slice(0, n + 1), { ...i, key: `added-${Date.now()}`, native: '', en: '', spoken: '', std: null, vague: false, asked: true }, ...edit.ingredients.slice(n + 1)] })}>Split in two</button>
+                  <button type="button" className="demo-alt" onClick={() => saveEdit({ ...edit, ingredients: edit.ingredients.filter((_, k) => k !== n) })}>Remove {i.en || i.native || 'this row'}</button>
+                </span>
+                {doneRow}
               </li>
-            ))}
-          </ul>
-          {/* Step -1: an added ingredient belongs to no spoken step, so cook mode shows it on none. */}
-          <button type="button" className="big ghost" onClick={() => setEdit({ ...edit, ingredients: [...edit.ingredients, { key: `added-${Date.now()}`, en: '', native: '', spoken: '', std: null, vague: false, asked: true, step: -1 }] })}>+ Add an ingredient</button>
-          <h2><Bi n={T.methodSaid[card.lang](card.to)} e={T.methodSaid.en(card.to)} /></h2>
-          <ol className="steps editing">
-            {edit.steps.map((t, n) => (
-              <li key={n}><textarea lang={card.lang} aria-label={`Step ${n + 1}`} rows={3} value={t} onChange={e => setEdit({ ...edit, steps: edit.steps.map((s, k) => (k === n ? e.target.value : s)) })} /></li>
-            ))}
-          </ol>
-          <h2 id="notes-h"><Bi n={T.notesOf[card.lang](card.from)} e={T.notesOf.en(card.from)} /></h2>
-          <textarea id="notes-edit" aria-labelledby="notes-h" className="notes-edit" rows={3} maxLength={2000} lang={scriptLang(edit.notes ?? '')} placeholder="How you make it now. Example: I use 2 chillies, not 3." value={edit.notes ?? ''} onChange={e => setEdit({ ...edit, notes: e.target.value })} />
-        </> : <>
-        <h2><Bi n={T.ingredients[card.lang]} e={T.ingredients.en} /></h2>
-        {card.ingredients.length === 0 && <p className="muted">No ingredients were recognised.</p>}
-        <ul className="ing">
-          {card.ingredients.map(i => (
-            <li key={i.key}>
-              <span className="name"><span className="native" lang={card.lang}>{i.native}</span><span className="en">{i.en}</span></span>
-              <span className="amt">{i.std ?? <span className="unsaid">amount not said</span>}{url && card.marks?.[i.step]
-                ? <button type="button" className="hear" aria-label={`Hear ${card.to} say: ${saidOf(i) ?? i.en}`} onClick={() => void hearLine(i.step)}><span aria-hidden="true">▶</span>{saidOf(i) && <em>“{saidOf(i)}”</em>}</button>
-                : saidOf(i) && <em>“{saidOf(i)}”</em>}</span>
-            </li>
-          ))}
+            : <li key={i.key}>
+                {can
+                  ? <button type="button" className="name tap-edit" onClick={() => go({ k: 'ing', n })}><span className="native" lang={card.lang}>{i.native}</span><span className="en">{i.en}</span></button>
+                  : <span className="name"><span className="native" lang={card.lang}>{i.native}</span><span className="en">{i.en}</span></span>}
+                <span className="amt">{i.std ?? <span className="unsaid">amount not said</span>}{url && card.marks?.[i.step]
+                  ? <button type="button" className="hear" aria-label={`Hear ${card.to} say: ${saidOf(i) ?? i.en}`} onClick={() => void hearLine(i.step)}><span aria-hidden="true">▶</span>{saidOf(i) && <em>“{saidOf(i)}”</em>}</button>
+                  : saidOf(i) && <em>“{saidOf(i)}”</em>}</span>
+              </li>)}
         </ul>
+        {/* Starts on the last step; its "In step" picker moves it. */}
+        {can && <button type="button" className="demo-alt add-line" onClick={() => { const base = edit ? saveEdit() : card; go({ k: 'ing', n: base.ingredients.length }, { ...base, ingredients: [...base.ingredients, { key: `added-${Date.now()}`, en: '', native: '', spoken: '', std: null, vague: false, asked: true, step: base.steps.length - 1 }] }) }}>+ Add an ingredient</button>}
         <h2>{shown ? <Bi n={T.method[card.lang]} e={T.method.en} /> : <Bi n={T.methodSaid[card.lang](card.to)} e={T.methodSaid.en(card.to)} />}</h2>
         {/* Unlabelled pills read as filters or tags; the label says what they do. */}
         {canPick && card.steps.length > 0 && <>
@@ -1446,24 +1475,24 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
           <p className="tidy-note">Tidied by Sarvam AI from {card.to}'s words. Amounts are in the list above.</p>
           <details className="said">
             <summary>In {card.to}'s words</summary>
-            <ol className="steps">{card.steps.map((t, i) => <li key={i}>{t}<Times said={[t]} /></li>)}</ol>
+            {spoken(list.steps)}
           </details>
-        </> : <ol className="steps">{card.steps.map((t, i) => <li key={i}>{t}<Times said={[t]} /></li>)}</ol>}
-        {card.notes && <>
-          <h2><Bi n={T.notesOf[card.lang](card.from)} e={T.notesOf.en(card.from)} /></h2>
-          <p className="notes" lang={scriptLang(card.notes)}>{card.notes}</p>
-        </>}
-        </>}
+        </> : spoken(list.steps)}
+        {(card.notes || isOpen('notes')) && <h2 id="notes-h"><Bi n={T.notesOf[card.lang](card.from)} e={T.notesOf.en(card.from)} /></h2>}
+        {isOpen('notes') && edit
+          ? <div className="editing" onKeyDown={e => e.key === 'Escape' && cancel()}>
+              <textarea autoFocus id="notes-edit" aria-labelledby="notes-h" className="notes-edit" rows={3} maxLength={2000} lang={scriptLang(edit.notes ?? '')} placeholder="How you make it now. Example: I use 2 chillies, not 3." value={edit.notes ?? ''} onChange={e => setEdit({ ...edit, notes: e.target.value })} />
+              {doneRow}
+            </div>
+          : card.notes
+            ? (can ? <button type="button" className="notes tap-edit" lang={scriptLang(card.notes)} onClick={() => go({ k: 'notes', n: 0 })}>{card.notes}</button> : <p className="notes" lang={scriptLang(card.notes)}>{card.notes}</p>)
+            : can && <button type="button" className="demo-alt add-line" onClick={() => go({ k: 'notes', n: 0 })}>+ Write how you make it</button>}
       </article>
       {!edit && !elder && card.steps.length > 0 && <div className="cook-tray">
         {/* A linked card has step marks but no audio: without the file, cook mode reads in the phone's robot voice. */}
         {!url && !card.sample && card.marks?.some(Boolean) && <p className="hint">Cooking now reads the steps in the phone's voice. <button className="demo-alt" onClick={() => pick.current?.click()}>Add {card.to}'s voice first</button></p>}
         <button className="big saffron" onClick={onCook}><Bi n={T.cook[card.lang]} e={T.cook.en} /></button></div>}
-      {edit ? <div className="actions">
-        <p className="lede">Fix a name, an amount or a step. Clear an amount if it was not said. Write how you make it in your notes.</p>
-        <button className="big green" onClick={saveEdit}>Save changes</button>
-        <button className="big ghost" onClick={() => setEdit(null)}>Cancel</button>
-      </div> : <div className="actions">
+      <div className="actions">
         {voiceNote && <p className="banner" role="alert">{voiceNote}</p>}
         {undo?.id === card.id && <p className="lede" role="status">Changes saved. <button className="demo-alt" onClick={() => { put(undo, 'Undone for now, but this phone would not keep it. Share or copy the card now, so it is not lost.'); setUndo(null) }}>Undo</button></p>}
         {!elder && !url && !card.sample && <>
@@ -1475,8 +1504,7 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
           // A send arrow: recognised without reading, like the phone icon on Answer.
           ? <span className="with-icon"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden><path fill="currentColor" d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z" /></svg><span>{sent ? <Bi n={T.sent[card.lang](card.from)} e={T.sent.en(card.from)} /> : <Bi n={T.send[card.lang](card.from)} e={T.send.en(card.from)} />}</span></span>
           : 'Share on WhatsApp'}</button>
-        {!elder && <button className="big ghost pair" disabled={busy} onClick={() => setEdit(card)}>{busy ? 'Edit card (after tidying)' : 'Edit card'}</button>}
-        {!elder && <button className="big ghost pair" onClick={() => shareText(card, shown ? reading : undefined, true).then(t => navigator.clipboard.writeText(t)).then(() => setNote('Copied'), () => setNote('Copy failed. Use Share.'))}>{note ?? 'Copy text'}</button>}
+        {!elder && <button className="big ghost" onClick={() => shareText(card, shown ? reading : undefined, true).then(t => navigator.clipboard.writeText(t)).then(() => setNote('Copied'), () => setNote('Copy failed. Use Share.'))}>{note ?? 'Copy text'}</button>}
         {/* The browser can clear this phone's copy; a file in Downloads or Files outlives it. */}
         {!elder && url && !card.sample && <a className="big ghost" href={url} download={voiceName}>Save {card.to}'s voice as a file</a>}
         {/* After a demo, the next step is the visitor's own voice, not "another" recording they never made. */}
@@ -1489,8 +1517,8 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
         {/* A hard delete with no undo, so it asks first. */}
         {!elder && saved && <button className="demo-alt" onClick={() => {
           if (confirm(`Remove ${title(card.dish)} and its voice recording from this phone? This cannot be undone.`)) deleteCard(card.id).then(onAgain, () => alert('Could not remove it. Try again.'))
-        }}>Remove from this phone</button>}
-      </div>}
+        }}>Remove from this device</button>}
+      </div>
     </section>
   )
 }

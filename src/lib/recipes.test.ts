@@ -190,6 +190,19 @@ test('regional vegetables, keerai, maavu and shallots', () => {
   assert.deepEqual(k('oru thengai rendu cup paal', 'ta'), ['coconut:1', 'milk:2 cups'])
   assert.deepEqual(k('arai spoon soda uppu, oru spoon ellu', 'ta'), ['bakingsoda:½ spoon', 'sesame:1 spoon'])
   assert.deepEqual(k('ek katori chole, ek katori chana dal, do kele', 'hi'), ['chickpeas:1 bowl', 'chana:1 bowl', 'banana:2'])
-  // அவரை is also "him": only அவரைக்காய் is the bean.
-  assert.deepEqual(k('அவரை கேளுங்க', 'ta'), [])
+})
+
+test('"thenga vera paal vera" splits coconut milk back into coconut and milk', () => {
+  const rows = (lang: Lang, lines: string[]) => {
+    let s: Session = newSession(lang)
+    for (const l of lines) s = handle(s, l).session
+    return { pending: s.pending, steps: s.steps.length, rows: s.ingredients.map(i => `${i.key}:${i.std ?? (i.vague ? '?' : '')}@${i.step}`) }
+  }
+  // Vague: both parts are asked about; the split line is not a step.
+  assert.deepEqual(rows('ta', ['konjam thenga paal oothunga', 'illa thenga vera paal vera', 'oru moodi', 'arai cup']),
+    { pending: null, steps: 1, rows: ['coconut:1@0', 'milk:½ cup@0'] })
+  assert.deepEqual(rows('hi', ['thoda nariyal doodh daalo', 'nahi nariyal alag doodh alag']),
+    { pending: 'coconut', steps: 1, rows: ['coconut:?@0', 'milk:?@0'] })
+  // "vera" in an ordinary step ("in another vessel") changes nothing.
+  assert.deepEqual(rows('ta', ['rendu thakkali podunga', 'vera paathiram la paal kaachunga']).rows, ['tomato:2@0', 'milk:@1'])
 })

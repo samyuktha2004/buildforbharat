@@ -49,8 +49,8 @@ CI (`.github/workflows/ci.yml`) runs these, then `docker compose up` on a fresh 
 - The parser never guesses an amount. It asks once, or the card shows "amount not said".
 - With no key, steps stay in the cook's own words. Nothing pretends to translate.
 - A tidied reading that fails `checkMethod` falls back to the spoken steps. Make a check stricter only after a live Sarvam run on both samples still passes.
-- Every new parser word gets a test for what it must catch, and one for the look-alike it must leave alone.
-- A new ingredient needs its name clips: `node --env-file=.env scripts/sample-voice.mjs --prompts` (Gnani, the app's voice). It makes only missing files.
+- A new parser word is checked by `aliases.test.ts`: every alias must catch its own ingredient, and no alias may belong to two. A word with a known look-alike adds one line to `src/lib/fixtures/everyday-<lang>.txt`, which must name no ingredient. A word that depends on context ("palak keerai", "thengai, paal") still gets its own test.
+- A new ingredient needs its name clips: `node --env-file=.env scripts/sample-voice.mjs --prompts` (Gnani, the app's voice). It makes only clips that are missing or whose words changed; `promptClips.test.ts` fails CI until it is run.
 - Elder screens: no technical words, native line first and English under it, buttons at least 64 px (DESIGN.md).
 - The deck never names a competitor.
 

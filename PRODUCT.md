@@ -13,7 +13,7 @@ Mobile web first. Android Chrome is the target. iPhone Safari works, but Tamil l
 ## Users
 
 - **Asker:** a young person away from home for study or work. They miss home food and cannot cook it. They live in a different time zone from the family, so they cannot wait for a call to cook. They type three fields once and send a link.
-- **Speaker (the elder):** whoever cooks for the family: a parent, a grandparent, the family cook or a helper. Speaks Tamil or Hindi, mixed with English. Cannot or will not type. Only taps and talks.
+- **Speaker (the elder):** whoever cooks for the family: a parent, a grandparent, the family cook or a helper. Speaks Tamil or Hindi, mixed with English. Cannot or will not type: no Tamil or Hindi keyboard, weak eyesight, shaky hands or an injured hand. Only taps and talks.
 
 Copy and plan names never assume the speaker is a mother.
 
@@ -81,4 +81,5 @@ The claim a neighbouring product cannot copy: the call asks about a vague amount
 - Elder screens: body text 22px or larger, tap targets 64px or larger, native script first.
 - Many elders read without glasses and cannot read English. Spoken prompts back every key line.
 - Many phones have no Tamil browser voice, so fixed lines play as recorded clips.
+- Voice first, not voice only. Every spoken question also shows on screen, and amount questions have tap answers, for an elder who hears poorly. Not yet tested with a hearing-impaired elder or with real tremor.
 - WCAG AA contrast at minimum. DESIGN.md records the measured ratios.
