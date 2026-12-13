@@ -32,6 +32,7 @@ A static Vite, React and TypeScript page. No accounts and no database. Cards and
 | `src/lib/webm.ts` | Joins two recordings without re-encoding |
 | `src/cardImage.ts` | The card as a PNG for sharing |
 | `src/lib/samples.ts`, `seeds.ts` | Scripted demo calls; sample cards for the "Other kitchens" shelf |
+| `src/lib/food.ts` | Diet (Jain, Veg, Egg, Non-veg), kcal and protein from a food table, servings scaling, kitchen match, taste profile |
 | `scripts/sample-voice.mjs` | Makes generated files. Never edit them by hand: `promptClips.ts` and `public/prompt/*.mp3` (`--prompts`), `sampleHeard.ts`, `sampleMethod.ts` (`--method`) |
 
 ## Checks

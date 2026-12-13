@@ -201,12 +201,12 @@ test('"elumichai alavu puli": the card quote keeps the size word, and the app st
 })
 
 test('"ho gaya" and "mudinjathu" inside a recipe line do not end the call', () => {
-  for (const [lang, line] of [['hi', 'pyaaz sunehra ho gaya, ab do tamatar daalo'], ['hi', 'jab paani garam ho gaya tab chawal daalo'], ['ta', 'vengayam vadhangi mudinjathu, appuram thakkali podanum']] as const) {
+  for (const [lang, line] of [['hi', 'pyaaz sunehra ho gaya, ab do tamatar daalo'], ['hi', 'jab paani garam ho gaya tab chawal daalo'], ['hi', 'sabzi sunehri ho gayi, ab do tamatar daalo'], ['ta', 'vengayam vadhangi mudinjathu, appuram thakkali podanum'], ['ta', 'vengayam vadhangi mudinjichu, appuram thakkali podanum']] as const) {
     const r = handle(newSession(lang), line)
     assert.equal(r.done, false, line)
     assert.equal(r.session.steps.length, 1, line)
   }
-  for (const [lang, line] of [['hi', 'bas ho gaya'], ['hi', 'haan ji, ho gaya'], ['ta', 'sari, mudinjathu'], ['ta', 'முடிஞ்சது']] as const) assert.equal(handle(newSession(lang), line).session.ending, true, line)
+  for (const [lang, line] of [['hi', 'bas ho gaya'], ['hi', 'haan ji, ho gaya'], ['hi', 'ho gayi'], ['hi', 'बस हो गई'], ['hi', 'हो गयी'], ['ta', 'sari, mudinjathu'], ['ta', 'முடிஞ்சது'], ['ta', 'mudinjichu'], ['ta', 'முடிஞ்சிச்சு'], ['ta', 'முடிஞ்சிடுச்சு']] as const) assert.equal(handle(oneStep(lang), line).session.ending, true, line)
 })
 
 test('ending is confirmed out loud: yes ends, no or more recipe carries on', () => {
@@ -302,8 +302,20 @@ test('a correction on its own line fixes the amount from the line before', () =>
   assert.equal(run('ta', ['rendu thakkali', 'mudinjathu', 'illa, moonu thakkali podanum']).s.ending, false, 'after the end question it is just more recipe')
 })
 
+// End words need a step first: a call with nothing said must not save a card with only a name.
+const oneStep = (lang: Lang) => handle(newSession(lang), lang === 'ta' ? 'rendu spoon ennai oothu' : 'do chammach tel daalo').session
+
+test('"avlo dhaan" before any step says go on, and never ends with an empty card', () => {
+  for (const [lang, line] of [['ta', 'avlo dhaan'], ['hi', 'bas'], ['ta', 'mudinjathu']] as const) {
+    const r = handle(newSession(lang), line)
+    assert.equal(r.session.ending, false, line)
+    assert.equal(r.reply?.say, PROMPTS[lang].more, line)
+  }
+  assert.equal(run('ta', ['avlo dhaan', 'aamaa']).done, false)
+})
+
 test('"bas" and "avlo dhaan" end the call only as the whole line', () => {
-  for (const [lang, line] of [['hi', 'Bas'], ['hi', 'bas ji'], ['hi', 'bas itna hi'], ['ta', 'avlo dhaan'], ['ta', 'அவ்வளவு தான்']] as const) assert.equal(handle(newSession(lang), line).session.ending, true, line)
+  for (const [lang, line] of [['hi', 'Bas'], ['hi', 'bas ji'], ['hi', 'bas itna hi'], ['ta', 'avlo dhaan'], ['ta', 'அவ்வளவு தான்']] as const) assert.equal(handle(oneStep(lang), line).session.ending, true, line)
   assert.equal(handle(newSession('hi'), 'bas paanch minute').session.ending, false)
   assert.equal(run('hi', ['ek cup rajma bhigo do', 'Bas', 'Haan']).done, true)
 })
@@ -726,7 +738,7 @@ test('spelling hints: the asked dish first, then that language staples, inside S
 test('the spoken "how to end" line names a word that really ends the call', () => {
   for (const l of ['ta', 'hi'] as Lang[]) {
     const w = PROMPTS[l].finish.match(/"([^"]+)"/)![1]
-    assert.ok(handle(newSession(l), w).session.ending, `${l}: ${w}`)
+    assert.ok(handle(oneStep(l), w).session.ending, `${l}: ${w}`)
   }
 })
 
@@ -743,7 +755,7 @@ test('"hello hello, kekkudha?" is answered, never saved as a step', () => {
   assert.equal(ing(s, 'salt')?.std, '1 spoon')
   // A recipe line with a hello in it stays a step; so does "bas itna hi".
   assert.equal(run('ta', ['hello, rendu spoon uppu podunga']).s.steps.length, 1)
-  assert.equal(run('hi', ['bas itna hi']).s.ending, true)
+  assert.equal(run('hi', ['do chammach tel daalo', 'bas itna hi']).s.ending, true)
 })
 
 test('typed text: each sentence is a step at any length; spoken text keeps the 12-word rule', () => {
@@ -789,4 +801,14 @@ test('askNext: each open amount is asked once, in turn', () => {
   const a = askNext(s)
   assert.equal(a?.session.pending, 'salt')
   assert.equal(askNext(handle(a!.session, '1', true).session), null, 'nothing left to ask')
+})
+
+test('Tamil yes spellings finish after the end question', () => {
+  const ask = handle(handle(newSession('ta'), 'oru maanga podanum').session, 'mudinjichu').session
+  for (const yes of ['aama', 'ஆம்', 'ஆமாங்க', 'ama']) assert.equal(handle(ask, yes).done, true, yes)
+})
+
+test('Hindi yes spellings finish after the end question', () => {
+  const ask = handle(handle(newSession('hi'), 'do aloo kaat lo').session, 'bas ho gayi').session
+  for (const yes of ['ha', 'bilkul', 'बिल्कुल']) assert.equal(handle(ask, yes).done, true, yes)
 })

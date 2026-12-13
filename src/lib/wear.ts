@@ -2,16 +2,16 @@
 export type Mark = { sprite: 1 | 2 | 3 | 4; x: number; y: number; rot: number; opacity: number }
 export const MAX_MARKS = 8
 
-// Centres in % of the card. Each sits on an edge, so about half the mark is cut off by the card.
+// Centres in % of the card. Each sits near an edge, so part of the mark is cut off by the card.
 const ZONES = [
-  { x: [97, 100], y: [38, 55] }, // right edge
-  { x: [55, 75], y: [98, 101] }, // bottom edge
-  { x: [-1, 2], y: [14, 30] },   // left edge
+  { x: [93, 96], y: [38, 55] }, // right edge
+  { x: [72, 82], y: [98, 101] }, // bottom edge
+  { x: [3, 6], y: [36, 44] },   // left edge
   { x: [48, 62], y: [-1, 2] },   // top edge, left of the ring
-  { x: [80, 95], y: [98, 101] }, // bottom edge
+  { x: [88, 96], y: [98, 101] }, // bottom edge
   { x: [30, 45], y: [-1, 2] },   // top edge
-  { x: [28, 45], y: [98, 101] }, // bottom edge
-  { x: [97, 100], y: [62, 78] }, // right edge
+  { x: [3, 6], y: [60, 70] },   // left edge
+  { x: [93, 96], y: [62, 78] }, // right edge
 ] as const
 
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }

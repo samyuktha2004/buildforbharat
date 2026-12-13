@@ -1,6 +1,8 @@
 // The recipe card as a PNG for the share sheet. Drawn on a canvas, not rasterised from the DOM:
 // DOM-to-image needs a library or foreignObject, and Safari taints a canvas that draws foreignObject.
 export type CardPic = {
+  id: string
+  cooks: number
   name: string
   title: string
   byline: string
@@ -15,6 +17,15 @@ export type CardPic = {
 
 import ring from './assets/ring.svg'
 import stainSrc from './assets/stain.png'
+import m1 from './assets/mark-1.png'
+import m2 from './assets/mark-2.png'
+import m3 from './assets/mark-3.png'
+import m4 from './assets/mark-4.png'
+import { marks } from './lib/wear.ts'
+
+// Widths of the screen marks (index.css .m1 to .m4) times 1.5: the image is laid out at 720, the screen card near 390.
+const MARK_SRC = [m1, m2, m3, m4]
+const MARK_W = [135, 172, 84, 128]
 
 // Laid out at 720 and drawn 1.5x onto 1080px: WhatsApp shows the image about 390px wide,
 // so 40px body text lands near 22px, the app's body size. Laid out at 1080 it read at 14px.
@@ -58,7 +69,7 @@ export async function cardImage(p: CardPic): Promise<File | null> {
     const text = [p.title, p.byline, ...p.ingredients.flatMap(i => [i.native, i.en]), ...p.steps.map(s => s.t), p.notes?.text ?? ''].join(' ')
     await Promise.all([`600 40px ${hand}`, `400 40px ${serif}`, `600 40px ${serif}`, `italic 400 40px ${serif}`]
       .map(f => document.fonts.load(f, text).catch(() => [])))
-    const [stamp, stain, mark, cup] = await Promise.all([p.stamp ? load(stampSrc(p.stamp)) : null, load(stainSrc), load(p.mark), load(ring)])
+    const [stamp, stain, mark, cup, ...spots] = await Promise.all([p.stamp ? load(stampSrc(p.stamp)) : null, load(stainSrc), load(p.mark), load(ring), ...MARK_SRC.map(load)])
 
     const paint = (ctx: CanvasRenderingContext2D, h: number) => {
       const right = W - PAD
@@ -67,17 +78,20 @@ export async function cardImage(p: CardPic): Promise<File | null> {
       ctx.fillRect(0, 0, W, h)
       // Same marks as the screen card: the stain in the bottom-left margin, the coffee ring by the postmark.
       // A mark that failed to load is skipped: the card is whole without it.
-      const mark2 = (img: HTMLImageElement | null, cx: number, cy: number, w: number, alpha: number) => {
+      const mark2 = (img: HTMLImageElement | null, cx: number, cy: number, w: number, alpha: number, rot = 0) => {
         if (!img) return
         const hh = (w * img.height) / img.width
         ctx.save()
         ctx.globalAlpha = alpha
         ctx.globalCompositeOperation = 'multiply'
-        ctx.drawImage(img, cx - w / 2, cy - hh / 2, w, hh)
+        ctx.translate(cx, cy)
+        ctx.rotate((rot * Math.PI) / 180)
+        ctx.drawImage(img, -w / 2, -hh / 2, w, hh)
         ctx.restore()
       }
       mark2(stain, -28, h - 28, 380, 0.18)
       mark2(cup, W - 106, 72, 292, 0.11)
+      for (const m of marks(p.id, p.cooks)) mark2(spots[m.sprite - 1], (m.x / 100) * W, (m.y / 100) * h, MARK_W[m.sprite - 1], m.opacity, m.rot)
       const rule = (y: number) => {
         ctx.globalAlpha = 0.18
         ctx.fillStyle = ink

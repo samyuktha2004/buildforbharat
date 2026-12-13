@@ -55,7 +55,7 @@ Cards and audio stay on the device in IndexedDB. No account, and no server keeps
 | Understanding | Our rule-based parser (`src/lib/parse.ts`) | Deterministic, needs no key, and asks instead of guessing. |
 | Speaking | Recorded Gnani Vachana TTS clips for fixed lines; `speechSynthesis` for the rest | Many phones have no Tamil voice. |
 | Storage | IndexedDB | Stores audio files on the device. |
-| Sharing | Web Share API, `wa.me` link as fallback | Sends the voice clip itself to WhatsApp on phones. |
+| Sharing | Web Share API, `api.whatsapp.com/send` link as fallback | Sends the voice clip itself to WhatsApp on phones. |
 | Serving | nginx in Docker | Static files only. |
 
 ## Optional keys

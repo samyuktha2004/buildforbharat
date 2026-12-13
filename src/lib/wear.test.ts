@@ -16,7 +16,7 @@ test('an earlier mark never moves when a later cook adds one', () => {
 
 test('every mark sits on an edge and stays faint', () => {
   for (const m of marks('card-1', MAX_MARKS)) {
-    assert.ok(m.x <= 2 || m.x >= 97 || m.y <= 2 || m.y >= 98, `${m.x},${m.y} is inside the card`)
+    assert.ok(m.x <= 6 || m.x >= 93 || m.y <= 2 || m.y >= 98, `${m.x},${m.y} is inside the card`)
     assert.ok(m.opacity >= 0.2 && m.opacity <= 0.28)
   }
 })

@@ -455,8 +455,8 @@ export const pauses = (text: string) => {
 }
 
 // English words appear in each script too: speech engines write "ok" as ஓகே or ओके.
-const DONE = ['done', 'finish', 'finished', 'டன்', 'डन', 'mudinjidhu', 'mudinjathu', 'mudinchidhu', 'mudinjiduchu', 'முடிஞ்சது', 'முடிந்தது', 'முடிஞ்சிது', 'bas ho gaya', 'ho gaya', 'khatam', 'हो गया', 'बस हो गया', 'खत्म', 'ख़त्म', 'that is all', "that's all"]
-const YES = ['yes', 'ok', 'okay', 'எஸ்', 'ஓகே', 'यस', 'ओके', 'aama', 'aamaa', 'aamam', 'ஆமா', 'ஆமாம்', 'sari', 'சரி', 'haan', 'haa', 'han', 'हाँ', 'हां', 'हा', 'ji', 'जी', 'theek hai', 'ठीक है']
+const DONE = ['done', 'finish', 'finished', 'டன்', 'डन', 'mudinjidhu', 'mudinjathu', 'mudinchidhu', 'mudinjiduchu', 'mudinjichu', 'mudinjuchu', 'mudinjiruchu', 'mudinjuduchu', 'முடிஞ்சது', 'முடிஞ்சிச்சு', 'முடிஞ்சிடுச்சு', 'முடிஞ்சிருச்சு', 'முடிஞ்சுடுச்சு', 'முடிஞ்சுது', 'முடிந்தது', 'முடிஞ்சிது', 'bas ho gaya', 'ho gaya', 'ho gayi', 'ho gai', 'khatam', 'हो गया', 'हो गई', 'हो गयी', 'बस हो गया', 'खत्म', 'ख़त्म', 'that is all', "that's all"]
+const YES = ['yes', 'ok', 'okay', 'எஸ்', 'ஓகே', 'यस', 'ओके', 'aama', 'aamaa', 'aamam', 'ama', 'aam', 'ஆம்', 'ஆமாங்க', 'ஆமா', 'ஆமாம்', 'sari', 'சரி', 'haan', 'haa', 'ha', 'bilkul', 'बिल्कुल', 'han', 'हाँ', 'हां', 'हा', 'ji', 'जी', 'theek hai', 'ठीक है']
 const NO = ['no', 'நோ', 'नो', 'illa', 'illai', 'இல்ல', 'இல்லை', 'innum', 'இன்னும்', 'nahi', 'nahin', 'नहीं', 'नही', 'abhi nahi', 'अभी नहीं']
 // End words that are also common mid-recipe ("bas do minute aur"), so they count only as the whole line.
 const DONE_ALONE = ['bas', 'बस', 'bas itna hi', 'itna hi', 'बस इतना ही', 'इतना ही', 'avlo dhaan', 'avlo dhan', 'avvalavu dhaan', 'அவ்வளவு தான்', 'அவ்வளவுதான்', 'அவ்ளோ தான்', 'அவ்ளோதான்', 'அவ்வளோ தான்', 'அவ்வளோதான்', 'avvalo dhaan']
@@ -1039,7 +1039,9 @@ export function handle(s: Session, text: string, typed = false): { session: Sess
   if (checksLine(text)) return { session: s, reply: { say: p.hear, show: 'Yes, we can hear you. Go on.' }, done: false }
   // Speech engines often send the same final line twice.
   if (s.steps.length && norm(s.steps.slice(-(s.parts ?? 1)).join(' ')) === norm(text)) return { session: s, reply: null, done: false }
-  if (isCommand(text, DONE) || isAlone(text, DONE_ALONE) || thatsAll(text)) return { session: { ...s, ending: true }, reply: endAsk(s.lang), done: false }
+  // With no step yet there is nothing to save, so "that's all" gets "go on", as the End button does.
+  if (isCommand(text, DONE) || isAlone(text, DONE_ALONE) || thatsAll(text))
+    return s.steps.length ? { session: { ...s, ending: true }, reply: endAsk(s.lang), done: false } : { session: s, reply: { say: p.more, show: 'Nothing heard yet. Start talking.' }, done: false }
   // After "is it finished?", "illa, moonu thakkali" is more recipe, not a correction.
   const amended = wasEnding ? null : amendLast(s, text, afterNo)
   if (amended) return amended

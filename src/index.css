@@ -79,7 +79,7 @@ body[data-contrast="high"] {
   --hand: var(--serif);
 }
 body[data-contrast="high"] .en-line { opacity: 1; }
-body[data-contrast="high"] .card::before, body[data-contrast="high"] .card::after, body[data-contrast="high"] .mark { display: none; }
+body[data-contrast="high"] .card::before, body[data-contrast="high"] .card::after, body[data-contrast="high"] .mark, body[data-wear="off"] .card::before, body[data-wear="off"] .mark { display: none; }
 
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100dvh; font-size: var(--t-3); color: var(--cream);
@@ -160,10 +160,13 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 /* An ask not yet answered: a card with no recipe yet, edged in red pen like a vague slip. */
 .saved-row.waiting { background: var(--paper); outline: 2px dashed var(--postal); outline-offset: -6px; }
 .saved-row.waiting:hover { translate: none; }
-/* Thin: the actions share the dish's line where they fit, and wrap under it on a phone. */
-.waiting-acts { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.saved-row.waiting { padding-block: 6px 8px; }
-.waiting .pill { flex: 0 1 auto; min-height: 44px; padding-inline: 16px; font-size: var(--t-2); font-weight: 600; }
+.saved-row.waiting { align-items: center; padding: 14px 18px 16px; row-gap: 4px; }
+/* A rubber stamp in postal red, like the shelf's town plates: the slip is still out. */
+.due { padding: 2px 8px; border: 2px solid var(--postal); border-radius: 2px; color: var(--postal); font: 700 var(--t-1)/var(--lh-tight) var(--sans); letter-spacing: 0.12em; text-transform: uppercase; transform: rotate(-3deg); }
+.waiting .saved-by { flex-basis: 100%; }
+.waiting-acts { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 6px; }
+.waiting .pill { flex: 0 1 auto; min-height: 48px; padding-inline: 22px; font-size: var(--t-2); font-weight: 600; }
+.waiting .pill.remind { background: var(--ink); border-color: var(--ink); color: var(--cream); }
 
 .browse { align-self: flex-start; margin-top: 4px; }
 .recipes { display: flex; flex-direction: column; gap: 8px; }
@@ -375,14 +378,10 @@ body[data-contrast="high"] .postcard input::placeholder { color: #6B6455; }
 .tell { min-height: 44px; padding: 0; background: none; border: 0; font: 400 var(--t-2)/1.2 var(--serif); font-style: italic; color: var(--pen); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 /* One mark per cook, on the card's edge (src/lib/wear.ts). Backgrounds, as with the ring: a failed load draws nothing. */
 .mark { position: absolute; pointer-events: none; mix-blend-mode: multiply; background: center / contain no-repeat; }
-.m1 { width: 72px; height: 75px; background-image: url('./assets/mark-1.png'); }
-.m2 { width: 92px; height: 69px; background-image: url('./assets/mark-2.png'); }
-.m3 { width: 44px; height: 44px; background-image: url('./assets/mark-3.png'); }
-.m4 { width: 68px; height: 54px; background-image: url('./assets/mark-4.png'); }
-/* Wear: each cook darkens the ring and the turmeric a little, up to three. */
-.card[data-wear="1"]::before { opacity: 0.2; }
-.card[data-wear="2"]::before { opacity: 0.23; }
-.card[data-wear="3"]::before { opacity: 0.26; }
+.m1 { width: 90px; height: 94px; background-image: url('./assets/mark-1.png'); }
+.m2 { width: 115px; height: 86px; background-image: url('./assets/mark-2.png'); }
+.m3 { width: 56px; height: 56px; background-image: url('./assets/mark-3.png'); }
+.m4 { width: 85px; height: 68px; background-image: url('./assets/mark-4.png'); }
 .notes { margin: 0; white-space: pre-line; font: 600 var(--t-4)/var(--lh-body) var(--hand); color: var(--pen); }
 .card .notes-edit { width: 100%; min-height: 96px; font: inherit; padding: 8px 12px; border-radius: var(--r-field); border: 2px solid var(--ink-soft); background: var(--cream); color: var(--ink); resize: vertical; }
 .card .editing input, .card .editing textarea, .card .editing select { width: 100%; min-height: 48px; background: var(--cream); color: var(--ink); border-color: var(--ink-soft); }
@@ -471,3 +470,15 @@ html:has(.cook-tray, .cook-nav) { scroll-padding-bottom: 120px; }
 .captions .turn { font-size: var(--t-3); }
 .captions .turn.app { align-self: flex-start; max-width: 88%; padding: 8px 14px; border-radius: 16px 16px 16px 4px; background: var(--saffron); color: var(--counter); font-weight: 600; font-size: var(--t-2); }
 .who-said { display: block; font-size: var(--t-1); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.6; }
+/* Shelf filters: one scrolling row each, so twelve chips never push the cards below the fold. */
+.filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.filters.wrap { flex-wrap: wrap; margin-top: 8px; }
+.filters .pill { flex: 0 0 auto; min-height: 44px; padding-inline: 14px; font-size: var(--t-2); }
+.pantry summary { min-height: 44px; display: flex; align-items: center; color: var(--cream); font-weight: 600; cursor: pointer; }
+.note { font-size: var(--t-1); }
+.hole-fit { font: 700 var(--t-1)/1.2 var(--sans); color: var(--postal); }
+/* India's food mark (FSSAI): green square for veg, brown for egg and meat. Its colours are the law's, not the palette's. */
+.diet { display: inline-block; width: 12px; height: 12px; border: 2px solid; vertical-align: middle; position: relative; }
+.diet::after { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: currentColor; }
+.diet-veg { color: #1E8E3E; }
+.diet-nv { color: #7B3F00; }

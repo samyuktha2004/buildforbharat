@@ -8,6 +8,7 @@ import { checkMethod, READING_NAME, READINGS, tidy, type Reading } from './lib/m
 import { decodeCard, deleteCard, draftId, encodeCard, getDraft, listCards, saveCard, type Card } from './lib/store.ts'
 import { SAMPLES } from './lib/samples.ts'
 import { COURSES, SHELF } from './lib/seeds.ts'
+import { diet, fit, highProtein, jain, likeness, mains, nutrition, scale, SERVES, tasteOf, type Diet } from './lib/food.ts'
 import { HEARD } from './lib/sampleHeard.ts'
 import { METHOD } from './lib/sampleMethod.ts'
 import { Stamp } from './Stamp.tsx'
@@ -98,6 +99,8 @@ export const T = {
   tapGo: { ta: 'தொடர பட்டனைத் தட்டுங்க', hi: 'जारी रखने के लिए बटन दबाइए', en: 'Tap to carry on' },
   sayNav: { ta: '"அடுத்து", "பின்னாடி", "திரும்பச் சொல்லுங்க"னு சொல்லுங்க', hi: '"आगे", "पीछे" या "फिर से" बोलिए', en: 'Say next, back or repeat' },
   deafNote: { ta: 'குரல் கட்டளைகள் இப்போ வேலை செய்யாது. பட்டன்களைப் பயன்படுத்துங்க.', hi: 'आवाज़ वाले कमांड काम नहीं कर रहे। बटन दबाइए।', en: 'Voice commands are not working. Use the buttons.' },
+  // Listening refused with service-not-allowed: the browser offers pages no speech service (in-app browsers do this).
+  blockedNote: { ta: 'இந்த பிரவுசர்ல குரல் கட்டளை வேலை செய்யாது. Chrome அல்லது Safari-ல திறங்க, இல்லன்னா பட்டன்களைப் பயன்படுத்துங்க.', hi: 'इस ब्राउज़र में आवाज़ वाले कमांड नहीं चलते। Chrome या Safari में खोलिए, या बटन दबाइए।', en: 'This browser blocks voice commands. Open the link in Chrome or Safari, or use the buttons.' },
   replay: { ta: PROMPTS.ta.replay, hi: PROMPTS.hi.replay, en: 'Your last steps…' },
   // The tap sends this word, so it must stay in CHANGE in parse.ts: the button and the voice share one path.
   change: { ta: 'மாத்து', hi: 'बदलो', en: 'Change that line' },
@@ -214,6 +217,8 @@ export default function App() {
     listCards().then(cs => setGiven(cs.find(c => !c.sample && draftId(c) === draftId(who)) ?? null), () => setGiven(null))
   }, [screen, who])
   const demo = (lang: Lang) => startCall({ ...SAMPLES[lang], lang }, true)
+  // Here, not in CardView: cook mode is a sibling screen, and the card remounts on return from it.
+  const [cookFor, setCookFor] = useState(SERVES)
 
   // Back or Forward after a reload can land on a screen whose card or call is gone: show Home, never a blank page.
   const view: Screen = ((screen === 'card' || screen === 'cook') && !card) || (screen === 'call' && !who.dish) ? 'home' : screen
@@ -221,7 +226,7 @@ export default function App() {
   return (
     <main className={view === 'card' ? 'desk' : 'phone'}>
       {/* Not a link: a tap mid-call must never leave the call. Home has the big brand instead. */}
-      {view !== 'home' && <header className="topbar"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={28} height={28} />Pakwaani<Display lang={view === 'ring' || view === 'call' || (view === 'card' && !!fromUrl && !cardInLink) ? who.lang : null} /></header>}
+      {view !== 'home' && <header className="topbar"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={28} height={28} />Pakwaani<Display lang={view === 'ring' || view === 'call' || (view === 'card' && !!fromUrl && !cardInLink) ? who.lang : null} wear={view === 'card' && !(fromUrl && !cardInLink) && anyMade()} /></header>}
       {view === 'home' && <Display lang={null} />}
       {view === 'home' && badLink && <p className="banner" role="alert">This recipe link is broken or cut short. Ask them to send it again.</p>}
       {view === 'home' && <Home who={sample ? { ...who, from: '', to: '', dish: '' } : who} setWho={w => { setSample(false); setWho(w) }} onDemo={demo} onRecord={w => { setSample(false); setWho(w); setScreen('ring') }} onOpen={c => { setCard(c); setSaved(true); setScreen('card') }} onBrowse={() => setScreen('recipes')} />}
@@ -229,9 +234,9 @@ export default function App() {
       {view === 'ring' && <Ring who={who} saved={draft?.steps.length ?? 0} onSee={given ? () => { setCard(given); setSaved(true); setScreen('card') } : null} onAnswer={() => startCall(who, false)} onSample={fromUrl ? null : () => demo(who.lang)}
         onRestart={() => { if (draft) void deleteCard(draft.id).then(() => setDraft(null)) }} />}
       {view === 'call' && <Call who={who} sample={sample} draft={sample ? null : draft} onDone={(c, ok) => { setDraft(null); setCard(c); setSaved(ok); setScreen('card', true) }} />}
-      {view === 'card' && card && <CardView card={card} saved={saved} elder={!!fromUrl && !cardInLink} linked={location.hash.startsWith('#card=')} onCook={() => setScreen('cook')} onAgain={() => { history.replaceState(null, '', location.pathname); setScreen('home') }}
-        onTry={() => { history.replaceState(null, '', location.pathname); setWho({ from: card.from, to: card.to, dish: card.dish, lang: card.lang }); setScreen('ring') }} onChange={setCard} />}
-      {view === 'cook' && card && <Cook card={card} onExit={() => history.back()} />}
+      {view === 'card' && card && <CardView card={card} saved={saved} elder={!!fromUrl && !cardInLink} linked={location.hash.startsWith('#card=')} cookFor={cookFor} setCookFor={setCookFor} onCook={() => setScreen('cook')} onAgain={() => { history.replaceState(null, '', location.pathname); setWho(w => ({ ...w, dish: '' })); setScreen('home') }}
+        onTry={() => { history.replaceState(null, '', location.pathname); setWho({ from: '', to: '', dish: card.dish, lang: card.lang }); setScreen('home') }} onChange={setCard} />}
+      {view === 'cook' && card && <Cook card={card} cookFor={cookFor} onExit={() => history.back()} />}
       {params.has('debug') && <button className="debug" onClick={() => navigator.clipboard.writeText(LOG.join('\n'))}>Copy log</button>}
     </main>
   )
@@ -276,7 +281,7 @@ function Home({ who, setWho, onDemo, onRecord, onOpen, onBrowse }: { who: Who; s
   }, [])
   const ready = who.dish.trim() && who.to.trim()
   const [asked, setAsked] = useState(false)
-  const row = (c: Card) => <RecipeRow key={c.id} c={c} onOpen={onOpen} />
+  const row = (c: Card) => <RecipeRow key={c.id} c={c} onOpen={onOpen} all={cards} />
   const toRef = useRef<HTMLInputElement>(null)
   const dishRef = useRef<HTMLInputElement>(null)
   // Buttons stay tappable: a disabled button gives no feedback, so testers read it as broken.
@@ -311,7 +316,7 @@ function Home({ who, setWho, onDemo, onRecord, onOpen, onBrowse }: { who: Who; s
         `🗣️ फ़ोन पर बात करने की तरह बताते जाइए। लिखना नहीं है।`,
         `🔴 खत्म हो तो लाल "${T.end.hi}" दबाइए, फिर ${from ? `${from} को ` : ''}भेज दीजिए।`,
         link].join('\n')
-    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank')
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank')
   }
 
   return (
@@ -336,9 +341,10 @@ function Home({ who, setWho, onDemo, onRecord, onOpen, onBrowse }: { who: Who; s
           {waiting.map(a => (
             <div key={draftId(a)} className="saved-row waiting">
               <span className="saved-dish" lang={scriptLang(a.dish)}>{title(a.dish)}</span>
-              <span className="saved-by">Asked {a.to} {ago(a.at)}</span>
+              <span className="due">No reply yet</span>
+              <span className="saved-by">Asked {title(a.to)} {ago(a.at)}</span>
               <span className="waiting-acts">
-                <button className="pill" onClick={() => ask(a)}>Send again</button>
+                <button className="pill remind" onClick={() => ask(a)}>Remind {title(a.to)}</button>
                 <button className="demo-alt" onClick={() => keepAsks(asks.filter(x => draftId(x) !== draftId(a)))}>Stop waiting</button>
               </span>
             </div>
@@ -381,11 +387,14 @@ function Home({ who, setWho, onDemo, onRecord, onOpen, onBrowse }: { who: Who; s
   )
 }
 
-function RecipeRow({ c, onOpen }: { c: Card; onOpen: (c: Card) => void }) {
+// The same dish from the same cook twice (a second call to fix the first): both stay, because each holds a voice. The date tells them apart.
+const twin = (c: Card, cs: Card[]) => cs.some(o => o.id !== c.id && o.to.trim().toLowerCase() === c.to.trim().toLowerCase() && o.dish.trim().toLowerCase() === c.dish.trim().toLowerCase())
+
+function RecipeRow({ c, onOpen, all }: { c: Card; onOpen: (c: Card) => void; all: Card[] }) {
   return (
     <button className="saved-row" onClick={() => onOpen(c)}>
       <span className="saved-dish">{title(c.dish)}</span>
-      <span className="saved-by">{c.to}'s recipe{c.sample && ' · sample'}</span>
+      <span className="saved-by">{c.to}'s recipe{c.sample && ' · sample'}{twin(c, all) && ` · ${new Date(c.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`}</span>
     </button>
   )
 }
@@ -394,33 +403,75 @@ function RecipeRow({ c, onOpen }: { c: Card; onOpen: (c: Card) => void }) {
 function Recipes({ onOpen }: { onOpen: (c: Card) => void }) {
   const [cards, setCards] = useState<Card[] | null>(null)
   useEffect(() => { listCards().then(setCards, () => setCards([])) }, [])
+  const [want, setWant] = useState<Diet | 'Jain' | ''>('')
+  const [cuisine, setCuisine] = useState('')
+  const [goal, setGoal] = useState<'' | 'protein' | 'light'>('')
+  const [have, setHave] = useState<Set<string>>(new Set())
+  const toggle = (k: string) => setHave(h => { const n = new Set(h); if (!n.delete(k)) n.add(k); return n })
+  const shown = SHELF.filter(({ card, cuisine: c }) => {
+    const n = nutrition(card)
+    return (!want || (want === 'Jain' ? jain(card) : diet(card) === want)) && (!cuisine || c === cuisine)
+      && (goal !== 'protein' || highProtein(n)) && (goal !== 'light' || n.kcal < 250)
+  })
+  // Most-used first, so onion and tomato lead the kitchen list.
+  const tally = new Map<string, { en: string; n: number }>()
+  for (const { card } of SHELF) for (const m of mains(card)) tally.set(m.key, { en: m.en, n: (tally.get(m.key)?.n ?? 0) + 1 })
+  const pantry = [...tally].sort((a, b) => b[1].n - a[1].n)
+  const slot = ({ town, card }: typeof SHELF[number]) => {
+    const n = nutrition(card), d = diet(card), [got, of] = fit(card, have)
+    return (
+      <button key={card.id} className="hole" onClick={() => onOpen(card)}>
+        <span className="hole-card">
+          <span className="hole-dish"><i className={`diet diet-${d === 'Veg' ? 'veg' : 'nv'}`} title={d} aria-label={d} /> {title(card.dish)}</span>
+          <span className="hole-by">{card.to}'s recipe</span>
+          <span className="hole-by">≈ {n.kcal} kcal · {n.protein} g protein</span>
+          {have.size > 0 && <span className="hole-fit">You have {got} of {of}</span>}
+          <span className="tag">Sample</span>
+        </span>
+        <span className="plate">{town}</span>
+      </button>
+    )
+  }
+  // Real cards with ingredients only: a sample you opened, or a steps-only card, says nothing of your taste.
+  const own = cards?.filter(c => !c.sample && c.ingredients.length > 0) ?? []
+  const taste = own.length > 0 ? tasteOf(own) : null
+  const picks = taste ? SHELF.filter(s => !own.some(c => c.dish.trim().toLowerCase() === s.card.dish)).sort((a, b) => likeness(b.card, taste) - likeness(a.card, taste)).slice(0, 4) : []
+  const chip = (on: boolean, label: string, act: () => void) => <button key={label} className={`pill${on ? ' on' : ''}`} aria-pressed={on} onClick={act}>{label}</button>
   return (
     <section className="recipes">
       <h1>Recipes</h1>
       <div className="saved">
         <h2>Your recipe box</h2>
-        {cards?.map(c => <RecipeRow key={c.id} c={c} onOpen={onOpen} />)}
+        {cards?.map(c => <RecipeRow key={c.id} c={c} onOpen={onOpen} all={cards} />)}
         {cards?.length === 0 && <p className="lede">Cards your family sends you are kept here.</p>}
       </div>
+      {taste && <>
+        <h2 className="rack-head">For your taste</h2>
+        <p className="lede">Your box leans {[taste.region, ...taste.traits.map(t => t.toLowerCase())].filter(Boolean).join(', ') || 'many ways'}. These samples share the most with it.</p>
+        <div className="rack">{picks.map(slot)}</div>
+      </>}
       <h2 className="rack-head">From other kitchens</h2>
       <p className="lede">Grouped by course, each with its town. These are samples for now: family recipes appear here once their owners publish them.</p>
-      {COURSES.filter(c => SHELF.some(s => s.course === c)).map(course => (
-        <div key={course}>
-          <h3 className="course-head">{course}</h3>
-          <div className="rack">
-            {SHELF.filter(s => s.course === course).map(({ town, card }) => (
-              <button key={card.id} className="hole" onClick={() => onOpen(card)}>
-                <span className="hole-card">
-                  <span className="hole-dish">{title(card.dish)}</span>
-                  <span className="hole-by">{card.to}'s recipe</span>
-                  <span className="tag">Sample</span>
-                </span>
-                <span className="plate">{town}</span>
-              </button>
-            ))}
+      <div className="pills filters">{(['Jain', 'Veg', 'Egg', 'Non-veg'] as const).map(d => chip(want === d, d, () => setWant(want === d ? '' : d)))}</div>
+      <div className="pills filters">{[...new Set(SHELF.map(s => s.cuisine))].sort().map(c => chip(cuisine === c, c, () => setCuisine(cuisine === c ? '' : c)))}</div>
+      <div className="pills filters">
+        {chip(goal === 'protein', 'High protein', () => setGoal(goal === 'protein' ? '' : 'protein'))}
+        {chip(goal === 'light', 'Under 250 kcal', () => setGoal(goal === 'light' ? '' : 'light'))}
+      </div>
+      <details className="pantry">
+        <summary>What's in your kitchen?{have.size > 0 && ` (${have.size})`}</summary>
+        <div className="pills filters wrap">{pantry.map(([k, { en }]) => chip(have.has(k), en, () => toggle(k)))}</div>
+      </details>
+      <p className="lede note">Calories and protein are rough, per serving for {SERVES}, from India's food table (IFCT 2017). High protein: 5.4 g or more per 100 kcal, the FSSAI rule.</p>
+      {shown.length === 0 && <p className="lede">No sample matches all of these. Tap a filter again to clear it.</p>}
+      {have.size > 0
+        ? <div className="rack">{[...shown].sort((a, b) => { const [ga, oa] = fit(a.card, have), [gb, ob] = fit(b.card, have); return (oa - ga) - (ob - gb) || gb - ga }).map(slot)}</div>
+        : COURSES.filter(c => shown.some(s => s.course === c)).map(course => (
+          <div key={course}>
+            <h3 className="course-head">{course}</h3>
+            <div className="rack">{shown.filter(s => s.course === course).map(slot)}</div>
           </div>
-        </div>
-      ))}
+        ))}
     </section>
   )
 }
@@ -433,12 +484,13 @@ const SAFARI_ENGINE = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navi
   || (/Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/.test(ua))
 
 // Set before the first paint, so a saved choice never flashes the default look. The phone's "more contrast" setting is the default.
-const DISPLAY = { text: 'pk.text', contrast: 'pk.contrast' } as const
+const DISPLAY = { text: 'pk.text', contrast: 'pk.contrast', wear: 'pk.wear' } as const
 document.body.dataset.text = local.get(DISPLAY.text) ?? 'normal'
+document.body.dataset.wear = local.get(DISPLAY.wear) ?? 'normal'
 document.body.dataset.contrast = local.get(DISPLAY.contrast) ?? (matchMedia('(prefers-contrast: more)').matches ? 'high' : 'normal')
 
 // The elder's screens name the toggles in her language too: they exist for her.
-function Display({ lang }: { lang: Lang | null }) {
+function Display({ lang, wear }: { lang: Lang | null; wear?: boolean }) {
   const [d, setD] = useState({ ...document.body.dataset })
   const flip = (k: keyof typeof DISPLAY, on: string) => {
     const v = d[k] === on ? 'normal' : on
@@ -451,6 +503,7 @@ function Display({ lang }: { lang: Lang | null }) {
       {/* The symbol sits once beside both lines; the words name the toggle for a screen reader. */}
       <button aria-pressed={d.text === 'big'} onClick={() => flip('text', 'big')}><span className="sym" aria-hidden>A+</span><span>{lang ? <Bi n={T.bigText[lang]} e={T.bigText.en} /> : T.bigText.en}</span></button>
       <button aria-pressed={d.contrast === 'high'} onClick={() => flip('contrast', 'high')}><span className="sym" aria-hidden>◐</span><span>{lang ? <Bi n={T.colour[lang]} e={T.colour.en} /> : T.colour.en}</span></button>
+      {wear && d.contrast !== 'high' && <button aria-pressed={d.wear === 'off'} onClick={() => flip('wear', 'off')}><span className="sym" aria-hidden>▭</span><span>Plain card</span></button>}
     </div>
   )
 }
@@ -779,6 +832,9 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
     // Shown, not spoken: the spoken line stays the recorded clip. Open slips can sit under the tray.
     const open = s.current.ingredients.filter(i => i.vague && !i.std)
     setQuestion(open.length ? { ...q, note: `${T.open[l](open.length)}: ${open.map(i => i.native).join(', ')}`, noteEn: T.open.en(open.length) } : q)
+    // The line she is saying as she taps End is often the last step: send it, not drop it with the mic pause.
+    // Sent after ending is set, so it lands as a late line, a step, and the question stays.
+    void ear.current?.flush()
     void speak(q.say)
   }
   // The question is spoken with the mic paused, so it never becomes a step; a line said after it closes it and is kept.
@@ -879,11 +935,16 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
             const fin = () => { URL.revokeObjectURL(url); done() }
             const a = sampleVoice.current = new Audio(url)
             a.onloadedmetadata = () => { if (Number.isFinite(a.duration)) m = [take_.at, take_.at + a.duration] }
-            a.onended = a.onerror = fin
+            // onpause too: End or Back cuts her line, and the script must not hang on it.
+            a.onended = a.onerror = a.onpause = fin
             a.play().catch(fin)
           })
-          for (let i = 1; i <= line.length; i += 3) { setInterim(line.slice(0, i)); await sleep(30) }
+          const cut = () => gone.current || (s.current.ending && tapped.current)
+          for (let i = 1; i <= line.length && !cut(); i += 3) { setInterim(line.slice(0, i)); await sleep(30) }
           await voice
+          // Cut by End: Yes leaves the line off the card and the screen; No takes it whole.
+          await wait()
+          if (finished.current || gone.current) return
           setInterim('')
           setTalk(t => [...t, { app: false, n: line, e: SAMPLES[who.lang].en[k] }])
           if (clip && m) { take_.clips.push(clip); take_.at = m[1] } else take_.ok = false
@@ -1168,6 +1229,8 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
             else if (fromUrl && who.from) void speak(T.stuck[l](who.from))
             return
           }
+          // A demo's End stops her voice at once, so the question is not said over her line.
+          if (sample) { sampleVoice.current?.pause(); setInterim('') }
           tapped.current = true; askEnd()
         }}><Bi n={T.end[l]} e={T.end.en} /></button>
       </>}
@@ -1202,7 +1265,7 @@ const READING_KEY = 'pk.reading'
 // One try per card and reading per visit, so a failing key never loops or burns credit.
 const TIDY = new Map<string, 'busy' | 'failed'>()
 
-function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange }: { card: Card; saved: boolean; elder: boolean; linked: boolean; onCook: () => void; onAgain: () => void; onTry: () => void; onChange: (c: Card) => void }) {
+function CardView({ card, saved, elder, linked, cookFor, setCookFor, onCook, onAgain, onTry, onChange }: { card: Card; saved: boolean; elder: boolean; linked: boolean; cookFor: number; setCookFor: (n: number) => void; onCook: () => void; onAgain: () => void; onTry: () => void; onChange: (c: Card) => void }) {
   // Made and revoked in one effect: a memoised URL stays revoked after StrictMode's re-run. Layout, so no frame shows "no voice".
   const [url, setUrl] = useState<string | null>(null)
   useLayoutEffect(() => {
@@ -1211,6 +1274,7 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
     setUrl(u)
     return () => URL.revokeObjectURL(u)
   }, [card.audio])
+  const food = nutrition(card)
   const [note, setNote] = useState<string | null>(null)
   const [voiceNote, setVoiceNote] = useState<string | null>(null)
   const pick = useRef<HTMLInputElement>(null)
@@ -1357,6 +1421,8 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
     pngReady.current = null
     void shareText(card, shown ? reading : undefined).then(t => { if (on) shareReady.current = t })
     void cardImage({
+      id: card.id,
+      cooks: made,
       name: `${card.dish}-${card.to}.png`,
       title: title(card.dish),
       byline: `${card.to}'s recipe${card.from ? ` for ${card.from}` : ''}`,
@@ -1369,7 +1435,7 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
       home: `${location.host}${location.pathname}`.replace(/\/$/, ''),
     }).then(f => { if (on) pngReady.current = f })
     return () => { on = false }
-  }, [card, reading, shown])
+  }, [card, reading, shown, made])
 
   const ext = card.audio?.type.includes('mp4') ? 'm4a' : card.audio?.type.includes('mpeg') ? 'mp3' : 'webm'
   const voiceName = `${title(card.dish)} - ${card.to}'s voice.${ext}`
@@ -1389,14 +1455,14 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
         return done()
       }
     } catch (e) { if ((e as Error).name === 'AbortError') return }
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank')
     done()
   }
 
   return (
     <section className={elder ? 'card-wrap elder' : 'card-wrap'}>
       {!saved && <p className="banner" role="status">This browser would not save the card (Private window?). Share or copy it now.</p>}
-      <article className="card" ref={art} data-wear={Math.min(made, 3) || undefined}>
+      <article className="card" ref={art}>
         {marks(card.id, made).map((m, i) => <span key={i} className={`mark m${m.sprite}`} aria-hidden="true" style={{ left: `${m.x}%`, top: `${m.y}%`, opacity: m.opacity, transform: `translate(-50%, -50%) rotate(${m.rot}deg)` }} />)}
         <header className="card-head">
           <div>
@@ -1406,7 +1472,7 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
             {/* Closes the loop: the cook hears the dish was made. Once per cook, in the header, so the sticky cook tray stays one button. */}
             {made > told && !elder && <button type="button" className="tell" onClick={() => {
               setCount(toldKey(card.id), made); setTold(made)
-              window.open(`https://wa.me/?text=${encodeURIComponent(`${card.to}, I made your ${title(card.dish)} today, from your recipe on Pakwaani. Thank you!`)}`, '_blank')
+              window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(`${card.to}, I made your ${title(card.dish)} today, from your recipe on Pakwaani. Thank you!`)}`, '_blank')
             }}>Tell {card.to} you made it, in your words →</button>}
           </div>
           <Stamp top={`${card.to}'s kitchen`} date={card.date} />
@@ -1420,8 +1486,12 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
               <audio ref={voice} controls src={url} aria-label={`${card.to}'s voice`} onPlay={() => { hushLine(); setVoicePlaying(true) }} onPause={() => setVoicePlaying(false)} />
             </div>
           // A forwarded link may arrive without the voice message, so a linked card does not promise it.
-          : <p className="voice-label">{card.sample ? 'Sample: no voice was recorded.' : linked && !elder ? `If ${card.to}'s voice came as an audio message with this link in WhatsApp, tap the button below and choose that audio file. Then each step plays in ${card.to}'s voice.` : `${card.to}'s voice comes as a separate WhatsApp audio message.${elder ? '' : ` Add it below to hear each step in ${card.to}'s voice.`}`}</p>}
+          : <p className="voice-label">{card.sample ? (linked ? 'Sample: the voice does not travel in the link.' : 'Sample: no voice was recorded.') : linked && !elder ? `If ${card.to}'s voice came as an audio message with this link in WhatsApp, tap the button below and choose that audio file. Then each step plays in ${card.to}'s voice.` : `${card.to}'s voice comes as a separate WhatsApp audio message.${elder ? '' : ` Add it below to hear each step in ${card.to}'s voice.`}`}</p>}
         <h2><Bi n={T.ingredients[card.lang]} e={T.ingredients.en} /></h2>
+        {!elder && list.ingredients.length > 0 && <>
+          <div className="pills filters wrap" role="group" aria-label="Cooking for">{[1, 2, 4, 6].map(n => <button key={n} type="button" className={`pill${cookFor === n ? ' on' : ''}`} aria-pressed={cookFor === n} onClick={() => setCookFor(n)}>{n === 1 ? 'Just me' : `${n} people`}</button>)}</div>
+          {food.kcal > 0 && <p className="tidy-note">≈ {food.kcal} kcal · {food.protein} g protein a serving{food.missed > 0 && `, ${food.missed} not counted`}. Taken as serving {SERVES}{cookFor !== SERVES && `; amounts changed for ${cookFor}, the steps still say ${card.to}'s`}.</p>}
+        </>}
         {can && <p className="tidy-note">Tap a line to fix it.</p>}
         {list.ingredients.length === 0 && <p className="muted">No ingredients were recognised.</p>}
         <ul className="ing">
@@ -1448,7 +1518,7 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
                 {can
                   ? <button type="button" className="name tap-edit" onClick={() => go({ k: 'ing', n })}><span className="native" lang={card.lang}>{i.native}</span><span className="en">{i.en}</span></button>
                   : <span className="name"><span className="native" lang={card.lang}>{i.native}</span><span className="en">{i.en}</span></span>}
-                <span className="amt">{i.std ?? <span className="unsaid">amount not said</span>}{url && card.marks?.[i.step]
+                <span className="amt">{(i.std && scale(i.std, cookFor / SERVES)) ?? <span className="unsaid">amount not said</span>}{url && card.marks?.[i.step]
                   ? <button type="button" className="hear" aria-label={`Hear ${card.to} say: ${saidOf(i) ?? i.en}`} onClick={() => void hearLine(i.step)}><span aria-hidden="true">▶</span>{saidOf(i) && <em>“{saidOf(i)}”</em>}</button>
                   : saidOf(i) && <em>“{saidOf(i)}”</em>}</span>
               </li>)}
@@ -1513,7 +1583,7 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
           // A card from a link was recorded elsewhere, often forwarded to someone new: the next step is their own ask, and the label says what the app does.
           : <button className="big ghost" onClick={onAgain}>{linked ? 'Ask your family for a recipe' : 'Record another'}</button>)}
         {/* Opening the link saved it; without this line the asker keeps the WhatsApp message as the only copy. */}
-        {linked && saved && !elder && <p className="lede" role="status">Saved on this phone. Find it again on the home screen, under Saved recipes.</p>}
+        {linked && saved && !elder && <p className="lede" role="status">Saved on this phone. Find it again on the home screen, under Your recipe box.</p>}
         {/* A hard delete with no undo, so it asks first. */}
         {!elder && saved && <button className="demo-alt" onClick={() => {
           if (confirm(`Remove ${title(card.dish)} and its voice recording from this phone? This cannot be undone.`)) deleteCard(card.id).then(onAgain, () => alert('Could not remove it. Try again.'))
@@ -1530,6 +1600,8 @@ function CardView({ card, saved, elder, linked, onCook, onAgain, onTry, onChange
 const cookKey = (id: string) => `vv.cook.${id}`
 // Each Done in cook mode is one "made it": the asker's tally, the card's wear, and a thank-you not yet sent.
 const madeKey = (id: string) => `pk.made.${id}`
+// The "Plain card" toggle shows only once some card on this phone has been cooked.
+const anyMade = () => { try { return Object.keys(localStorage).some(k => k.startsWith('pk.made.') && Number(localStorage.getItem(k)) > 0) } catch { return false } }
 const toldKey = (id: string) => `pk.told.${id}`
 const countOf = (k: string) => Number(local.get(k)) || 0
 const setCount = (k: string, n: number) => { local.set(k, String(n)) }
@@ -1538,14 +1610,14 @@ const cookStart = (id: string, n: number) => {
   return Number.isInteger(k) && k > 0 && k < n - 1 && Date.now() - at < 12 * 3600_000 ? k : 0
 }
 
-function Cook({ card, onExit }: { card: Card; onExit: () => void }) {
+function Cook({ card, cookFor, onExit }: { card: Card; cookFor: number; onExit: () => void }) {
   const l = card.lang
   const n = card.steps.length
   const [from] = useState(() => cookStart(card.id, n))
   const [i, setI] = useState(from)
   const [playing, setPlaying] = useState<'voice' | 'read' | null>(null)
-  // Listening ended on an error: the hints must stop offering voice commands.
-  const [deaf, setDeaf] = useState(false)
+  // The error code that ended listening ('' while it works): the hints must stop offering voice commands.
+  const [deaf, setDeaf] = useState('')
   const iRef = useRef(i)
   const run = useRef(0)
   const ear = useRef<Ear | null>(null)
@@ -1646,7 +1718,7 @@ function Cook({ card, onExit }: { card: Card; onExit: () => void }) {
         if (c === 'resume') carryOn()
         else if (c && c !== 'pause') go(c === 'next' ? iRef.current + 1 : c === 'back' ? iRef.current - 1 : iRef.current)
       },
-      error: code => { dbg(`cook speech: ${code}`); setDeaf(true) },
+      error: code => { dbg(`cook speech: ${code}`); setDeaf(code) },
     }, { repeats: true })
     ear.current?.start()
     let lock: WakeLockSentinel | null = null
@@ -1654,7 +1726,7 @@ function Cook({ card, onExit }: { card: Card; onExit: () => void }) {
     void want()
     // The browser drops the screen lock when the page hides (a visit to the timer app): ask again on return,
     // and give listening that an error stopped one more try.
-    const seen = () => { if (!document.hidden) { void want(); setDeaf(false); ear.current?.start() } }
+    const seen = () => { if (!document.hidden) { void want(); setDeaf(''); ear.current?.start() } }
     document.addEventListener('visibilitychange', seen)
     void play(iRef.current)
     const ac = ctx.current
@@ -1682,12 +1754,13 @@ function Cook({ card, onExit }: { card: Card; onExit: () => void }) {
         <p className="hint"><Bi n={T.resumed[l](from + 1)} e={T.resumed.en(from + 1)} /></p>
         <button className="demo-alt" onClick={() => go(0)}><Bi n={T.restart[l]} e={T.restart.en} /></button>
       </div>}
-      {here.length > 0 && <ul className="chips">{here.map(x => <li key={x.key} lang={l}>{x.native} <b>{x.std ?? ''}</b></li>)}</ul>}
+      {here.length > 0 && <ul className="chips">{here.map(x => <li key={x.key} lang={l}>{x.native} <b>{x.std ? scale(x.std, cookFor / SERVES) : ''}</b></li>)}</ul>}
       <p className="cook-step" lang={l}>{card.steps[i]}{tidied && <small className="en-line" lang="en">{tidied}</small>}<Times said={[card.steps[i]]} /></p>
       <p className="hint">{playing ? <Bi n={`${playing === 'voice' ? T.voiceOf[l](card.to) : T.reading[l]}${hears ? ` · ${T.sayStop[l]}` : ''}`}
           e={`${playing === 'voice' ? T.voiceOf.en(card.to) : T.reading.en}${hears ? `. ${en(T.sayStop)}` : ''}`} />
         : stoppedAt !== null ? <Bi n={`${T.stopped[l]} ${hears ? T.sayGo[l] : T.tapGo[l]}`} e={`${T.stopped.en} ${hears ? en(T.sayGo) : T.tapGo.en}`} />
-        : hears ? <Bi n={T.sayNav[l]} e={T.sayNav.en} /> : deaf ? <Bi n={T.deafNote[l]} e={T.deafNote.en} /> : ''}</p>
+        : hears ? <Bi n={T.sayNav[l]} e={T.sayNav.en} />
+        : deaf ? (deaf === 'service-not-allowed' ? <Bi n={T.blockedNote[l]} e={T.blockedNote.en} /> : <Bi n={T.deafNote[l]} e={T.deafNote.en} />) : ''}</p>
       <div className="cook-nav">
         <button className="big ghost" disabled={i === 0} onClick={() => go(i - 1)}><Bi n={T.back[l]} e={T.back.en} /></button>
         {playing
