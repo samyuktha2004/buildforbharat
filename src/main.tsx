@@ -35,7 +35,8 @@ console.info('%cPakwaani%c: amounts are read by rules, no LLM. Type "rendu spoon
 // ?finale=<dish>[&to=Appa&from=Arjun&lang=ta]: the asker's stage phone, with a lived-in box and a 3-day-old ask. Everything after is live.
 async function stage() {
   const q = new URLSearchParams(location.search)
-  if (!q.has('finale') || q.has('dish')) return
+  // Dev server only: on the live site a leaked link would wipe a real family's tallies and delete a card.
+  if (!import.meta.env.DEV || !q.has('finale') || q.has('dish')) return
   const ask = { from: q.get('from') || 'Arjun', to: q.get('to') || 'Appa', dish: q.get('finale') || 'sambar', lang: (q.get('lang') === 'hi' ? 'hi' : 'ta') as Lang }
   // A reload must not run this again: it would delete the card made on stage.
   history.replaceState(null, '', location.pathname)

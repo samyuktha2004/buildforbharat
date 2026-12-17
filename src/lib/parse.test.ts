@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { askNext, command, COOKS, cuesIn, editStep, extract, holds, moveStep, pauses, handle, newSession, splitStep, parseAnswer, PROMPTS, timesIn, vocab, typedQty, type Lang, type Session } from './parse.ts'
+import { askNext, command, COOKS, cuesIn, editStep, extract, finished, holds, mentions, moveStep, pauses, handle, newSession, splitStep, parseAnswer, PROMPTS, timesIn, vocab, typedQty, type Lang, type Session } from './parse.ts'
 import { SAMPLES } from './samples.ts'
 import { HEARD } from './sampleHeard.ts'
 import { CLIPS } from './promptClips.ts'
@@ -376,6 +376,14 @@ test('Tamil cook hints: the words they tell the reader to say do what they say',
   assert.equal(command('சொல்லுங்க'), 'resume')
   assert.equal(command('பின்னாடி'), 'back')
   assert.equal(command('நில்லுங்க'), 'pause')
+})
+
+test('Cook done: a short done line ends the cook, a step that holds the word does not', () => {
+  assert.equal(finished('முடிஞ்சது'), true)
+  assert.equal(finished('ho gaya'), true)
+  assert.equal(finished('pyaaz ho gaya, ab tamatar daalo aur paanch minute pakao'), false)
+  assert.equal(finished('bas'), false, 'bas also means stop')
+  assert.equal(mentions('pyaaz ho gaya, ab tamatar daalo', 'done'), true)
 })
 
 test('ml and lumps of jaggery keep their unit, never spoons or cups', () => {

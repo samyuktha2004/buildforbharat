@@ -36,22 +36,24 @@ Pakwaani is explained as one story. Design work follows this story, in this orde
 
 The claim a neighbouring product cannot copy: the call asks about a vague amount instead of guessing, and cook mode plays each step in the cook's own voice by spoken command.
 
+Against creator recipe-video apps with a hands-free step mode: they teach a stranger's recipe from a catalogue. Pakwaani keeps the one recipe no catalogue has, in the voice of the person who cooks it. Video still wins on showing technique (colour, texture, the size of a "pinch"); Pakwaani has no picture of a step today.
+
 ## Operating Context
 
 - The ask link and the card travel on WhatsApp. The bar is a free WhatsApp voice note: the product must beat it on vague amounts, finding a step with busy hands, and keeping the voice.
 - The elder's phone sits on a kitchen counter during the call. Interruptions are normal: a phone call, a visitor, the TV.
 - The asker cooks with wet or messy hands, so cook mode works by voice.
-- Time frame: the finale demo (13 Dec) comes first. The paid packs, public archive and voice consent flow are planned, not built. Design work keeps them in view but must not break the demo.
+- Time frame: the hackathon is over. Work follows PRD.md "Open items → After the hackathon" and serves real families, not a stage demo. The paid packs, public archive and voice consent flow are planned, not built.
 
 ## Capabilities and Constraints
 
-- Today: no server, no account, no payments. Cards and audio stay on the device in IndexedDB.
+- Today: no account, no database, no payments. One small server function (`api/stt.ts`) holds a speech key for phones with none. Cards and audio stay on the device in IndexedDB.
 - Listening: browser speech by default. Sarvam, Gnani or Wispr keys are optional and live in the browser.
 - The parser is rule based. It never guesses an amount: it asks once, or shows "amount not said".
 - With no key, the steps stay in the speaker's own words. The app does not pretend to translate.
 - Languages: Tamil and Hindi only, for now.
 - Out of scope: Story mode for non-recipe family stories, and server sync.
-- Open, owner's call: pricing, the voice provider, and any server for the elder's key (PRD.md, "Open items").
+- Open, owner's call: pricing, the voice provider, and a paid speech key once the free Sarvam credits run out (PRD.md, "Open items").
 
 ## Brand Commitments
 

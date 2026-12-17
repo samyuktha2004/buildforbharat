@@ -439,9 +439,18 @@ export const holds = (text: string) => {
   return HOLD.map(norm).includes(w.join(' '))
 }
 /** Whether a line holds a command's word anywhere: a step that says "aduthu" can echo it. */
-export const mentions = (text: string, c: keyof typeof COMMANDS) => hasPhrase(text, COMMANDS[c])
+export const mentions = (text: string, c: keyof typeof COMMANDS | 'done') => hasPhrase(text, c === 'done' ? DONE : COMMANDS[c])
+/** Cook mode's last step: "ho gaya" ends the cook. A short line only, as in the call; not "bas", which also means stop. */
+export const finished = (text: string) => isCommand(text, DONE)
 export const command = (text: string): 'pause' | 'resume' | 'next' | 'back' | 'repeat' | null =>
   hasPhrase(text, PAUSE) ? 'pause' : hasPhrase(text, REPEAT) ? 'repeat' : hasPhrase(text, NEXT) ? 'next' : hasPhrase(text, BACK) ? 'back' : hasPhrase(text, RESUME) ? 'resume' : null
+// Cook mode: the reader asks the card for an amount instead of scrolling back with wet hands.
+const HOW_MUCH = ['evvalavu', 'evlo', 'evvlo', 'ethana', 'எவ்வளவு', 'எவ்ளோ', 'எத்தனை', 'kitna', 'kitni', 'kitne', 'कितना', 'कितनी', 'कितने', 'how much', 'how many']
+/** "uppu evvalavu?": the key of the card ingredient asked about, or null. */
+export function amountAsked(text: string, lang: Lang, keys: string[]): string | null {
+  if (!hasPhrase(text, HOW_MUCH)) return null
+  return extract(text, lang, 0).map(x => x.key).find(k => keys.includes(k)) ?? null
+}
 /** How many stop words a line holds, so cook mode can tell the elder's "ruko" from the asker's. */
 export const pauses = (text: string) => {
   const t = ` ${norm(text)} `

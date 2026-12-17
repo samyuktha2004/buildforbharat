@@ -17,6 +17,8 @@
   --ink-raised: color-mix(in srgb, var(--ink) 22%, transparent);
   --ink-raised-quiet: color-mix(in srgb, var(--ink) 12%, transparent);
   --ink-line: color-mix(in srgb, #5A3C14 60%, transparent);
+  /* An example in a field, fainter than a typed value: 3.38:1 at 26px passes as large text. */
+  --placeholder: #8A7F6A;
   --on-fill: #FFFFFF;
   --green: #1E7E48;
   --red: #B3261E;
@@ -36,6 +38,10 @@
   --shadow-2: 0 16px 36px rgba(0, 0, 0, 0.45);
   /* Depth inside a slot of the sorting rack. */
   --shadow-in: inset 0 12px 16px rgba(0, 0, 0, 0.6);
+  /* Paper grain as a background layer under the paper colour: slips, the ask slip, the cook step. The card keeps its own, stronger layer. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23n)' opacity='0.12'/%3E%3C/svg%3E");
+  /* The paper's cut edge under a slip, so it lifts off the counter. */
+  --slip-edge: 0 2px 0 color-mix(in srgb, var(--ink) 14%, var(--paper));
 
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Tamil', 'Noto Sans Devanagari', sans-serif;
   --serif: 'Lora', 'Noto Serif Tamil', 'Noto Serif Devanagari', Georgia, serif;
@@ -75,10 +81,11 @@ body[data-text="big"] .answer { margin-top: 16px; }
 body[data-contrast="high"] {
   --counter: #000000; --counter-2: var(--counter); --ground: var(--counter); --cream: #FFF6E5;
   --cream-2: var(--cream); --cream-3: var(--cream); --line: var(--cream);
-  --paper: #FFFDF7; --ink-soft: var(--ink); --ink-line: var(--ink);
+  --paper: #FFFDF7; --ink-soft: var(--ink); --ink-line: var(--ink); --placeholder: #6B6455;
   --hand: var(--serif);
 }
 body[data-contrast="high"] .en-line { opacity: 1; }
+body[data-contrast="high"] :is(.chips li, .ask-slip, .cook-step, .how .slip, .voice-frag) { background-image: none; }
 body[data-contrast="high"] .card::before, body[data-contrast="high"] .card::after, body[data-contrast="high"] .mark, body[data-wear="off"] .card::before, body[data-wear="off"] .mark { display: none; }
 
 * { box-sizing: border-box; }
@@ -97,6 +104,8 @@ h1[tabindex="-1"]:focus { outline: none; }
 .answer:active { transform: scale(0.96); }
 @media (hover: hover) {
   .big:hover:not(:disabled), .answer:hover, .type button:hover { filter: brightness(1.08); }
+  /* White on a lighter green fell to 4.47:1: green darkens on hover instead. */
+  .big.green:hover:not(:disabled) { filter: brightness(0.92); }
   .pill:hover:not(:disabled):not(.on), .gear:hover, .cook-close:hover { border-color: var(--cream-2); }
   .postcard .pill:hover:not(.on), .card .pill:hover:not(.on):not(:disabled) { border-color: var(--ink-soft); }
   .saved-row:hover { translate: 0 -2px; }
@@ -156,6 +165,12 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
   background: linear-gradient(var(--postal), var(--postal)) left 16px bottom 8px / calc(100% - 32px) 2px no-repeat, var(--paper); }
 .saved-row:nth-of-type(even) { transform: rotate(0.4deg); }
 .saved-dish { flex: 1 0 auto; max-width: 100%; font: 600 var(--t-4)/var(--lh-display) var(--hand); }
+.made-stamps { display: inline-flex; align-items: center; gap: 2px; color: var(--postal); font: 600 var(--t-1)/var(--lh-tight) var(--sans); }
+/* A small stamp with perforated edges and a wavy cancel mark across it: posted, so cooked. */
+.made-stamps i { width: 16px; height: 20px; border: 2px dotted var(--postal); border-radius: 2px; transform: rotate(-4deg);
+  background: repeating-linear-gradient(-20deg, transparent 0 4px, color-mix(in srgb, var(--postmark) 60%, transparent) 4px 5px), color-mix(in srgb, var(--postal) 18%, var(--paper)); }
+.made-stamps i:nth-child(even) { transform: rotate(5deg); margin-left: -6px; }
+.heard-note { margin: -4px 0 8px; color: var(--ink-soft); font: italic var(--t-2)/var(--lh-body) var(--serif); }
 .saved-by { color: var(--ink-soft); font: italic var(--t-2)/var(--lh-display) var(--serif); }
 /* An ask not yet answered: a card with no recipe yet, edged in red pen like a vague slip. */
 .saved-row.waiting { background: var(--paper); outline: 2px dashed var(--postal); outline-offset: -6px; }
@@ -164,10 +179,10 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .shopping .list-dish { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--cream); }
 .shopping .list-dish .saved-dish { color: var(--cream); }
 .shopping .list-dish label { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; white-space: nowrap; }
-.shopping select { min-height: 44px; padding: 0 8px; font: inherit; border-radius: var(--r-paper); }
+.shopping select { min-height: 44px; padding: 0 8px; font: inherit; border-radius: var(--r-paper); border: 2px solid var(--line); background: var(--counter-2); color: var(--cream); }
 .list { list-style: none; margin: 0; padding: 8px 0; background: var(--paper); border-radius: var(--r-paper); box-shadow: var(--shadow-1); }
 .list-row { display: flex; flex-wrap: wrap; gap: 2px 12px; width: 100%; min-height: 56px; padding: 10px 16px; text-align: left; border: 0;
-  background: none; color: var(--ink); border-bottom: 1px solid var(--line); }
+  background: none; color: var(--ink); border-bottom: 1px solid var(--ink-line); }
 .list li:last-child .list-row { border-bottom: 0; }
 .list-name { flex: 1 0 auto; font: 600 var(--t-3)/var(--lh-display) var(--hand); }
 .list-amt { font: var(--t-2)/var(--lh-display) var(--sans); }
@@ -212,6 +227,8 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .hole-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 12px 34px; background: var(--paper); border-radius: var(--r-paper) var(--r-paper) 0 0; box-shadow: var(--shadow-1); transform: rotate(-1.5deg); transition: translate 0.2s ease-out; }
 .hole:nth-child(even) .hole-card { transform: rotate(1.5deg); }
 .hole-dish { font: 600 var(--t-4)/var(--lh-display) var(--hand); overflow-wrap: anywhere; }
+/* Two slots across a phone: at 26px "Kondakadalai" broke mid-word at 360 and 390. */
+@media (max-width: 959px) { .hole-dish { font-size: var(--t-3); } }
 .hole-by { color: var(--ink-soft); font: italic var(--t-1)/var(--lh-display) var(--serif); }
 .hole .tag { align-self: flex-start; margin-top: 4px; color: var(--postal); }
 .plate { position: relative; margin: -22px -10px 0; padding: 8px 4px; background: var(--postal); color: var(--cream); font: 700 var(--t-1)/var(--lh-tight) var(--sans); letter-spacing: 0.12em; text-transform: uppercase; text-align: center; box-shadow: var(--shadow-1); }
@@ -219,9 +236,10 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .hole:active .hole-card { translate: 0 -10px; }
 .waiting .demo-alt { color: var(--ink-soft); }
 /* Demo for a returning asker: one quiet saffron-edged banner, so the recipe box sits under the lede. */
-.demo-banner { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; border: 2px solid var(--saffron); border-radius: var(--r-field); font-size: var(--t-2); color: var(--cream); }
-.demo-banner > span { flex: 1; font-weight: 600; }
-.demo-banner .pill { flex: 0 1 auto; min-height: 44px; padding-inline: 14px; font-size: var(--t-2); }
+/* Label on its own row: beside the pills, "Hear a demo" broke over two lines at 390. */
+.demo-banner { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px; border: 2px solid var(--saffron); border-radius: var(--r-field); font-size: var(--t-2); color: var(--cream); }
+.demo-banner > span { flex-basis: 100%; padding: 4px 10px 0; font-weight: 600; }
+.demo-banner .pill { min-height: 44px; padding-inline: 14px; font-size: var(--t-2); }
 .gear, .cook-close { align-self: flex-end; }
 .settings { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--r-field); background: var(--counter-2); }
 .settings-note { margin: 0; font-size: var(--t-2); color: var(--cream-2); }
@@ -239,8 +257,7 @@ input { font: inherit; min-height: 60px; padding: 0 16px; border-radius: var(--r
 .form-head { margin: 0; padding-right: 72px; font: 600 var(--t-5)/var(--lh-display) var(--hand); color: var(--ink); }
 .postcard label { color: var(--ink-soft); font-style: italic; }
 .postcard input { min-height: 52px; border: 0; border-bottom: 2px dashed var(--ink-line); border-radius: 0; background: transparent; color: var(--ink); font: 600 var(--t-4)/var(--lh-tight) var(--hand); padding: 0 4px; }
-.postcard input::placeholder { color: #8A7F6A; font-style: italic; font-weight: 400; opacity: 1; }
-body[data-contrast="high"] .postcard input::placeholder { color: #6B6455; }
+.postcard input::placeholder { color: var(--placeholder); font-style: italic; font-weight: 400; opacity: 1; }
 .postcard .pill, .card .pill, .waiting .pill { background: var(--ink-raised-quiet); border-color: var(--ink-line); color: var(--ink); font-family: var(--sans); }
 /* Secondary buttons on paper: `.ghost` is cream for the ground, about 1:1 on paper. Still filled, per the button roles. */
 .card .ghost { background: var(--ink-raised); color: var(--ink); border-color: var(--ink-soft); }
@@ -255,6 +272,13 @@ body[data-contrast="high"] .postcard input::placeholder { color: #6B6455; }
 /* A pasted dish name can be one long run with no spaces: it breaks instead of pushing the screen 800px wide. */
 .caller, .caller-dish { font: 700 var(--t-6)/var(--lh-display) var(--sans); margin: 0; color: var(--cream); overflow-wrap: anywhere; }
 .caller-sub { margin: 0; color: var(--cream-2); }
+/* The ask as the asker's postcard: the Home postcard's paper and stamp, so the elder sees where it came from. */
+.ask-slip { position: relative; align-self: center; max-width: 100%; margin: 12px 0 8px; padding: 18px 88px 18px 24px; border-radius: var(--r-paper); background: var(--grain), var(--paper); color: var(--ink); box-shadow: var(--shadow-2); transform: rotate(-1deg); text-align: left; }
+.ask-slip .caller-dish { color: var(--ink); }
+.expect { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; text-align: left; color: var(--cream-2); }
+.expect li { display: flex; gap: 12px; align-items: flex-start; }
+.expect svg { flex: 0 0 28px; height: 28px; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ring .a11y { margin: 4px 0 0; justify-content: center; }
 .draft-note { margin: 0; color: var(--cream); font-weight: 600; }
 /* The word under the circle: "the green button" alone is a cue by colour, and red-green blindness is common in older men. */
 /* A long name, a short phone or big text must never push Answer off screen: it pins to the bottom, as on a real incoming call. */
@@ -308,9 +332,9 @@ body[data-contrast="high"] .postcard input::placeholder { color: #6B6455; }
 /* Heard lines are kept, so they are paper: dark on light reads best for older eyes. It grows with the words, up to 40dvh. */
 .captions { flex: 0 1 auto; max-height: 40dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 0 20px; border-radius: var(--r-paper); background: var(--paper); color: var(--ink); box-shadow: var(--shadow-1); --focus: var(--ink); }
 /* The box's 16px top and bottom padding, made sticky: a scrolled line fades under the paper's edge instead of being cut. */
-.captions::before, .captions::after { content: ''; position: sticky; flex: 0 0 16px; z-index: 1; }
-.captions::before { top: 0; margin-bottom: -12px; background: linear-gradient(var(--paper), transparent); }
-.captions::after { bottom: 0; margin-top: -12px; background: linear-gradient(transparent, var(--paper)); }
+.captions::before, .captions::after { content: ''; position: sticky; flex: 0 0 28px; z-index: 1; }
+.captions::before { top: 0; margin-bottom: -24px; background: linear-gradient(var(--paper), transparent); }
+.captions::after { bottom: 0; margin-top: -24px; background: linear-gradient(transparent, var(--paper)); }
 /* Stays mounted for the live region, but shows no blank paper. */
 .captions:empty { background: none; box-shadow: none; }
 .captions:empty::before, .captions:empty::after { display: none; }
@@ -334,8 +358,9 @@ body[data-contrast="high"] .postcard input::placeholder { color: #6B6455; }
 .sample-credit { margin: -8px 0 0; font-size: var(--t-2); }
 /* Clears the sticky tray when the asked slip scrolls into view. */
 .chips li { scroll-margin-bottom: 160px; }
+.tally { margin: 0; color: var(--cream-2); }
 .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.chips li { padding: 4px 12px; border-radius: var(--r-paper); background: var(--paper); color: var(--ink); font-size: var(--t-3); box-shadow: var(--shadow-1); animation: land 0.35s ease-out; }
+.chips li { padding: 4px 12px; border-radius: var(--r-paper); background: var(--grain), var(--paper); color: var(--ink); font-size: var(--t-3); box-shadow: var(--slip-edge), var(--shadow-1); animation: land 0.35s ease-out; }
 @keyframes land { from { opacity: 0; translate: 0 -10px; } }
 .chips li.stamped b { display: inline-block; animation: stamp 0.35s cubic-bezier(0.3, 1.6, 0.6, 1); }
 /* An answered vague amount lands like a rubber stamp: "it asked, and wrote it down". */
@@ -350,10 +375,44 @@ body[data-contrast="high"] .postcard input::placeholder { color: #6B6455; }
 .type button { min-height: 64px; padding: 0 20px; border-radius: var(--r-field); border: 2px solid var(--cream-2); background: var(--raised); color: var(--cream); font-weight: 600; }
 /* Cook mode: one step at a time, hands busy. */
 /* The card propped up on the counter: her step is paper, like the card it came from. */
-.cook-step { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 24px 20px; border-radius: var(--r-paper); background: var(--paper); color: var(--ink); box-shadow: var(--shadow-2); transform: rotate(-0.6deg); font: var(--t-5)/var(--lh-body) var(--serif); }
+.cook-step { position: relative; flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 24px 20px 24px 56px; border-radius: var(--r-paper); color: var(--ink); box-shadow: var(--shadow-2); transform: rotate(-0.6deg); font: var(--t-5)/var(--lh-body) var(--serif); --focus: var(--ink);
+  /* The card's red margin rule, so the step reads as a page of the same notebook. */
+  background: linear-gradient(to right, transparent 43px, color-mix(in srgb, var(--postal) 55%, transparent) 43px 45px, transparent 45px), var(--grain), var(--paper); }
+.step-n { position: absolute; left: 8px; top: 24px; width: 30px; text-align: center; font: 600 var(--t-5)/var(--lh-tight) var(--hand); color: var(--postal); }
+.cook-step .en-line { opacity: 1; color: var(--ink-soft); font-size: var(--t-2); margin-top: 8px; }
+.cook-step.fit { font-size: var(--t-4); }
+/* Still too long after one size down: the last line fades at the edge, so it reads as "more below". */
+.cook-step.more::after { content: ''; position: sticky; bottom: -24px; display: block; height: 48px; margin: -48px -20px -24px -56px; background: linear-gradient(transparent, var(--paper)); pointer-events: none; }
+/* The card's answer to "how much?": the app's voice, so the question bubble's saffron. */
+.cook-answer { margin: 0; padding: 12px 18px; border-radius: 20px 20px 20px 4px; background: var(--saffron); color: var(--counter); font: 600 var(--t-4)/var(--lh-display) var(--sans); animation: land 0.35s ease-out; }
+.cook-answer .en { font-size: var(--t-2); font-weight: 400; }
+.cook-note { margin: 0; }
+.step-strip { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
+.step-strip li { flex: 1; height: 6px; border-radius: var(--r-pill); background: var(--raised); }
+.step-strip .done { background: var(--cream-3); }
+.step-strip .now { background: var(--saffron); }
 /* Wraps instead of clipping: large text or 200% zoom drops Next, then Stop, to rows of their own. */
 .cook-nav { display: flex; flex-wrap: wrap; gap: 8px; }
 .cook-nav .big { flex: 1 1 0; min-width: max-content; padding: 0 12px; }
+/* The voice words live in the tray: under the step, they fell below a 360 x 740 screen. */
+.cook-nav .hint { flex-basis: 100%; margin: 0; display: flex; align-items: center; gap: 12px; }
+/* Bigger than the call's: across a kitchen, this is the only sign the phone is listening. */
+.cook-nav .listen { flex: none; font-size: var(--t-5); }
+.cook-nav .hint:empty { display: none; }
+/* Cook fits one screen: the step scrolls inside its paper, so the tray never covers it mid-word. */
+@media (min-width: 340px) {
+  main:has(> .cook) { height: 100dvh; padding-bottom: 0; }
+  .cook { min-height: 0; }
+  .cook-step { min-height: 4em; }
+}
+/* Secondary to the step: at --t-3, four chips pushed the step under the tray at 360 x 740. English inline, not on its own row. */
+.cook .chips { gap: 6px; }
+.cook .chips li { font-size: var(--t-2); }
+.cook .chips .en, .cook .chips .unsaid { color: var(--ink-soft); font-size: var(--t-1); }
+.cook .chips .unsaid { font-style: italic; }
+/* The dish name shrinks first, so the listening bars and Close stay on the title's row. */
+.cook .call-top .who { flex: 1 1 0; min-width: 6ch; }
+.heard { font-weight: 600; color: var(--cream); }
 .cook-close { margin-left: auto; align-self: center; }
 .resumed { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .resumed .hint { margin: 0; }
@@ -453,8 +512,15 @@ body[data-contrast="high"] .postcard input::placeholder { color: #6B6455; }
 
 /* The elder's job ends when the card is sent, so Send comes before the card. */
 .card-wrap.elder .actions { order: -1; margin: 0 0 8px; }
+/* Shared classes are sized for the asker; on the elder's screens every target is 64px and every line 22px. */
+.ring .judge, .ring .demo-alt, .card-wrap.elder .ing .hear { min-height: 64px; }
+.card-wrap.elder .byline, .card-wrap.elder .card h2 span[lang], .card-wrap.elder .ing .en,
+.card-wrap.elder .ing .amt .unsaid, .card-wrap.elder .ing .amt em, .call .call-top { font-size: var(--t-3); }
 /* Asker: one full-width button per row. */
 .card-wrap:not(.elder) .actions { display: grid; gap: 8px; }
+.pair { display: flex; gap: 8px; }
+.pair > * { flex: 1 1 0; min-width: 0; }
+.pair .big { padding-inline: 12px; }
 /* Cook stays in reach while the asker reads the card: the call's tray, pinned to the bottom.
    Cook mode's Back, Stop and Next use it too: wrapped to two rows, Next fell below a 390 x 844 screen. */
 .cook-tray, .cook-nav { position: sticky; bottom: 0; z-index: 1; margin-inline: -20px; padding: 12px 20px 16px; background: var(--counter-2); border-top: 1px solid var(--line); }
@@ -465,6 +531,28 @@ html:has(.cook-tray, .cook-nav) { scroll-padding-bottom: 120px; }
 /* Laptop and landscape tablet: pitch left, ask right, so the form and both CTAs sit above the fold.
    Below this width the wrappers vanish and the phone column is unchanged. */
 .intro, .ask { display: contents; }
+/* Home, below the fold: the story in four beats, each with the real piece of the app it names. */
+.how { display: flex; flex-direction: column; margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--line); }
+.how h2 { margin: 0; font: 600 var(--t-5)/var(--lh-display) var(--hand); color: var(--cream); }
+.how .lede { margin: 4px 0 8px; }
+.beat { display: flex; flex-direction: column; gap: 8px; padding: 20px 0; }
+.beat + .beat { border-top: 1px dashed var(--line); }
+.beat h3 { margin: 8px 0 0; font: 700 var(--t-3)/var(--lh-display) var(--sans); }
+.beat p { margin: 0; color: var(--cream-2); }
+.frag { align-self: flex-start; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-weight: 700; }
+.ring-frag .answer-dot { width: 48px; height: 48px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--green) 25%, transparent); }
+.ring-frag .answer-dot::before, .ring-frag .answer-dot::after { display: none; }
+.how .slip { padding: 4px 12px; border-radius: var(--r-paper); background: var(--grain), var(--paper); color: var(--ink); outline: 2px dashed var(--postal); outline-offset: 2px; box-shadow: var(--slip-edge), var(--shadow-1); }
+.how .slip b { color: var(--postal); }
+.ask-frag .question { width: auto; padding: 10px 16px; font-size: var(--t-2); }
+.voice-frag { padding: 10px 16px; border-radius: var(--r-paper); background: var(--grain), var(--paper); color: var(--ink); box-shadow: var(--slip-edge), var(--shadow-1); font: 400 var(--t-2)/var(--lh-display) var(--serif); }
+.voice-frag q { font-style: italic; color: var(--ink-soft); }
+.play-dot { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; }
+.say-frag span { padding: 8px 14px; border-radius: var(--r-pill); border: 2px solid var(--line); background: var(--raised-quiet); font-size: var(--t-2); }
+.facts { margin: 8px 0 0; font: 600 var(--t-4)/var(--lh-display) var(--hand); color: var(--cream-2); }
+.how .demo-alt { align-self: flex-start; justify-self: start; }
+@media (max-width: 340px) { .ask-slip { padding-right: 24px; } }
+
 @media (min-width: 960px) {
   main:has(.home) { max-width: 1040px; padding: 16px 40px 24px; }
   .home { display: grid; grid-template-columns: 1fr minmax(0, 460px); column-gap: 72px; align-content: center; }
@@ -485,6 +573,9 @@ html:has(.cook-tray, .cook-nav) { scroll-padding-bottom: 120px; }
   .intro, .ask { display: flex; flex-direction: column; gap: 16px; }
   .intro { align-self: center; }
   .home .brand { font-size: var(--t-7); }
+  .home > .how { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; }
+  .how > :not(.beat) { grid-column: 1 / -1; }
+  .how .beat { border-top: 0; }
 }
 
 /* 200% zoom on a phone is a 195px viewport. Elders zoom; nothing may clip or overlap. */
@@ -496,6 +587,7 @@ html:has(.cook-tray, .cook-nav) { scroll-padding-bottom: 120px; }
   /* Pinned at 200% zoom, the tray covered 40% of the screen: it stays under the card. */
   .cook-tray, .cook-nav { position: static; margin-inline: -12px; padding-inline: 12px; }
   .card-wrap:not(.elder) .actions { grid-template-columns: 1fr; }
+  .pair { flex-direction: column; }
   .brand, .card-title, .caller, .caller-dish { font-size: var(--t-5); overflow-wrap: break-word; }
   .form-head { padding-right: 0; font-size: var(--t-4); }
   .post-stamp { display: none; }
@@ -504,14 +596,16 @@ html:has(.cook-tray, .cook-nav) { scroll-padding-bottom: 120px; }
   .card-head { flex-wrap: wrap; }
   /* With bigger text, one Tamil word ("படிப்படியா", "கேட்கிறேன்…") ran 17px off screen. A mid-word break beats a hidden word. */
   .big, .hint, .pill, .saved-dish { overflow-wrap: anywhere; }
-  .pill { min-width: 0; }
+  /* A floor, so pills wrap to new rows first: at 0, four engine pills shrank to one letter a line. */
+  .pill { min-width: min(100%, 5em); }
   .ing .amt { flex-basis: 100%; text-align: left; }
   .ing .hear { margin-left: 0; }
 }
 /* Sample only: the talk as turns. The app's lines are small saffron bubbles; the elder's are paper. */
 .captions .turn { font-size: var(--t-3); }
 .captions .turn.app { align-self: flex-start; max-width: 88%; padding: 8px 14px; border-radius: 16px 16px 16px 4px; background: var(--saffron); color: var(--counter); font-weight: 600; font-size: var(--t-2); }
-.who-said { display: block; font-size: var(--t-1); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.6; }
+/* --ink-soft, not opacity: at 60% ink the 15px label measured 4.12:1 on the caption paper. */
+.who-said { display: block; font-size: var(--t-1); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
 /* Shelf filters: one scrolling row each, so twelve chips never push the cards below the fold. */
 .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .filters.wrap { flex-wrap: wrap; margin-top: 8px; }

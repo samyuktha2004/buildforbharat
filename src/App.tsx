@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { askIn, askNext, askOpen, command, COOKS, editStep, endAsk, holds, moveStep, mentions, numbersIn, pauses, handle, newSession, PROMPTS, thanks, timesIn, typedQty, type Lang, type Session } from './lib/parse.ts'
+import { amountAsked, askIn, askNext, askOpen, command, COOKS, editStep, endAsk, finished, holds, moveStep, mentions, numbersIn, pauses, handle, newSession, PROMPTS, thanks, timesIn, typedQty, type Lang, type Session } from './lib/parse.ts'
 import { local } from './lib/local.ts'
 import { canRecognise, hasClip, hush, joinAudio, listener, recorder, say, turns, warm } from './lib/speech.ts'
 import { webmSeconds } from './lib/webm.ts'
@@ -50,6 +50,11 @@ export const T = {
   asking: { ta: 'கேக்குறாங்க', hi: 'पूछ रहे हैं', en: 'is asking for' },
   family: { ta: 'குடும்ப ரெசிபி அழைப்பு', hi: 'परिवार की रेसिपी कॉल', en: 'Family recipe call' },
   tap: { ta: 'பச்சை பட்டனைத் தொட்டு பேசுங்க', hi: 'हरा बटन दबाइए और बोलिए', en: 'Tap the green button and talk' },
+  expectAsk: { ta: 'அளவு தெரியலைன்னா கேப்போம்', hi: 'मात्रा साफ़ न हो तो पूछेंगे', en: 'We ask if an amount is unclear' },
+  expectCard: { ta: (w: string) => `${w}-க்கு ரெசிபி கார்டு போகும்`, hi: (w: string) => `${w} को रेसिपी कार्ड जाएगा`, en: (w: string) => `${w} gets a recipe card` },
+  wakeOn: { ta: 'திரை அணையாது.', hi: 'स्क्रीन बंद नहीं होगी।', en: 'Screen stays on.' },
+  askHow: { ta: (w: string) => `"${w} எவ்வளவு?"னு கேளுங்க`, hi: (w: string) => `"${w} कितना?" पूछिए`, en: (w: string) => `Ask "how much ${w}?"` },
+  tally: { ta: (i: number, s: number) => `${i} பொருள் · ${s} படி`, hi: (i: number, s: number) => `${i} चीज़ें · ${s} स्टेप`, en: (i: number, s: number) => `${i} ${i === 1 ? 'thing' : 'things'} · ${s} ${s === 1 ? 'step' : 'steps'}` },
   listening: { ta: 'கேட்கிறேன்…', hi: 'सुन रहे हैं…', en: 'Listening…' },
   hearing: { ta: 'கேட்டுக்கிட்டே இருக்கேன்', hi: 'सुन रहे हैं', en: 'Hearing you' },
   end: { ta: 'முடிச்சாச்சு', hi: 'हो गया', en: 'End and save card' },
@@ -98,6 +103,7 @@ export const T = {
   sayGo: { ta: 'தொடர "சொல்லுங்க"னு சொல்லுங்க. மறுபடியும் கேட்க "திரும்பச் சொல்லுங்க"னு சொல்லுங்க.', hi: 'जारी रखने के लिए "चलो", दोबारा सुनने के लिए "फिर से" बोलिए', en: 'Say "sollunga" to carry on, or "thirumba sollunga" to repeat', enHi: 'Say "chalo" to carry on, or "phir se" to repeat' },
   tapGo: { ta: 'தொடர பட்டனைத் தட்டுங்க', hi: 'जारी रखने के लिए बटन दबाइए', en: 'Tap to carry on' },
   sayNav: { ta: '"அடுத்து", "பின்னாடி", "திரும்பச் சொல்லுங்க"னு சொல்லுங்க', hi: '"आगे", "पीछे" या "फिर से" बोलिए', en: 'Say next, back or repeat' },
+  sayDone: { ta: 'சமைச்சு முடிஞ்சதும் "முடிஞ்சது"னு சொல்லுங்க', hi: 'बन जाए तो "हो गया" बोलिए', en: 'Say "mudinjathu" when it is made', enHi: 'Say "ho gaya" when it is made' },
   deafNote: { ta: 'குரல் கட்டளைகள் இப்போ வேலை செய்யாது. பட்டன்களைப் பயன்படுத்துங்க.', hi: 'आवाज़ वाले कमांड काम नहीं कर रहे। बटन दबाइए।', en: 'Voice commands are not working. Use the buttons.' },
   // Listening refused with service-not-allowed: the browser offers pages no speech service (in-app browsers do this).
   blockedNote: { ta: 'இந்த பிரவுசர்ல குரல் கட்டளை வேலை செய்யாது. Chrome அல்லது Safari-ல திறங்க, இல்லன்னா பட்டன்களைப் பயன்படுத்துங்க.', hi: 'इस ब्राउज़र में आवाज़ वाले कमांड नहीं चलते। Chrome या Safari में खोलिए, या बटन दबाइए।', en: 'This browser blocks voice commands. Open the link in Chrome or Safari, or use the buttons.' },
@@ -132,7 +138,9 @@ const AMOUNTS = {
 const scriptLang = (s: string) => (/[஀-௿]/.test(s) ? 'ta' : /[ऀ-ॿ]/.test(s) ? 'hi' : undefined)
 // Symbols are for the eye: a screen reader reads ◐ as "circle with left half black".
 const unread = (s: string) => s.split(/([◐▶✓])/).map((p, i) => (i % 2 ? <span key={i} aria-hidden>{p}</span> : p))
-export const Bi = ({ n, e }: { n: string; e: string }) => <><span lang={scriptLang(n)}>{unread(n)}</span><small className="en-line">{unread(e)}</small></>
+export const Bi = ({ n, e }: { n: string; e: string }) => <><span lang={scriptLang(n)}>{unread(n)}</span><small className="en-line" lang={scriptLang(e) ?? 'en'}>{unread(e)}</small></>
+// Asker screens that carry her words (Cook): English leads, her word under it.
+const EnFirst = ({ n, e }: { n: string; e: string }) => <Bi n={e} e={n} />
 // Timings the parser read from her words ("teen seeti" → 3 whistles), noted like red pen beside the step.
 // A tidied step gets a spoken time only if its text says that number: a line split in two shows it once.
 const stepTimes = (said: string[], step?: string) => said.flatMap(timesIn).filter(x => step === undefined || numbersIn(step).has(x.n))
@@ -226,17 +234,21 @@ export default function App() {
   return (
     <main className={view === 'card' ? 'desk' : 'phone'}>
       {/* Not a link: a tap mid-call must never leave the call. Home has the big brand instead. */}
-      {view !== 'home' && <header className="topbar"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={28} height={28} />Pakwaani<Display lang={view === 'ring' || view === 'call' || (view === 'card' && !!fromUrl && !cardInLink) ? who.lang : null} wear={view === 'card' && !(fromUrl && !cardInLink) && anyMade()} /></header>}
+      {view !== 'home' && <header className="topbar"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={28} height={28} />Pakwaani{view !== 'cook' && view !== 'ring' && <Display lang={view === 'call' || (view === 'card' && !!fromUrl && !cardInLink) ? who.lang : null} wear={view === 'card' && !(fromUrl && !cardInLink) && anyMade()} />}</header>}
       {view === 'home' && <Display lang={null} />}
       {view === 'home' && badLink && <p className="banner" role="alert">This recipe link is broken or cut short. Ask them to send it again.</p>}
       {view === 'home' && <Home who={sample ? { ...who, from: '', to: '', dish: '' } : who} setWho={w => { setSample(false); setWho(w) }} onDemo={demo} onRecord={w => { setSample(false); setWho(w); setScreen('ring') }} onOpen={c => { setCard(c); setSaved(true); setScreen('card') }} onBrowse={() => setScreen('recipes')} />}
-      {view === 'recipes' && <Recipes onOpen={c => { setCard(c); setSaved(true); setScreen('card') }} />}
+      {view === 'recipes' && <Recipes onOpen={c => { setCard(c); setSaved(true); setScreen('card') }} onAsk={() => setScreen('home')} />}
       {view === 'ring' && <Ring who={who} saved={draft?.steps.length ?? 0} onSee={given ? () => { setCard(given); setSaved(true); setScreen('card') } : null} onAnswer={() => startCall(who, false)} onSample={fromUrl ? null : () => demo(who.lang)}
         onRestart={() => { if (draft) void deleteCard(draft.id).then(() => setDraft(null)) }} />}
       {view === 'call' && <Call who={who} sample={sample} draft={sample ? null : draft} onDone={(c, ok) => { setDraft(null); setCard(c); setSaved(ok); setScreen('card', true) }} />}
       {view === 'card' && card && <CardView card={card} saved={saved} elder={!!fromUrl && !cardInLink} linked={location.hash.startsWith('#card=')} cookFor={cookFor} setCookFor={setCookFor} onCook={() => setScreen('cook')} onAgain={() => { history.replaceState(null, '', location.pathname); setWho(w => ({ ...w, dish: '' })); setScreen('home') }}
         onTry={() => { history.replaceState(null, '', location.pathname); setWho({ from: '', to: '', dish: card.dish, lang: card.lang }); setScreen('home') }} onChange={setCard} />}
-      {view === 'cook' && card && <Cook card={card} cookFor={cookFor} onExit={() => history.back()} />}
+      {/* After Done the card opens at its top, where "Made by ✓" and the thank-you link are; Close keeps the reader's place. */}
+      {view === 'cook' && card && <Cook card={card} cookFor={cookFor} onExit={done => {
+        history.back()
+        if (done) addEventListener('popstate', () => requestAnimationFrame(() => scrollTo(0, 0)), { once: true })
+      }} />}
       {params.has('debug') && <button className="debug" onClick={() => navigator.clipboard.writeText(LOG.join('\n'))}>Copy log</button>}
     </main>
   )
@@ -281,12 +293,14 @@ function Home({ who, setWho, onDemo, onRecord, onOpen, onBrowse }: { who: Who; s
   }, [])
   const ready = who.dish.trim() && who.to.trim()
   const [asked, setAsked] = useState(false)
+  const [tried, setTried] = useState(false)
   const row = (c: Card) => <RecipeRow key={c.id} c={c} onOpen={onOpen} all={cards} />
   const toRef = useRef<HTMLInputElement>(null)
   const dishRef = useRef<HTMLInputElement>(null)
   // Buttons stay tappable: a disabled button gives no feedback, so testers read it as broken.
   const check = () => {
     if (ready) return true
+    setTried(true)
     const empty = [toRef, dishRef].find(r => !r.current?.value.trim())?.current
     empty?.focus()
     empty?.reportValidity()
@@ -324,17 +338,12 @@ function Home({ who, setWho, onDemo, onRecord, onOpen, onBrowse }: { who: Who; s
       <div className="intro">
       <h1 className="brand">Pakwaani</h1>
       <p className="lede">Ask Amma, Appa, Paati, Thatha or your cook for a recipe. They open your WhatsApp link, tap one button and talk. You get a recipe card in their voice, and cook it hands-free, one step at a time.</p>
-      {/* Someone with a real card of their own has seen the product: the demo shrinks to a banner, the box moves up. */}
-      {cards.some(c => !c.sample)
-        ? <div className="demo-row demo-banner">
-            <span><span aria-hidden>▶ </span>Demo</span>
-            <button className="pill" onClick={() => onDemo('hi')}>हिंदी Hindi</button>
-            <button className="pill" onClick={() => onDemo('ta')}>தமிழ் Tamil</button>
-          </div>
-        : <div className="demo-row">
-            <button className="big saffron" onClick={() => onDemo('hi')}><Bi n="Hear a demo recipe" e="in हिंदी Hindi" /></button>
-            <button className="demo-alt" onClick={() => onDemo('ta')}>or in தமிழ் Tamil</button>
-          </div>}
+      {/* One tap, but quieter than Ask: a saffron fill here outranked the asker's real task. */}
+      <div className="demo-row demo-banner">
+        <span><span aria-hidden>▶ </span>Hear a demo</span>
+        <button className="pill" onClick={() => onDemo('hi')}>हिंदी Hindi</button>
+        <button className="pill" onClick={() => onDemo('ta')}>தமிழ் Tamil</button>
+      </div>
       </div>
       {waiting.length > 0 && (
         <div className="saved" role="group" aria-label="Waiting for a recipe">
@@ -375,7 +384,8 @@ function Home({ who, setWho, onDemo, onRecord, onOpen, onBrowse }: { who: Who; s
         <datalist id="cooks">{Object.keys(COOKS[who.lang]).map(n => <option key={n} value={n} />)}</datalist>
         <label>Which dish<input value={who.dish} onChange={e => setWho({ ...who, dish: e.target.value })} placeholder="e.g. rasam" ref={dishRef} required /></label>
         <LangPills lang={who.lang} set={lang => setWho({ ...who, lang })} />
-        {!ready && <p className="form-hint">{who.to.trim() ? 'Type the dish to start.' : 'Type who knows the recipe to start.'}</p>}
+        {/* After a tap only: shown on arrival, red pen read as an error before anything was typed. */}
+        {tried && !ready && <p className="form-hint">{who.to.trim() ? 'Type the dish to start.' : 'Type who knows the recipe to start.'}</p>}
       </div>
       <button className="big green" onClick={() => { if (check()) { ask(who); setAsked(true) } }}>Ask on WhatsApp</button>
       {/* WhatsApp opens in another tab or app, so the asker needs to know how the card comes back. */}
@@ -383,6 +393,45 @@ function Home({ who, setWho, onDemo, onRecord, onOpen, onBrowse }: { who: Who; s
       <button className="big ghost" onClick={() => check() && onRecord(who)}>Record on this phone</button>
       </div>
       <Settings lang={who.lang} />
+      <HowItWorks lang={who.lang} onDemo={onDemo} />
+    </section>
+  )
+}
+
+const HOW = {
+  slip: { ta: 'மிளகு', hi: 'काली मिर्च' },
+  ask: { ta: 'கொஞ்சம்னா எவ்வளவு?', hi: 'थोड़ा मतलब कितना?' },
+  said: { ta: 'ஒரு கப் புளி', hi: 'एक कप इमली' },
+}
+
+// Below the fold, for a visitor who wants the story: each beat shows the real piece of the app it describes.
+function HowItWorks({ lang, onDemo }: { lang: Lang; onDemo: (l: Lang) => void }) {
+  return (
+    <section className="how" aria-labelledby="how-head">
+      <h2 id="how-head">How it works</h2>
+      <p className="lede">From your message to your stove.</p>
+      <div className="beat">
+        <div className="frag ring-frag" aria-hidden><span className="answer-dot"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" /></svg></span>Arjun is asking for Rasam</div>
+        <h3>They answer it like a phone call</h3>
+        <p>One green button. They talk in Tamil or Hindi, mixed with English. Nobody types.</p>
+      </div>
+      <div className="beat">
+        <div className="frag ask-frag" aria-hidden><span className="slip vague" lang={lang}>{HOW.slip[lang]} <b>?</b></span><span className="question"><Bi n={HOW.ask[lang]} e={'"A little" means how much?'} /></span></div>
+        <h3>It asks, never guesses</h3>
+        <p>"A little pepper" gets one question: how much? If no answer comes, the card says so.</p>
+      </div>
+      <div className="beat">
+        <div className="frag voice-frag" aria-hidden><span className="play-dot"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M3 1.5v9l7.5-4.5z" fill="currentColor" /></svg></span>Tamarind · 1 cup <q lang={lang}>{HOW.said[lang]}</q></div>
+        <h3>Their voice stays on the card</h3>
+        <p>Tap a line to hear how they said it.</p>
+      </div>
+      <div className="beat">
+        <div className="frag say-frag" aria-hidden><span>"next"</span><span>"repeat"</span><span>"back"</span></div>
+        <h3>Cook with messy hands</h3>
+        <p>Each step plays in their voice. Say the word to move on.</p>
+      </div>
+      <p className="facts">No account · Stays on your phone · Sent on WhatsApp</p>
+      <button className="demo-alt" onClick={() => onDemo(lang)}>Hear a demo first →</button>
     </section>
   )
 }
@@ -391,16 +440,19 @@ function Home({ who, setWho, onDemo, onRecord, onOpen, onBrowse }: { who: Who; s
 const twin = (c: Card, cs: Card[]) => cs.some(o => o.id !== c.id && o.to.trim().toLowerCase() === c.to.trim().toLowerCase() && o.dish.trim().toLowerCase() === c.dish.trim().toLowerCase())
 
 function RecipeRow({ c, onOpen, all }: { c: Card; onOpen: (c: Card) => void; all: Card[] }) {
+  // One cancelled stamp per cook, so the box shows the family's most-made dishes at a glance.
+  const made = countOf(madeKey(c.id))
   return (
     <button className="saved-row" onClick={() => onOpen(c)}>
       <span className="saved-dish">{title(c.dish)}</span>
+      {made > 0 && <span className="made-stamps" role="img" aria-label={`Made ${made} ${made === 1 ? 'time' : 'times'}`}>{Array.from({ length: Math.min(made, 3) }, (_, k) => <i key={k} />)}{made > 3 && <b>+{made - 3}</b>}</span>}
       <span className="saved-by">{c.to}'s recipe{c.sample && ' · sample'}{twin(c, all) && ` · ${new Date(c.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`}</span>
     </button>
   )
 }
 
 // The post office's sorting rack: published recipes, one rack per course, each slot plated with its town. Until the archive exists, the slots hold samples.
-function Recipes({ onOpen }: { onOpen: (c: Card) => void }) {
+function Recipes({ onOpen, onAsk }: { onOpen: (c: Card) => void; onAsk: () => void }) {
   const [cards, setCards] = useState<Card[] | null>(null)
   useEffect(() => { listCards().then(setCards, () => setCards([])) }, [])
   const [want, setWant] = useState<Diet | 'Jain' | ''>('')
@@ -422,7 +474,7 @@ function Recipes({ onOpen }: { onOpen: (c: Card) => void }) {
     return (
       <button key={card.id} className="hole" onClick={() => onOpen(card)}>
         <span className="hole-card">
-          <span className="hole-dish"><i className={`diet diet-${d === 'Veg' ? 'veg' : 'nv'}`} title={d} aria-label={d} /> {title(card.dish)}</span>
+          <span className="hole-dish"><i className={`diet diet-${d === 'Veg' ? 'veg' : 'nv'}`} title={d} role="img" aria-label={d} /> {title(card.dish)}</span>
           <span className="hole-by">{card.to}'s recipe</span>
           <span className="hole-by">≈ {n.kcal} kcal · {n.protein} g protein</span>
           {have.size > 0 && <span className="hole-fit">You have {got} of {of}</span>}
@@ -445,7 +497,10 @@ function Recipes({ onOpen }: { onOpen: (c: Card) => void }) {
         <div className="saved">
           <h2>Your recipe box</h2>
           {cards?.map(c => <RecipeRow key={c.id} c={c} onOpen={onOpen} all={cards} />)}
-          {cards?.length === 0 && <p className="lede">Cards your family sends you are kept here.</p>}
+          {cards?.length === 0 && <>
+            <p className="lede">Cards your family sends you are kept here.</p>
+            <button className="demo-alt browse" onClick={onAsk}>Ask someone in your family →</button>
+          </>}
         </div>
         {cards && <Shopping cards={cards} have={have} />}
       </section>
@@ -628,18 +683,28 @@ function Ring({ who, saved, onSee, onAnswer, onSample, onRestart }: { who: Who; 
       {who.from ? <>
         <h1 className="caller">{who.from}</h1>
         <p className="caller-label"><Bi n={T.asking[l]} e={T.asking.en} /></p>
-        <p className="caller-dish" lang={scriptLang(who.dish)}>{title(who.dish)}</p>
-      </> : <>
-        <p className="caller-label"><Bi n={T.family[l]} e={T.family.en} /></p>
-        <h1 className="caller" lang={scriptLang(who.dish)}>{title(who.dish)}</h1>
-      </>}
+      </> : <p className="caller-label"><Bi n={T.family[l]} e={T.family.en} /></p>}
+      {/* The ask arrives as the asker's postcard: the same paper and stamp they filled in on Home. */}
+      <div className="ask-slip">
+        <span className="post-stamp" aria-hidden lang={l}>{l === 'ta' ? 'த' : 'हि'}</span>
+        {who.from
+          ? <p className="caller-dish" lang={scriptLang(who.dish)}>{title(who.dish)}</p>
+          : <h1 className="caller-dish" lang={scriptLang(who.dish)}>{title(who.dish)}</h1>}
+      </div>
       <p className="caller-sub"><Bi n={T.tap[l]} e={`${T.tap.en}, ${who.to}.`} /></p>
+      {/* What the call will do, before the one tap: no surprise when it asks "how much?". */}
+      <ul className="expect">
+        <li><svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="9.5" /><path d="M9.2 9.3a2.9 2.9 0 1 1 3.9 2.7c-.7.3-1.1.9-1.1 1.6v.6M12 17.2h.01" /></svg><span><Bi n={T.expectAsk[l]} e={T.expectAsk.en} /></span></li>
+        {who.from && <li><svg viewBox="0 0 24 24" aria-hidden><rect x="4" y="3" width="16" height="18" rx="1.5" /><path d="M8 8h8M8 12h8M8 16h5" /></svg><span><Bi n={T.expectCard[l](who.from)} e={T.expectCard.en(who.from)} /></span></li>}
+      </ul>
       {saved > 0 && <p className="draft-note" role="status"><Bi n={T.saved[l](saved)} e={T.saved.en(saved)} /></p>}
       {onSee && <p className="draft-note" role="status"><Bi n={T.given[l]} e={T.given.en} /> <button className="demo-alt" onClick={onSee}><Bi n={T.seeIt[l]} e={T.seeIt.en} /></button></p>}
       <button className="answer" onClick={onAnswer}>
         <span className="answer-dot"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden><path fill="currentColor" d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" /></svg></span>
         <span className="answer-word"><Bi n={T.answer[l]} e={T.answer.en} /></span>
       </button>
+      {/* Under Answer, not above the name: Answer is the first thing to tap. */}
+      <Display lang={l} />
       {saved > 0 && (sure
         // The question hides while paused, so Carry on asks it again.
         ? <div className="paused" role="group" aria-labelledby="restart-ask">
@@ -1248,6 +1313,8 @@ function Call({ who, sample, draft, onDone }: { who: Who; sample: boolean; draft
       </div>
       {!sample && !typedMode && !paused && !session.ending && session.steps.length > 0 && !session.pending &&
         <button className="big ghost change" onClick={() => void take(T.change[l])}><Bi n={T.change[l]} e={T.change.en} /></button>}
+      {/* A running count: the call is getting somewhere, even between questions. */}
+      {session.ingredients.length > 0 && <p className="tally"><Bi n={T.tally[l](session.ingredients.length, session.steps.length)} e={T.tally.en(session.ingredients.length, session.steps.length)} /></p>}
       {session.ingredients.length > 0 && (
         <ul className="chips">
           {session.ingredients.map(i => { if (i.vague) wasVague.current.add(i.key); return <li key={i.key} className={i.key === session.pending ? 'vague asking' : i.vague ? 'vague' : i.std && wasVague.current.has(i.key) ? 'stamped' : ''} lang={l}>{i.native} <b>{i.std ?? (i.vague ? '?' : '')}</b></li> })}
@@ -1361,7 +1428,8 @@ function CardView({ card, saved, elder, linked, cookFor, setCookFor, onCook, onA
   // Tidied steps: one Sarvam call for the reading picked, once per card; the result travels in the link.
   // Every failure leaves `steps` on screen, the same card as with no key.
   const key = getKey('sarvam')
-  const [reading, setReading] = useState<Reading>(() => (READINGS as string[]).includes(local.get(READING_KEY) ?? '') ? local.get(READING_KEY) as Reading : 'native')
+  // With no pick yet, the asker gets a saved Tanglish or Hinglish reading: they may not read the script. The elder keeps hers.
+  const [reading, setReading] = useState<Reading>(() => (READINGS as string[]).includes(local.get(READING_KEY) ?? '') ? local.get(READING_KEY) as Reading : !elder && card.method?.roman ? 'roman' : 'native')
   const [, rerender] = useState(0)
   const tk = card.id + reading
   const latest = useRef(card)
@@ -1554,6 +1622,8 @@ function CardView({ card, saved, elder, linked, cookFor, setCookFor, onCook, onA
           // A forwarded link may arrive without the voice message, so a linked card does not promise it.
           : <p className="voice-label">{card.sample ? (linked ? 'Sample: the voice does not travel in the link.' : 'Sample: no voice was recorded.') : linked && !elder ? `If ${card.to}'s voice came as an audio message with this link in WhatsApp, tap the button below and choose that audio file. Then each step plays in ${card.to}'s voice.` : `${card.to}'s voice comes as a separate WhatsApp audio message.${elder ? '' : ` Add it below to hear each step in ${card.to}'s voice.`}`}</p>}
         <h2><Bi n={T.ingredients[card.lang]} e={T.ingredients.en} /></h2>
+        {/* Speech can mishear a word into another real word; the reader should know who to check with. */}
+        {!elder && !card.sample && <p className="heard-note">Written down by the phone as {card.to} spoke. If a word looks odd, ask {card.to}.</p>}
         {!elder && list.ingredients.length > 0 && <>
           <div className="pills filters wrap" role="group" aria-label="Cooking for">{[1, 2, 4, 6].map(n => <button key={n} type="button" className={`pill${cookFor === n ? ' on' : ''}`} aria-pressed={cookFor === n} onClick={() => setCookFor(n)}>{n === 1 ? 'Just me' : `${n} people`}</button>)}</div>
           {food.kcal > 0 && <p className="tidy-note">≈ {food.kcal} kcal · {food.protein} g protein a serving{food.missed > 0 && `, ${food.missed} not counted`}. Taken as serving {SERVES}{cookFor !== SERVES && `; amounts changed for ${cookFor}, the steps still say ${card.to}'s`}.</p>}
@@ -1640,11 +1710,14 @@ function CardView({ card, saved, elder, linked, cookFor, setCookFor, onCook, onA
           // A send arrow: recognised without reading, like the phone icon on Answer.
           ? <span className="with-icon"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden><path fill="currentColor" d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z" /></svg><span>{sent ? <Bi n={T.sent[card.lang](card.from)} e={T.sent.en(card.from)} /> : <Bi n={T.send[card.lang](card.from)} e={T.send.en(card.from)} />}</span></span>
           : 'Share on WhatsApp'}</button>
-        {!elder && <button className="big ghost" onClick={() => shareText(card, shown ? reading : undefined, true).then(t => navigator.clipboard.writeText(t)).then(() => setNote('Copied'), () => setNote('Copy failed. Use Share.'))}>{note ?? 'Copy text'}</button>}
-        {!elder && card.ingredients.length > 0 && <button className="big ghost" onClick={() => {
-          const p = getPlan().filter(x => x.id !== card.id)
-          setPlan(planned ? p : [...p, { id: card.id, serves: cookFor }]); setPlanned(!planned)
-        }}>{planned ? `On your shopping list ✓ (tap to remove)` : `Add to shopping list, for ${cookFor}`}</button>}
+        {/* Side by side: stacked full width, the asker's buttons read as one wall. */}
+        {!elder && <div className="pair">
+          <button className="big ghost" onClick={() => shareText(card, shown ? reading : undefined, true).then(t => navigator.clipboard.writeText(t)).then(() => setNote('Copied'), () => setNote('Copy failed. Use Share.'))}>{note ?? 'Copy text'}</button>
+          {card.ingredients.length > 0 && <button className="big ghost" onClick={() => {
+            const p = getPlan().filter(x => x.id !== card.id)
+            setPlan(planned ? p : [...p, { id: card.id, serves: cookFor }]); setPlanned(!planned)
+          }}>{planned ? <Bi n="On shopping list ✓" e="tap to remove" /> : <Bi n="Shopping list" e={`add, for ${cookFor}`} />}</button>}
+        </div>}
         {/* The browser can clear this phone's copy; a file in Downloads or Files outlives it. */}
         {!elder && url && !card.sample && <a className="big ghost" href={url} download={voiceName}>Save {card.to}'s voice as a file</a>}
         {/* After a demo, the next step is the visitor's own voice, not "another" recording they never made. */}
@@ -1685,7 +1758,7 @@ const cookStart = (id: string, n: number) => {
   return Number.isInteger(k) && k > 0 && k < n - 1 && Date.now() - at < 12 * 3600_000 ? k : 0
 }
 
-function Cook({ card, cookFor, onExit }: { card: Card; cookFor: number; onExit: () => void }) {
+function Cook({ card, cookFor, onExit }: { card: Card; cookFor: number; onExit: (done?: boolean) => void }) {
   const l = card.lang
   const n = card.steps.length
   const [from] = useState(() => cookStart(card.id, n))
@@ -1757,6 +1830,26 @@ function Cook({ card, cookFor, onExit }: { card: Card; cookFor: number; onExit: 
   }
   const carryOn = () => { if (stoppedRef.current !== null) void play(iRef.current, stoppedRef.current) }
 
+  const finish = () => { setCount(madeKey(card.id), countOf(madeKey(card.id)) + 1); onExit(true) }
+
+  // Words are arriving, then the command that was heard: with a cooker on, the reader must see it landed.
+  const [hearing, setHearing] = useState(false)
+  const [heard, setHeard] = useState('')
+  const hearT = useRef(0), heardT = useRef(0)
+  const flash = (w: string) => { setHeard(w); clearTimeout(heardT.current); heardT.current = window.setTimeout(() => setHeard(''), 1500) }
+  // "uppu evvalavu?": the card answers on screen and aloud, so the reader never scrolls back with wet hands.
+  const [answer, setAnswer] = useState<{ x: Card['ingredients'][number]; amount: string | null } | null>(null)
+  const answerT = useRef(0)
+  const keys = card.ingredients.map(x => x.key)
+  const tell = (key: string) => {
+    const x = card.ingredients.find(y => y.key === key)!
+    const amount = x.std ? scale(x.std, cookFor / SERVES) : null
+    setAnswer({ x, amount })
+    clearTimeout(answerT.current)
+    answerT.current = window.setTimeout(() => setAnswer(null), 8000)
+    void say('', l, `${x.en || x.native}, ${amount ?? 'amount not said'}`)
+  }
+
   const go = (k: number) => {
     const c = Math.max(0, Math.min(n - 1, k))
     iRef.current = c
@@ -1773,12 +1866,23 @@ function Cook({ card, cookFor, onExit }: { card: Card; cookFor: number; onExit: 
       voice.current = card.audio.arrayBuffer().then(b => ac.decodeAudioData(b)).catch(e => { dbg(`decode: ${(e as Error).message}`); return null })
     }
     ear.current = listener(l, {
-      interim: () => {},
+      interim: () => { setHearing(true); clearTimeout(hearT.current); hearT.current = window.setTimeout(() => setHearing(false), 1500) },
       final: t => {
+        setHearing(false)
         const c = command(t)
+        const step = card.steps[iRef.current]
+        // On the last step, "done" (or "next", as its button reads Done) ends the cook, unless her clip says it too.
+        if (iRef.current === n - 1 && (finished(t) || c === 'next') && !(playingRef.current && (mentions(step, 'done') || mentions(step, 'next')))) {
+          finish()
+          return
+        }
+        // While her clip plays, a question her own step holds is its echo.
+        const asked = c ? null : amountAsked(t, l, keys)
+        if (asked && !(playingRef.current && amountAsked(step, l, keys))) { if (playingRef.current) pause(); tell(asked); return }
         if (playingRef.current) {
           // Next, back and repeat act mid-step too, unless this step's own words hold that command and could be its echo.
-          if ((c === 'next' || c === 'back' || c === 'repeat') && !mentions(card.steps[iRef.current], c)) {
+          if ((c === 'next' || c === 'back' || c === 'repeat') && !mentions(step, c)) {
+            flash(T[c][l])
             go(c === 'next' ? iRef.current + 1 : c === 'back' ? iRef.current - 1 : iRef.current)
             return
           }
@@ -1787,11 +1891,11 @@ function Cook({ card, cookFor, onExit }: { card: Card; cookFor: number; onExit: 
           const pos = clipPos()
           if (echoAt.current.get(iRef.current)?.some(p => Math.abs(p - pos) < 2)) return
           heardStops.current += pauses(t)
-          if (heardStops.current > pauses(card.steps[iRef.current])) pause(true)
+          if (heardStops.current > pauses(step)) { flash(T.pause[l]); pause(true) }
           return
         }
-        if (c === 'resume') carryOn()
-        else if (c && c !== 'pause') go(c === 'next' ? iRef.current + 1 : c === 'back' ? iRef.current - 1 : iRef.current)
+        if (c === 'resume') { if (stoppedRef.current !== null) flash(T.resume[l]); carryOn() }
+        else if (c && c !== 'pause') { flash(T[c][l]); go(c === 'next' ? iRef.current + 1 : c === 'back' ? iRef.current - 1 : iRef.current) }
       },
       error: code => { dbg(`cook speech: ${code}`); setDeaf(code) },
     }, { repeats: true })
@@ -1806,47 +1910,77 @@ function Cook({ card, cookFor, onExit }: { card: Card; cookFor: number; onExit: 
     void play(iRef.current)
     const ac = ctx.current
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-    return () => { document.removeEventListener('visibilitychange', seen); run.current++; ear.current?.stop(); stop(); void ac?.close(); void lock?.release() }
+    return () => { clearTimeout(answerT.current); document.removeEventListener('visibilitychange', seen); run.current++; ear.current?.stop(); stop(); void ac?.close(); void lock?.release(); clearTimeout(hearT.current); clearTimeout(heardT.current) }
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const here = card.ingredients.filter(x => x.step === i)
+  const wake = 'wakeLock' in navigator
+  const eg = card.ingredients.find(x => x.std)
   const hears = canRecognise && !deaf
   // Tanglish or English from the card's picker, for a reader who speaks the language but cannot read its script.
   // A tidied step can cover several spoken steps, so the same line can show on two steps in a row.
-  const picked = local.get(READING_KEY) as Reading | null
+  const picked = (local.get(READING_KEY) as Reading | null) ?? (card.method?.roman ? 'roman' : null)
   const tidied = picked && picked !== 'native' ? card.method?.[picked]?.filter(s => s.from.includes(i)).map(s => s.t).join(' ') : ''
   // The English line names the word this card's language listens for.
   const en = (t: { en: string; enHi?: string }) => (l === 'hi' && t.enHi) || t.en
+  // A step too long for its paper drops one size; one still too long scrolls under a fade.
+  const stepRef = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => {
+    const e = stepRef.current
+    if (!e) return
+    e.classList.remove('fit', 'more')
+    if (e.scrollHeight > e.clientHeight) e.classList.add('fit')
+    if (e.scrollHeight > e.clientHeight) e.classList.add('more')
+  }, [i, tidied, answer])
+  // Cook is the asker's screen: English leads, her word under it (elder screens lead with hers).
+  const tip = playing ? <EnFirst n={`${playing === 'voice' ? T.voiceOf[l](card.to) : T.reading[l]}${hears ? ` · ${T.sayStop[l]}` : ''}`}
+      e={`${playing === 'voice' ? T.voiceOf.en(card.to) : T.reading.en}${hears ? `. ${en(T.sayStop)}` : ''}`} />
+    : stoppedAt !== null ? <EnFirst n={`${T.stopped[l]} ${hears ? T.sayGo[l] : T.tapGo[l]}`} e={`${T.stopped.en} ${hears ? en(T.sayGo) : T.tapGo.en}`} />
+    : hears ? (i === n - 1 ? <EnFirst n={T.sayDone[l]} e={en(T.sayDone)} /> : <EnFirst n={T.sayNav[l]} e={T.sayNav.en} />)
+    : deaf ? (deaf === 'service-not-allowed' ? <EnFirst n={T.blockedNote[l]} e={T.blockedNote.en} /> : <EnFirst n={T.deafNote[l]} e={T.deafNote.en} />) : null
   return (
     <section className="cook">
       <header className="call-top">
         <h1 className="who"><span lang={scriptLang(card.dish)}>{title(card.dish)}</span> · {i + 1} / {n}</h1>
-        <button className="cook-close" onClick={onExit}>Close</button>
+        <span className="heard" role="status" lang={l}>{heard && `${heard} ✓`}</span>
+        <button className="cook-close" onClick={() => onExit()}>Close</button>
       </header>
+      {/* Where you are in the recipe at a glance; the title says it in words. */}
+      <ol className="step-strip" aria-hidden>{card.steps.map((_, k) => <li key={k} className={k < i ? 'done' : k === i ? 'now' : ''} />)}</ol>
+      {answer
+        ? <p className="cook-answer" role="status"><span lang={l}>{answer.x.native}</span>{answer.x.en && answer.x.en !== answer.x.native && <span className="en"> {answer.x.en}</span>} <b>{answer.amount ?? 'amount not said'}</b></p>
+        // Until the reader moves: what they can do without touching the phone.
+        : i === from && (wake || (hears && eg)) && <p className="hint cook-note"><EnFirst
+            n={`${wake ? T.wakeOn[l] : ''}${hears && eg ? ` ${T.askHow[l](eg.native)}` : ''}`.trim()}
+            e={`${wake ? T.wakeOn.en : ''}${hears && eg ? ` ${T.askHow.en(eg.en || eg.native)}` : ''}`.trim()} /></p>}
       {/* A reopened cook starts mid-recipe; say so, and offer step 1, until the reader moves. */}
       {from > 0 && i === from && <div className="resumed">
-        <p className="hint"><Bi n={T.resumed[l](from + 1)} e={T.resumed.en(from + 1)} /></p>
-        <button className="demo-alt" onClick={() => go(0)}><Bi n={T.restart[l]} e={T.restart.en} /></button>
+        <p className="hint"><EnFirst n={T.resumed[l](from + 1)} e={T.resumed.en(from + 1)} /></p>
+        <button className="demo-alt" onClick={() => go(0)}><EnFirst n={T.restart[l]} e={T.restart.en} /></button>
       </div>}
-      {here.length > 0 && <ul className="chips">{here.map(x => <li key={x.key} lang={l}>{x.native} <b>{x.std ? scale(x.std, cookFor / SERVES) : ''}</b></li>)}</ul>}
-      <p className="cook-step" lang={l}>{card.steps[i]}{tidied && <small className="en-line" lang="en">{tidied}</small>}<Times said={[card.steps[i]]} /></p>
-      <p className="hint">{playing ? <Bi n={`${playing === 'voice' ? T.voiceOf[l](card.to) : T.reading[l]}${hears ? ` · ${T.sayStop[l]}` : ''}`}
-          e={`${playing === 'voice' ? T.voiceOf.en(card.to) : T.reading.en}${hears ? `. ${en(T.sayStop)}` : ''}`} />
-        : stoppedAt !== null ? <Bi n={`${T.stopped[l]} ${hears ? T.sayGo[l] : T.tapGo[l]}`} e={`${T.stopped.en} ${hears ? en(T.sayGo) : T.tapGo.en}`} />
-        : hears ? <Bi n={T.sayNav[l]} e={T.sayNav.en} />
-        : deaf ? (deaf === 'service-not-allowed' ? <Bi n={T.blockedNote[l]} e={T.blockedNote.en} /> : <Bi n={T.deafNote[l]} e={T.deafNote.en} />) : ''}</p>
+      {/* English under her word, as on the card: the reader may not read the script. An unsaid amount says so. */}
+      {here.length > 0 && <ul className="chips">{here.map(x => <li key={x.key}><span lang={l}>{x.native}</span>
+        {x.en && x.en !== x.native && <span className="en"> {x.en}</span>} {x.std ? <b>{scale(x.std, cookFor / SERVES)}</b> : <span className="unsaid">amount not said</span>}</li>)}</ul>}
+      {/* A notebook page: the step number left of the red margin, as on the card. The reading they picked leads; her words sit under it. */}
+      <p className="cook-step" ref={stepRef} lang={tidied ? (picked === 'en' ? 'en' : `${l}-Latn`) : l} tabIndex={0} role="region" aria-label={`Step ${i + 1} of ${n}`}>
+        <span className="step-n" aria-hidden>{i + 1}</span>
+        {tidied ? <>{tidied}<small className="en-line" lang={l}>{card.steps[i]}</small></> : card.steps[i]}<Times said={[card.steps[i]]} /></p>
       <div className="cook-nav">
-        <button className="big ghost" disabled={i === 0} onClick={() => go(i - 1)}><Bi n={T.back[l]} e={T.back.en} /></button>
+      {(canRecognise || tip) && <p className="hint">
+        {/* No mic stream here: browser speech holds the mic, so the bars move while its words arrive, as in a keyless call. */}
+        {canRecognise && <span className={deaf ? 'listen held' : hearing ? 'listen hearing' : 'listen'}><VoiceBars stream={null} on={!deaf} /></span>}
+        <span>{tip}</span></p>}
+        <button className="big ghost" disabled={i === 0} onClick={() => go(i - 1)}><EnFirst n={T.back[l]} e={T.back.en} /></button>
         {playing
-          ? <button className="big ghost" onClick={() => pause()}><Bi n={T.pause[l]} e={T.pause.en} /></button>
+          ? <button className="big ghost" onClick={() => pause()}><EnFirst n={T.pause[l]} e={T.pause.en} /></button>
           : stoppedAt !== null
-            ? <button className="big ghost" onClick={carryOn}><Bi n={T.resume[l]} e={T.resume.en} /></button>
-            : <button className="big ghost" onClick={() => go(i)}><Bi n={T.repeat[l]} e={T.repeat.en} /></button>}
+            ? <button className="big ghost" onClick={carryOn}><EnFirst n={T.resume[l]} e={T.resume.en} /></button>
+            : <button className="big ghost" onClick={() => go(i)}><EnFirst n={T.repeat[l]} e={T.repeat.en} /></button>}
         {/* A faded Next on the last step says nothing; Done says the recipe is over and closes. */}
         {i === n - 1
-          ? <button className="big green" onClick={() => { setCount(madeKey(card.id), countOf(madeKey(card.id)) + 1); onExit() }}><Bi n={T.done[l]} e={T.done.en} /></button>
-          : <button className="big green" onClick={() => go(i + 1)}><Bi n={T.next[l]} e={T.next.en} /></button>}
+          ? <button className="big green" onClick={finish}><EnFirst n={T.done[l]} e={T.done.en} /></button>
+          : <button className="big green" onClick={() => go(i + 1)}><EnFirst n={T.next[l]} e={T.next.en} /></button>}
       </div>
     </section>
   )

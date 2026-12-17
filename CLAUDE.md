@@ -59,5 +59,4 @@ CI (`.github/workflows/ci.yml`) runs these, then `docker compose up` on a fresh 
 
 - Built: everything in PRD.md "Core flow", "Engines", "Judge support" and "Storage".
 - Planned, not built: paid packs, public archive, voice consent, server sync, Story mode (PRD.md "Business model", "Out of scope").
-- Next milestone: the finale demo, 13 Dec. Its numbered list is PRD.md "Open items → Finale".
-- After that: PRD.md "Open items → After the hackathon", which includes the native-speaker word checks.
+- The hackathon is over (finale 13 Dec). Current work: PRD.md "Open items → After the hackathon", which includes the native-speaker word checks and the phone tests.

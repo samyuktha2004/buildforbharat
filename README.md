@@ -8,7 +8,7 @@ Round 1 entry name: VaaniVirasat. We renamed it to Pakwaani (*pakwan*, home dish
 
 ## Judge quickstart (no keys needed)
 
-Live: https://buildforbharat-pakwaani.vercel.app (tap **Hear a demo recipe**, no mic needed).
+Live: https://buildforbharat-pakwaani.vercel.app (tap **Hear a demo**, then Hindi or Tamil, no mic needed).
 
 ```bash
 git clone https://github.com/samyuktha2004/buildforbharat && cd buildforbharat
@@ -18,7 +18,7 @@ docker compose up --build
 Open http://localhost:8080 in Chrome. If port 8080 is taken, run `PORT=3000 docker compose up --build` and open http://localhost:3000. Without Docker, run `npm install && npm run dev` and open http://localhost:5173.
 
 - **With a mic:** fill in the three fields, tap **Record on this phone**, tap the green button and speak.
-- **Fastest:** tap **Hear a demo recipe** on the first screen. It plays a scripted Hindi (or Tamil) call with no mic and no form, labelled as a sample.
+- **Fastest:** tap **Hear a demo** (Hindi or Tamil) on the first screen. It plays a scripted Hindi (or Tamil) call with no mic and no form, labelled as a sample.
 - **Ask flow:** **Ask on WhatsApp** sends a link such as `?from=Arjun&to=Appa&dish=rasam&lang=ta`. Opening it starts the call screen.
 
 ## What happens in a call
